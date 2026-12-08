@@ -237,6 +237,9 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
 
         for uid, disk in self.data.get("disk", {}).items():
             smart_id = f"{entry_id}_smart_{uid}"
+            devname = str(disk.get("devicename", ""))
+            if devname and devname != uid:
+                ir.async_delete_issue(self.hass, DOMAIN, f"{entry_id}_smart_{devname}")
             if disk.get("smart_problem"):
                 ir.async_create_issue(
                     self.hass,
@@ -770,7 +773,13 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
 
         for uid, disk in self.data["disk"].items():
             status = str(disk.get("overallstatus", "")).upper()
-            bad_status = bool(status) and status not in ("GOOD", "UNKNOWN")
+            bad_status = bool(status) and status not in (
+                "GOOD",
+                "PASSED",
+                "OK",
+                "HEALTHY",
+                "UNKNOWN",
+            )
             try:
                 reallocated = int(disk.get("Reallocated_Sector_Ct", 0))
             except (TypeError, ValueError):

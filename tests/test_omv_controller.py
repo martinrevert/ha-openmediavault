@@ -352,3 +352,23 @@ def test_utc_from_timestamp() -> None:
     dt = utc_from_timestamp(1700000000)
     assert dt.tzinfo is not None
     assert dt.year == 2023
+
+
+@pytest.mark.asyncio
+async def test_smart_healthy_statuses_do_not_false_positive() -> None:
+    """OMV 8 overallstatus PASSED/OK/HEALTHY must not trigger smart_problem."""
+    ctrl = _make_controller()
+    ctrl.data["disk"] = {
+        "w1": {
+            "devicename": "sdc",
+            "canonicaldevicefile": "/dev/sdc",
+            "wwn": "",
+            "Reallocated_Sector_Ct": 0,
+        }
+    }
+    for healthy in ("GOOD", "PASSED", "OK", "HEALTHY"):
+        ctrl.api.async_query.return_value = {
+            "data": [{"devicename": "sdc", "temperature": 33, "overallstatus": healthy}]
+        }
+        await ctrl.async_get_smart()
+        assert ctrl.data["disk"]["w1"]["smart_problem"] is False
