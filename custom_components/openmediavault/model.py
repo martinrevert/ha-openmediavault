@@ -247,19 +247,21 @@ class OMVEntity(CoordinatorEntity[OMVControllerData]):
                 configuration_url=f"{protocol}://{self._ctrl.config_entry.data[CONF_HOST]}",
             )
 
-        info = DeviceInfo(
+        extra: dict[str, Any] = {}
+        sys_dev_id = getattr(self._ctrl, "system_device_id", None)
+        if _SUPPORTS_VIA_DEVICE_ID and isinstance(sys_dev_id, str) and sys_dev_id:
+            extra["via_device_id"] = sys_dev_id
+        else:
+            extra["via_device"] = (DOMAIN, f"{hostname}")
+
+        return DeviceInfo(
             connections={(dev_connection, f"{dev_connection_value}")},
             name=target_name,
             manufacturer="OpenMediaVault",
             model=self._ctrl.omv_model,
             sw_version=self._ctrl.omv_version,
+            **extra,
         )
-        sys_dev_id = getattr(self._ctrl, "system_device_id", None)
-        if _SUPPORTS_VIA_DEVICE_ID and isinstance(sys_dev_id, str) and sys_dev_id:
-            info["via_device_id"] = sys_dev_id
-        else:
-            info["via_device"] = (DOMAIN, f"{hostname}")
-        return info
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
