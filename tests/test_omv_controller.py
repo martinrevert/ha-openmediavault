@@ -1,9 +1,8 @@
-"""Unit tests for OMVControllerData across OMV 5, 6, 7, and 8 payloads."""
+"""Async unit tests for OMVControllerData across OMV 5, 6, 7, and 8 payloads."""
 
 from __future__ import annotations
 
-from pathlib import Path
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -29,15 +28,8 @@ from custom_components.openmediavault.omv_controller import (
 )
 
 
-def _make_controller(tmp_path: Path, smart_disable: bool = False) -> OMVControllerData:
+def _make_controller(smart_disable: bool = False) -> OMVControllerData:
     hass = MagicMock()
-    hass.config.path.side_effect = lambda *parts: str(tmp_path.joinpath(*parts))
-
-    async def _run_executor(func, *args):
-        return func(*args)
-
-    hass.async_add_executor_job.side_effect = _run_executor
-
     entry = ConfigEntry(
         entry_id="entry-1",
         data={
@@ -57,6 +49,9 @@ def _make_controller(tmp_path: Path, smart_disable: bool = False) -> OMVControll
     ctrl.api = MagicMock()
     ctrl.api.connected.return_value = True
     ctrl.api.has_reconnected.return_value = False
+    ctrl.api.async_connect = AsyncMock(return_value=True)
+    ctrl.api.async_close = AsyncMock()
+    ctrl.api.async_query = AsyncMock()
     return ctrl
 
 
@@ -69,12 +64,11 @@ def _make_controller(tmp_path: Path, smart_disable: bool = False) -> OMVControll
         ("8.8.3-1", 10800),
     ],
 )
-def test_get_hwinfo_versions(
-    tmp_path: Path, omv_version: str, uptime_val: str | int
-) -> None:
+@pytest.mark.asyncio
+async def test_get_hwinfo_versions(omv_version: str, uptime_val: str | int) -> None:
     """System.getInformation parses cleanly for OMV 5, 6, 7, and 8."""
-    ctrl = _make_controller(tmp_path)
-    ctrl.api.query.return_value = {
+    ctrl = _make_controller()
+    ctrl.api.async_query.return_value = {
         "hostname": "omv-nas",
         "version": omv_version,
         "cpuUsage": 23.4,
@@ -87,7 +81,7 @@ def test_get_hwinfo_versions(
         "loadAverage": {"1min": 0.5, "5min": 0.4, "15min": 0.3},
     }
 
-    ctrl.get_hwinfo()
+    await ctrl.async_get_hwinfo()
     hw = ctrl.data["hwinfo"]
     assert hw["hostname"] == "omv-nas"
     assert hw["version"] == omv_version
@@ -98,10 +92,11 @@ def test_get_hwinfo_versions(
     assert hw["uptimeEpoch"].tzinfo is not None
 
 
-def test_get_disk_and_smart_handles_usb_500(tmp_path: Path) -> None:
-    """get_smart skips unsupported devices and tolerates None (HTTP 500) on USB drives."""
-    ctrl = _make_controller(tmp_path)
-    ctrl.api.query.return_value = [
+@pytest.mark.asyncio
+async def test_get_disk_and_smart_handles_usb_500() -> None:
+    """async_get_smart skips unsupported devices and tolerates None (HTTP 500) on USB."""
+    ctrl = _make_controller()
+    ctrl.api.async_query.return_value = [
         {
             "devicename": "sda",
             "canonicaldevicefile": "/dev/sda",
@@ -135,38 +130,43 @@ def test_get_disk_and_smart_handles_usb_500(tmp_path: Path) -> None:
             "wwn": "0x123",
         },
     ]
-    ctrl.get_disk()
+    await ctrl.async_get_disk()
     assert "sda" in ctrl.data["disk"]
     assert "sdb" in ctrl.data["disk"]
 
-    def _smart_query(service, method, params=None):
+    async def _smart_query(service, method, params=None):
         if method == "getList":
             return {"data": [{"devicename": "sda", "temperature": 38}]}
         if method == "getAttributes":
             if params["devicefile"] == "/dev/sdb":
                 return None  # Simulates HTTP 500 on USB drive
             return [
-                {"attrname": "Reallocated_Sector_Ct", "threshold": 10, "rawvalue": "0 (0)"},
+                {
+                    "attrname": "Reallocated_Sector_Ct",
+                    "threshold": 10,
+                    "rawvalue": "0 (0)",
+                },
             ]
         return None
 
-    ctrl.api.query.side_effect = _smart_query
-    ctrl.get_smart()
+    ctrl.api.async_query.side_effect = _smart_query
+    await ctrl.async_get_smart()
     assert ctrl.data["disk"]["sda"]["temperature"] == 38
     assert ctrl.data["disk"]["sda"]["Reallocated_Sector_Ct"] == "0"
 
 
-def test_get_fs_converts_gb_and_skips_swap(tmp_path: Path) -> None:
-    """get_fs converts bytes to GB, strips mapper/, and skips swap/iso9660."""
-    ctrl = _make_controller(tmp_path)
-    ctrl.api.query.return_value = [
+@pytest.mark.asyncio
+async def test_get_fs_converts_gb_and_skips_swap() -> None:
+    """async_get_fs converts bytes to GB, strips mapper/, and skips swap/iso9660."""
+    ctrl = _make_controller()
+    ctrl.api.async_query.return_value = [
         {
             "uuid": "uuid-1",
             "devicename": "mapper/vg0-root",
             "type": "ext4",
             "mounted": True,
-            "size": 10737418240,  # 10 GB
-            "available": 5368709120,  # 5 GB
+            "size": 10737418240,
+            "available": 5368709120,
             "percentage": 50,
         },
         {
@@ -180,7 +180,7 @@ def test_get_fs_converts_gb_and_skips_swap(tmp_path: Path) -> None:
         },
     ]
 
-    ctrl.get_fs()
+    await ctrl.async_get_fs()
     assert "uuid-1" in ctrl.data["fs"]
     assert "uuid-swap" not in ctrl.data["fs"]
     assert ctrl.data["fs"]["uuid-1"]["devicename"] == "vg0-root"
@@ -188,23 +188,21 @@ def test_get_fs_converts_gb_and_skips_swap(tmp_path: Path) -> None:
     assert ctrl.data["fs"]["uuid-1"]["available"] == 5.0
 
 
-def test_get_service_network_kvm_compose_and_none_safety(tmp_path: Path) -> None:
+@pytest.mark.asyncio
+async def test_get_service_network_kvm_compose_and_none_safety() -> None:
     """Services, network rates, KVM, and Compose parse cleanly and handle None."""
-    ctrl = _make_controller(tmp_path)
+    ctrl = _make_controller()
 
-    # Services (dict with data)
-    ctrl.api.query.return_value = {
+    ctrl.api.async_query.return_value = {
         "data": [{"name": "ssh", "title": "SSH", "enabled": True, "running": True}]
     }
-    ctrl.get_service()
+    await ctrl.async_get_service()
     assert ctrl.data["service"]["ssh"]["running"] is True
 
-    # Services returning None does not crash
-    ctrl.api.query.return_value = None
-    ctrl.get_service()
+    ctrl.api.async_query.return_value = None
+    await ctrl.async_get_service()
 
-    # Network (skips loopback, computes delta rates)
-    ctrl.api.query.return_value = [
+    ctrl.api.async_query.return_value = [
         {
             "uuid": "net-1",
             "devicename": "eth0",
@@ -214,12 +212,11 @@ def test_get_service_network_kvm_compose_and_none_safety(tmp_path: Path) -> None
         },
         {"uuid": "net-lo", "devicename": "lo", "type": "loopback"},
     ]
-    ctrl.get_network()
+    await ctrl.async_get_network()
     assert "net-1" in ctrl.data["network"]
     assert "net-lo" not in ctrl.data["network"]
 
-    # Compose (OMV 6/7/8)
-    ctrl.api.query.return_value = {
+    ctrl.api.async_query.return_value = {
         "data": [
             {
                 "name": "portainer",
@@ -230,48 +227,47 @@ def test_get_service_network_kvm_compose_and_none_safety(tmp_path: Path) -> None
             }
         ]
     }
-    ctrl.get_compose()
+    await ctrl.async_get_compose()
     assert ctrl.data["compose"]["portainer"]["state"] == "running"
 
-    # Compose / KVM returning None does not crash
-    ctrl.api.query.return_value = None
-    ctrl.get_compose()
-    ctrl.get_kvm()
+    ctrl.api.async_query.return_value = None
+    await ctrl.async_get_compose()
+    await ctrl.async_get_kvm()
 
 
 @pytest.mark.asyncio
-async def test_async_reset_closes_api(tmp_path: Path) -> None:
-    """async_reset closes the underlying HTTP session cleanly."""
-    ctrl = _make_controller(tmp_path, smart_disable=True)
+async def test_async_reset_closes_api() -> None:
+    """async_reset closes the underlying aiohttp session cleanly."""
+    ctrl = _make_controller(smart_disable=True)
     assert await ctrl.async_reset() is True
-    ctrl.api.close.assert_called_once()
+    ctrl.api.async_close.assert_awaited_once()
 
 
 @pytest.mark.asyncio
-async def test_coordinator_auto_recovers_after_omv_reboot(tmp_path: Path) -> None:
-    """OMV going offline during reboot raises UpdateFailed and auto-recovers on next poll without reload."""
-    ctrl = _make_controller(tmp_path, smart_disable=True)
+async def test_coordinator_auto_recovers_after_omv_reboot() -> None:
+    """OMV going offline during reboot raises UpdateFailed and auto-recovers on next poll."""
+    ctrl = _make_controller(smart_disable=True)
 
-    # 1. OMV is offline/rebooting -> connect fails -> UpdateFailed
+    # 1. OMV is offline/rebooting -> UpdateFailed
     ctrl.api.connected.return_value = False
-    ctrl.api.connect.return_value = False
+    ctrl.api.async_connect.return_value = False
     ctrl.api.error = "no_respose"
     with pytest.raises(UpdateFailed):
         await ctrl._async_update_data()
 
-    # 2. Wrong credentials during poll -> ConfigEntryAuthFailed (triggers HA Reauth)
+    # 2. Wrong credentials during poll -> ConfigEntryAuthFailed
     ctrl.api.error = "wrong_login"
     with pytest.raises(ConfigEntryAuthFailed):
         await ctrl._async_update_data()
 
-    # 3. OMV comes back online -> connect succeeds -> full refresh (hwinfo + plugin + disk + compose)
-    def _connect_ok() -> bool:
+    # 3. OMV comes back online -> full parallel refresh
+    async def _connect_ok() -> bool:
         ctrl.api.connected.return_value = True
         ctrl.api.has_reconnected.return_value = True
         ctrl.api.error = None
         return True
 
-    def _query(service, method, params=None):
+    async def _query(service, method, params=None):
         if service == "System" and method == "getInformation":
             return {
                 "hostname": "omv8",
@@ -286,11 +282,7 @@ async def test_coordinator_auto_recovers_after_omv_reboot(tmp_path: Path) -> Non
             }
         if service == "Plugin":
             return [{"name": "openmediavault-compose", "installed": True}]
-        if service == "DiskMgmt":
-            return []
-        if service == "FileSystemMgmt":
-            return []
-        if service == "Network":
+        if service in ("DiskMgmt", "FileSystemMgmt", "Network"):
             return []
         if service == "Services":
             return {"data": []}
@@ -298,8 +290,8 @@ async def test_coordinator_auto_recovers_after_omv_reboot(tmp_path: Path) -> Non
             return {"data": [{"name": "portainer", "state": "running"}]}
         return None
 
-    ctrl.api.connect.side_effect = _connect_ok
-    ctrl.api.query.side_effect = _query
+    ctrl.api.async_connect.side_effect = _connect_ok
+    ctrl.api.async_query.side_effect = _query
 
     data = await ctrl._async_update_data()
     assert data["hwinfo"]["hostname"] == "omv8"

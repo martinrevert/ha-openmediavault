@@ -110,7 +110,7 @@ jobs:
           python-version: "3.13"
 
       - name: Install dev dependencies
-        run: pip install ruff pytest pytest-cov pytest-asyncio requests voluptuous
+        run: pip install ruff pytest pytest-cov pytest-asyncio aiohttp voluptuous
 
       - name: Lint with ruff
         run: ruff check custom_components tests

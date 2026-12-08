@@ -72,8 +72,7 @@ class OMVConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def _async_test_connection(self, user_input: dict[str, Any]) -> str | None:
         """Test connectivity to OpenMediaVault and return error key or None."""
-        api = await self.hass.async_add_executor_job(
-            OpenMediaVaultAPI,
+        api = OpenMediaVaultAPI(
             self.hass,
             user_input[CONF_HOST],
             user_input[CONF_USERNAME],
@@ -82,13 +81,13 @@ class OMVConfigFlow(ConfigFlow, domain=DOMAIN):
             user_input[CONF_VERIFY_SSL],
         )
         try:
-            connected = await self.hass.async_add_executor_job(api.connect)
+            connected = await api.async_connect()
             if not connected:
                 _LOGGER.error("OpenMediaVault %s connect error", api.error)
                 return str(api.error or "cannot_connect")
             return None
         finally:
-            await self.hass.async_add_executor_job(api.close)
+            await api.async_close()
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None

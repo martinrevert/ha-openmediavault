@@ -1,35 +1,57 @@
-"""Unit tests for OpenMediaVaultAPI covering OMV 5, 6, 7, and 8+."""
+"""Async unit tests for OpenMediaVaultAPI covering OMV 5, 6, 7, and 8+."""
 
 from __future__ import annotations
 
-from pathlib import Path
+import json
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+import aiohttp
 import pytest
-import requests
 
 from custom_components.openmediavault.omv_api import (
     OpenMediaVaultAPI,
-    load_cookies,
-    save_cookies,
+    _filter_login_cookies,
+    _host_storage_key,
 )
 
 
-def _make_hass(tmp_path: Path) -> MagicMock:
-    hass = MagicMock()
-    hass.config.path.side_effect = lambda *parts: str(tmp_path.joinpath(*parts))
-    return hass
+class _FakeResponse:
+    """Async context manager mimicking aiohttp.ClientResponse."""
+
+    def __init__(self, status: int = 200, json_data=None, text: str = "") -> None:
+        self.status = status
+        self._text = json.dumps(json_data) if json_data is not None else text
+
+    async def text(self) -> str:
+        return self._text
+
+    async def __aenter__(self) -> _FakeResponse:
+        return self
+
+    async def __aexit__(self, exc_type, exc, tb) -> bool:
+        return False
 
 
-def _make_response(status_code: int = 200, json_data=None, text: str = "") -> MagicMock:
-    resp = MagicMock(spec=requests.Response)
-    resp.status_code = status_code
-    resp.text = text
-    if json_data is not None:
-        resp.json.return_value = json_data
-    else:
-        resp.json.side_effect = ValueError("No JSON")
-    return resp
+class _FakeSession:
+    """Minimal aiohttp.ClientSession test double."""
+
+    def __init__(self, responses: list[_FakeResponse | Exception]) -> None:
+        self._responses = list(responses)
+        self.cookie_jar = [
+            SimpleNamespace(key="X-OPENMEDIAVAULT-SESSIONID", value="sess-1"),
+            SimpleNamespace(key="X-OPENMEDIAVAULT-LOGIN-abcd", value="remember"),
+        ]
+        self.closed = False
+
+    def post(self, *args, **kwargs):
+        item = self._responses.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+    async def close(self) -> None:
+        self.closed = True
 
 
 @pytest.mark.parametrize(
@@ -75,128 +97,101 @@ def _make_response(status_code: int = 200, json_data=None, text: str = "") -> Ma
         ),
     ],
 )
-def test_connect_supported_omv_versions(
-    tmp_path: Path, omv_version: str, login_payload: dict
+@pytest.mark.asyncio
+async def test_connect_supported_omv_versions(
+    omv_version: str, login_payload: dict
 ) -> None:
-    """Authentication works across OMV 5, 6, 7, and 8 response formats."""
-    hass = _make_hass(tmp_path)
-    api = OpenMediaVaultAPI(hass, "192.168.1.10:90", "admin", "secret")
+    """Authentication works asynchronously across OMV 5, 6, 7, and 8."""
+    api = OpenMediaVaultAPI(MagicMock(), "192.168.1.10:90", "admin", "secret")
+    fake_session = _FakeSession([_FakeResponse(200, login_payload)])
 
-    mock_session = MagicMock()
-    mock_session.cookies = requests.cookies.RequestsCookieJar()
-    mock_session.cookies.set("X-OPENMEDIAVAULT-SESSIONID", f"sess-{omv_version}")
-    mock_session.cookies.set("X-OPENMEDIAVAULT-LOGIN-abcd", "remember-me")
-    mock_session.post.return_value = _make_response(200, login_payload)
-
-    with patch("requests.Session", return_value=mock_session):
-        assert api.connect() is True
+    with patch("aiohttp.ClientSession", return_value=fake_session):
+        assert await api.async_connect() is True
         assert api.connected() is True
         assert api.has_reconnected() is True
         assert api.has_reconnected() is False
         assert api.error is None
 
-    saved = load_cookies(str(tmp_path / ".omv_cookies.json"))
-    assert saved == {"X-OPENMEDIAVAULT-LOGIN-abcd": "remember-me"}
-    api.close()
+    # Only LOGIN remember cookies are saved (never SESSIONID)
+    stored = await api._store.async_load()
+    assert stored == {"X-OPENMEDIAVAULT-LOGIN-abcd": "remember"}
+
+    await api.async_close()
     assert api.connected() is False
+    assert fake_session.closed is True
 
 
-def test_connect_omv8_challenge_required_rejected(tmp_path: Path) -> None:
-    """OMV 8 2FA challengeRequired is treated as failed authentication."""
-    hass = _make_hass(tmp_path)
-    api = OpenMediaVaultAPI(hass, "192.168.1.10:90", "admin", "secret")
-
-    mock_session = MagicMock()
-    mock_session.cookies = requests.cookies.RequestsCookieJar()
-    mock_session.post.return_value = _make_response(
-        200,
-        {
-            "response": {"username": "admin", "status": "challengeRequired"},
-            "error": None,
-        },
+@pytest.mark.asyncio
+async def test_connect_omv8_challenge_required_rejected() -> None:
+    """OMV 8 2FA challengeRequired is rejected cleanly."""
+    api = OpenMediaVaultAPI(MagicMock(), "192.168.1.10:90", "admin", "secret")
+    fake_session = _FakeSession(
+        [
+            _FakeResponse(
+                200,
+                {
+                    "response": {"username": "admin", "status": "challengeRequired"},
+                    "error": None,
+                },
+            )
+        ]
     )
 
-    with patch("requests.Session", return_value=mock_session):
-        assert api.connect() is False
+    with patch("aiohttp.ClientSession", return_value=fake_session):
+        assert await api.async_connect() is False
         assert api.error == "wrong_login"
 
 
-def test_connect_wrong_password_http_400(tmp_path: Path) -> None:
-    """OMV 8 returns HTTP 400 with Incorrect username or password."""
-    hass = _make_hass(tmp_path)
-    api = OpenMediaVaultAPI(hass, "192.168.1.10", "admin", "wrong")
-
-    mock_session = MagicMock()
-    mock_session.cookies = requests.cookies.RequestsCookieJar()
-    mock_session.post.return_value = _make_response(
-        400,
-        {
-            "response": None,
-            "error": {"code": 0, "message": "Incorrect username or password."},
-        },
-    )
-
-    with patch("requests.Session", return_value=mock_session):
-        assert api.connect() is False
-        assert api.error == "wrong_login"
+@pytest.mark.asyncio
+async def test_connect_wrong_password_omv8_and_omv6() -> None:
+    """Wrong credentials return wrong_login for both OMV 8 (HTTP 400) and OMV 6 (HTTP 200)."""
+    err_payload = {
+        "response": None,
+        "error": {"code": 0, "message": "Incorrect username or password."},
+    }
+    for status in (400, 200):
+        api = OpenMediaVaultAPI(MagicMock(), "192.168.1.10", "admin", "wrong")
+        fake_session = _FakeSession([_FakeResponse(status, err_payload)])
+        with patch("aiohttp.ClientSession", return_value=fake_session):
+            assert await api.async_connect() is False
+            assert api.error == "wrong_login"
 
 
-def test_connect_wrong_password_http_200_omv6(tmp_path: Path) -> None:
-    """OMV 5/6/7 returns HTTP 200 with error payload on wrong credentials."""
-    hass = _make_hass(tmp_path)
-    api = OpenMediaVaultAPI(hass, "192.168.1.10", "admin", "wrong")
-
-    mock_session = MagicMock()
-    mock_session.cookies = requests.cookies.RequestsCookieJar()
-    mock_session.post.return_value = _make_response(
-        200,
-        {
-            "response": None,
-            "error": {"code": 0, "message": "Incorrect username or password."},
-        },
-    )
-
-    with patch("requests.Session", return_value=mock_session):
-        assert api.connect() is False
-        assert api.error == "wrong_login"
-
-
-def test_connect_ssl_verify_failed(tmp_path: Path) -> None:
+@pytest.mark.asyncio
+async def test_connect_ssl_verify_failed() -> None:
     """SSL certificate verification errors map to ssl_verify_failed."""
-    hass = _make_hass(tmp_path)
-    api = OpenMediaVaultAPI(hass, "omv.local", "admin", "secret", use_ssl=True, verify_ssl=True)
-
-    mock_session = MagicMock()
-    mock_session.cookies = requests.cookies.RequestsCookieJar()
-    mock_session.post.side_effect = requests.exceptions.SSLError("certificate verify failed")
-
-    with patch("requests.Session", return_value=mock_session):
-        assert api.connect() is False
+    api = OpenMediaVaultAPI(
+        MagicMock(), "omv.local", "admin", "secret", use_ssl=True, verify_ssl=True
+    )
+    fake_session = _FakeSession(
+        [aiohttp.ClientError("certificate verify failed")]
+    )
+    with patch("aiohttp.ClientSession", return_value=fake_session):
+        assert await api.async_connect() is False
         assert api.error == "ssl_verify_failed"
 
 
-def test_query_reconnects_on_omv8_http_401(tmp_path: Path) -> None:
-    """OMV 8 returns HTTP 401 on expired session; query reconnects and retries."""
-    hass = _make_hass(tmp_path)
-    api = OpenMediaVaultAPI(hass, "192.168.1.10", "admin", "secret")
-
-    login_resp = _make_response(
+@pytest.mark.asyncio
+async def test_query_reconnects_on_omv8_http_401() -> None:
+    """OMV 8 HTTP 401 triggers async reconnect and retries query once."""
+    api = OpenMediaVaultAPI(MagicMock(), "192.168.1.10", "admin", "secret")
+    login_ok = _FakeResponse(
         200,
         {"response": {"username": "admin", "status": "authenticated"}, "error": None},
     )
-    expired_resp = _make_response(401, text="Unauthorized")
-    ok_resp = _make_response(
+    expired_401 = _FakeResponse(401, text="Unauthorized")
+    info_ok = _FakeResponse(
         200,
         {"response": {"hostname": "omv8", "version": "8.8.3-1"}, "error": None},
     )
 
-    mock_session = MagicMock()
-    mock_session.cookies = requests.cookies.RequestsCookieJar()
-    mock_session.post.side_effect = [login_resp, expired_resp, login_resp, ok_resp]
-
-    with patch("requests.Session", return_value=mock_session):
-        assert api.connect() is True
-        result = api.query("System", "getInformation")
+    sessions = [
+        _FakeSession([login_ok, expired_401]),
+        _FakeSession([login_ok, info_ok]),
+    ]
+    with patch("aiohttp.ClientSession", side_effect=sessions):
+        assert await api.async_connect() is True
+        result = await api.async_query("System", "getInformation")
         assert result == {"hostname": "omv8", "version": "8.8.3-1"}
         assert api.connected() is True
 
@@ -208,94 +203,79 @@ def test_query_reconnects_on_omv8_http_401(tmp_path: Path) -> None:
         {"code": 5002, "message": "Session expired."},
     ],
 )
-def test_query_reconnects_on_omv567_session_expired(
-    tmp_path: Path, rpc_error: dict
-) -> None:
-    """OMV 5/6/7 returns HTTP 200 with code 5001/5002; query reconnects without deadlocking."""
-    hass = _make_hass(tmp_path)
-    api = OpenMediaVaultAPI(hass, "192.168.1.10", "admin", "secret")
-
-    login_resp = _make_response(
+@pytest.mark.asyncio
+async def test_query_reconnects_on_omv567_session_expired(rpc_error: dict) -> None:
+    """OMV 5/6/7 RPC 5001/5002 triggers async reconnect and retries cleanly."""
+    api = OpenMediaVaultAPI(MagicMock(), "192.168.1.10", "admin", "secret")
+    login_ok = _FakeResponse(
         200,
         {"response": {"authenticated": True, "username": "admin"}, "error": None},
     )
-    expired_resp = _make_response(200, {"response": None, "error": rpc_error})
-    ok_resp = _make_response(
+    expired_200 = _FakeResponse(200, {"response": None, "error": rpc_error})
+    info_ok = _FakeResponse(
         200,
         {"response": {"hostname": "omv6", "version": "6.9.16-1"}, "error": None},
     )
 
-    mock_session = MagicMock()
-    mock_session.cookies = requests.cookies.RequestsCookieJar()
-    mock_session.post.side_effect = [login_resp, expired_resp, login_resp, ok_resp]
-
-    with patch("requests.Session", return_value=mock_session):
-        assert api.connect() is True
-        result = api.query("System", "getInformation")
+    sessions = [
+        _FakeSession([login_ok, expired_200]),
+        _FakeSession([login_ok, info_ok]),
+    ]
+    with patch("aiohttp.ClientSession", side_effect=sessions):
+        assert await api.async_connect() is True
+        result = await api.async_query("System", "getInformation")
         assert result == {"hostname": "omv6", "version": "6.9.16-1"}
         assert api.connected() is True
 
 
-def test_query_500_does_not_drop_connection(tmp_path: Path) -> None:
-    """A single RPC 500 (e.g. Smart.getAttributes on USB) must not disconnect."""
-    hass = _make_hass(tmp_path)
-    api = OpenMediaVaultAPI(hass, "192.168.1.10", "admin", "secret")
-
-    login_resp = _make_response(
+@pytest.mark.asyncio
+async def test_query_500_does_not_drop_connection() -> None:
+    """Single RPC HTTP 500 (e.g. Smart.getAttributes on USB) does not disconnect."""
+    api = OpenMediaVaultAPI(MagicMock(), "192.168.1.10", "admin", "secret")
+    login_ok = _FakeResponse(
         200,
         {"response": {"username": "admin", "status": "authenticated"}, "error": None},
     )
-    smart_500 = _make_response(500, text="smartctl failed")
-    compose_ok = _make_response(
+    smart_500 = _FakeResponse(500, text="smartctl failed")
+    compose_ok = _FakeResponse(
         200,
         {"response": {"data": [{"name": "portainer", "state": "running"}]}, "error": None},
     )
 
-    mock_session = MagicMock()
-    mock_session.cookies = requests.cookies.RequestsCookieJar()
-    mock_session.post.side_effect = [login_resp, smart_500, compose_ok]
-
-    with patch("requests.Session", return_value=mock_session):
-        assert api.connect() is True
-        assert api.query("Smart", "getAttributes", {"devicefile": "/dev/sdb"}) is None
+    fake_session = _FakeSession([login_ok, smart_500, compose_ok])
+    with patch("aiohttp.ClientSession", return_value=fake_session):
+        assert await api.async_connect() is True
+        assert (
+            await api.async_query("Smart", "getAttributes", {"devicefile": "/dev/sdb"})
+            is None
+        )
         assert api.connected() is True
-        compose = api.query("compose", "getContainerList")
+        compose = await api.async_query("compose", "getContainerList")
         assert compose == {"data": [{"name": "portainer", "state": "running"}]}
 
 
-def test_query_network_exception_disconnects(tmp_path: Path) -> None:
-    """Connection errors during query disconnect cleanly."""
-    hass = _make_hass(tmp_path)
-    api = OpenMediaVaultAPI(hass, "192.168.1.10", "admin", "secret")
-
-    login_resp = _make_response(
+@pytest.mark.asyncio
+async def test_query_network_error_disconnects() -> None:
+    """Network errors during async_query mark disconnected cleanly."""
+    api = OpenMediaVaultAPI(MagicMock(), "192.168.1.10", "admin", "secret")
+    login_ok = _FakeResponse(
         200,
         {"response": {"username": "admin", "status": "authenticated"}, "error": None},
     )
-    mock_session = MagicMock()
-    mock_session.cookies = requests.cookies.RequestsCookieJar()
-    mock_session.post.side_effect = [
-        login_resp,
-        requests.exceptions.ConnectionError("reset"),
-    ]
-
-    with patch("requests.Session", return_value=mock_session):
-        assert api.connect() is True
-        assert api.query("System", "getInformation") is None
+    fake_session = _FakeSession([login_ok, aiohttp.ClientError("reset")])
+    with patch("aiohttp.ClientSession", return_value=fake_session):
+        assert await api.async_connect() is True
+        assert await api.async_query("System", "getInformation") is None
         assert api.connected() is False
 
 
-def test_legacy_binary_cookie_file_ignored(tmp_path: Path) -> None:
-    """Legacy binary pickle cookie files are safely ignored and session IDs are never persisted."""
-    cookie_file = tmp_path / ".omv_cookies.json"
-    cookie_file.write_bytes(b"\x80\x04\x95\x10\x00\x00\x00\x00\x00\x00\x00")
-    assert load_cookies(str(cookie_file)) is None
-
-    save_cookies(
-        str(cookie_file),
+def test_cookie_filtering_and_storage_key() -> None:
+    """Only X-OPENMEDIAVAULT-LOGIN* cookies are kept and host keys are normalized."""
+    assert _filter_login_cookies(
         {
-            "X-OPENMEDIAVAULT-SESSIONID": "must-not-persist",
-            "X-OPENMEDIAVAULT-LOGIN-1234": "ok",
-        },
-    )
-    assert load_cookies(str(cookie_file)) == {"X-OPENMEDIAVAULT-LOGIN-1234": "ok"}
+            "X-OPENMEDIAVAULT-SESSIONID": "skip",
+            "X-OPENMEDIAVAULT-LOGIN-abc": "keep",
+        }
+    ) == {"X-OPENMEDIAVAULT-LOGIN-abc": "keep"}
+    assert _filter_login_cookies(None) == {}
+    assert _host_storage_key("192.168.86.29:90") == "openmediavault_192_168_86_29_90_cookies"

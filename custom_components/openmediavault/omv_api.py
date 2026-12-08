@@ -1,59 +1,45 @@
-"""OpenMediaVault API."""
+"""Async OpenMediaVault RPC API client (aiohttp + Home Assistant Store)."""
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
-from os import path
-from threading import Lock
-from time import time
+import re
 from typing import Any
 
-import requests
-from requests.utils import dict_from_cookiejar
+import aiohttp
+from yarl import URL
+
+from homeassistant.helpers.storage import Store
+
+from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
-REQUEST_TIMEOUT = 15
+REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=15)
+STORAGE_VERSION = 1
 
 
-def load_cookies(filename: str) -> dict[str, str] | None:
-    """Load persisted login cookies from a JSON file (excluding session IDs)."""
-    if not path.isfile(filename):
-        return None
-    try:
-        with open(filename, encoding="utf-8") as file_handle:
-            data = json.load(file_handle)
-        if isinstance(data, dict):
-            return {
-                str(k): str(v)
-                for k, v in data.items()
-                if str(k).startswith("X-OPENMEDIAVAULT-LOGIN")
-            }
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
-        _LOGGER.debug(
-            "Ignoring unreadable or legacy cookie file %s; will recreate on login",
-            filename,
-        )
-    return None
-
-
-def save_cookies(filename: str, data: dict[str, str]) -> None:
-    """Persist only OMV login-remember cookies to a JSON file (never session IDs)."""
-    login_cookies = {
+def _filter_login_cookies(data: dict[str, Any] | None) -> dict[str, str]:
+    """Keep only OMV login-remember cookies (never persist session IDs)."""
+    if not isinstance(data, dict):
+        return {}
+    return {
         str(k): str(v)
         for k, v in data.items()
         if str(k).startswith("X-OPENMEDIAVAULT-LOGIN")
     }
-    try:
-        with open(filename, "w", encoding="utf-8") as file_handle:
-            json.dump(login_cookies, file_handle)
-    except OSError as err:
-        _LOGGER.debug("Failed to save cookies to %s: %s", filename, err)
+
+
+def _host_storage_key(host: str) -> str:
+    """Build a safe per-host storage key for Home Assistant Store."""
+    slug = re.sub(r"[^a-zA-Z0-9_]+", "_", host.strip().lower()).strip("_")
+    return f"{DOMAIN}_{slug or 'default'}_cookies"
 
 
 class OpenMediaVaultAPI:
-    """Handle all communication with OpenMediaVault (OMV 5/6/7/8)."""
+    """Fully async RPC client for OpenMediaVault (OMV 5/6/7/8+)."""
 
     def __init__(
         self,
@@ -64,54 +50,50 @@ class OpenMediaVaultAPI:
         use_ssl: bool = False,
         verify_ssl: bool = True,
     ) -> None:
-        """Initialize the OMV API."""
+        """Initialize the async OMV API client."""
         self._hass = hass
         self._host = host
         self._use_ssl = use_ssl
         self._username = username
         self._password = password
         self._protocol = "https" if self._use_ssl else "http"
-        self._ssl_verify = verify_ssl if self._use_ssl else True
+        self._ssl_param: bool | None = verify_ssl if self._use_ssl else None
         self._resource = f"{self._protocol}://{self._host}/rpc.php"
 
-        self.lock = Lock()
+        self._lock = asyncio.Lock()
+        self._session: aiohttp.ClientSession | None = None
+        self._store: Store[dict[str, str]] = Store(
+            hass, STORAGE_VERSION, _host_storage_key(host)
+        )
 
-        self._connection: requests.Session | None = None
-        self._cookie_jar_file: str = self._hass.config.path(".omv_cookies.json")
         self._connected = False
         self._reconnected = False
-        self._connection_epoch: float = 0
-        self._connection_retry_sec = 58
         self.error: str | int | None = None
         self.connection_error_reported = False
-        self.accounting_last_run = None
 
-    def close(self) -> None:
-        """Close the underlying HTTP session."""
-        with self.lock:
-            if self._connection is not None:
-                self._connection.close()
-                self._connection = None
+    async def async_close(self) -> None:
+        """Close the underlying aiohttp ClientSession."""
+        async with self._lock:
+            if self._session is not None:
+                await self._session.close()
+                self._session = None
             self._connected = False
 
     def has_reconnected(self) -> bool:
-        """Check if API has reconnected."""
+        """Return True once after a successful (re)connection."""
         if self._reconnected:
             self._reconnected = False
             return True
         return False
 
-    def connection_check(self) -> bool:
-        """Check if API is connected."""
-        if not self._connected or not self._connection:
-            if self._connection_epoch > time() - self._connection_retry_sec:
-                return False
-            if not self.connect():
-                return False
-        return True
+    def connected(self) -> bool:
+        """Return current connection state."""
+        return self._connected
 
-    def disconnect(self, location: str = "unknown", error: Any = None) -> None:
-        """Disconnect API."""
+    async def async_disconnect(
+        self, location: str = "unknown", error: Any = None
+    ) -> None:
+        """Mark disconnected and close active session."""
         if not error:
             error = "unknown"
 
@@ -126,150 +108,145 @@ class OpenMediaVaultAPI:
 
         self._reconnected = False
         self._connected = False
-        if self._connection is not None:
-            self._connection.close()
-            self._connection = None
-        self._connection_epoch = 0
+        if self._session is not None:
+            await self._session.close()
+            self._session = None
 
-    def connect(self) -> bool:
-        """Authenticate against OpenMediaVault RPC API."""
-        self.error = None
-        self._connected = False
-        self._connection_epoch = time()
+    async def async_connect(self) -> bool:
+        """Authenticate against OpenMediaVault RPC API asynchronously."""
+        async with self._lock:
+            self.error = None
+            self._connected = False
 
-        session = requests.Session()
-        host_only = self._host.split(":", 1)[0]
-        if cookies := load_cookies(self._cookie_jar_file):
-            for cookie_name, cookie_val in cookies.items():
-                session.cookies.set(cookie_name, cookie_val, domain=host_only, path="/")
+            if self._session is not None:
+                await self._session.close()
+                self._session = None
 
-        self.lock.acquire()
-        if self._connection is not None:
-            self._connection.close()
-        self._connection = session
+            jar = aiohttp.CookieJar(unsafe=True)
+            stored_cookies = _filter_login_cookies(await self._store.async_load())
+            if stored_cookies:
+                jar.update_cookies(stored_cookies, response_url=URL(self._resource))
 
-        error = False
-        response: requests.Response | None = None
-        try:
-            response = self._connection.post(
-                self._resource,
-                data=json.dumps(
-                    {
+            self._session = aiohttp.ClientSession(
+                cookie_jar=jar, timeout=REQUEST_TIMEOUT
+            )
+
+            error = False
+            status_code: int | None = None
+            try:
+                async with self._session.post(
+                    self._resource,
+                    json={
                         "service": "session",
                         "method": "login",
                         "params": {
                             "username": self._username,
                             "password": self._password,
                         },
-                    }
-                ),
-                headers={"Content-Type": "application/json"},
-                verify=self._ssl_verify,
-                timeout=REQUEST_TIMEOUT,
-            )
+                    },
+                    ssl=self._ssl_param,
+                ) as response:
+                    status_code = response.status
+                    body_text = await response.text()
 
-            if response.status_code != 200:
-                error = True
-                try:
-                    data = response.json()
-                    if isinstance(data, dict) and data.get("error"):
-                        self.error_to_strings(str(data["error"].get("message", "")))
-                except ValueError:
-                    pass
-            else:
-                data = response.json()
-                if data.get("error") is not None:
-                    err_msg = str(data["error"].get("message", "Unknown error"))
-                    if not self.connection_error_reported:
-                        _LOGGER.error(
-                            "OpenMediaVault %s unable to connect: %s",
-                            self._host,
-                            err_msg,
-                        )
-                        self.connection_error_reported = True
-
-                    self.error_to_strings(err_msg)
-                    self._connection.close()
-                    self._connection = None
-                    self.lock.release()
-                    return False
-
-                resp_obj = data.get("response") or {}
-                # OMV 5/6/7 returns {"authenticated": true};
-                # OMV 8+ returns {"status": "authenticated"}.
-                is_authenticated = bool(
-                    resp_obj.get("authenticated")
-                    or resp_obj.get("status") == "authenticated"
-                )
-                if not is_authenticated:
-                    _LOGGER.error(
-                        "OpenMediaVault %s authentication failed", self._host
-                    )
-                    self.error_to_strings("Incorrect username or password")
-                    self._connection.close()
-                    self._connection = None
-                    self.lock.release()
-                    return False
-
-        except requests.exceptions.RequestException as api_error:
-            error = True
-            self.error_to_strings(str(api_error))
-            if self._connection is not None:
-                self._connection.close()
-                self._connection = None
-        except Exception as exc:  # noqa: BLE001
-            _LOGGER.error("OpenMediaVault %s connect exception: %s", self._host, exc)
-            error = True
-        else:
-            if not error:
-                if self.connection_error_reported:
-                    _LOGGER.warning("OpenMediaVault %s reconnected", self._host)
-                    self.connection_error_reported = False
+                if status_code != 200:
+                    error = True
+                    try:
+                        data = json.loads(body_text)
+                        if isinstance(data, dict) and data.get("error"):
+                            self.error_to_strings(
+                                str(data["error"].get("message", ""))
+                            )
+                    except ValueError:
+                        pass
                 else:
-                    _LOGGER.debug("OpenMediaVault %s connected", self._host)
+                    data = json.loads(body_text)
+                    if data.get("error") is not None:
+                        err_msg = str(data["error"].get("message", "Unknown error"))
+                        if not self.connection_error_reported:
+                            _LOGGER.error(
+                                "OpenMediaVault %s unable to connect: %s",
+                                self._host,
+                                err_msg,
+                            )
+                            self.connection_error_reported = True
 
-                self._connected = True
-                self._reconnected = True
-                cookies_dict = dict_from_cookiejar(self._connection.cookies)
-                self.lock.release()
-                save_cookies(self._cookie_jar_file, cookies_dict)
-                return True
+                        self.error_to_strings(err_msg)
+                        await self._session.close()
+                        self._session = None
+                        return False
 
-        # Handle errors
-        if error:
-            if response is not None:
-                errorcode: str | int = response.status_code
+                    resp_obj = data.get("response") or {}
+                    # OMV 5/6/7 returns {"authenticated": true};
+                    # OMV 8+ returns {"status": "authenticated"}.
+                    is_authenticated = bool(
+                        resp_obj.get("authenticated")
+                        or resp_obj.get("status") == "authenticated"
+                    )
+                    if not is_authenticated:
+                        _LOGGER.error(
+                            "OpenMediaVault %s authentication failed", self._host
+                        )
+                        self.error_to_strings("Incorrect username or password")
+                        await self._session.close()
+                        self._session = None
+                        return False
+
+            except (aiohttp.ClientError, TimeoutError) as api_error:
+                error = True
+                self.error_to_strings(str(api_error))
+            except Exception as exc:  # noqa: BLE001
+                _LOGGER.error(
+                    "OpenMediaVault %s connect exception: %s", self._host, exc
+                )
+                error = True
             else:
-                errorcode = "no_respose"
+                if not error:
+                    if self.connection_error_reported:
+                        _LOGGER.warning("OpenMediaVault %s reconnected", self._host)
+                        self.connection_error_reported = False
+                    else:
+                        _LOGGER.debug("OpenMediaVault %s connected", self._host)
 
-            if errorcode == 200:
-                errorcode = "cannot_connect"
+                    self._connected = True
+                    self._reconnected = True
 
-            _LOGGER.warning(
-                "OpenMediaVault %s connection error: %s", self._host, errorcode
-            )
+                    # Persist only OMV login-remember cookies (never session IDs).
+                    login_cookies = _filter_login_cookies(
+                        {
+                            c.key: c.value
+                            for c in self._session.cookie_jar
+                        }
+                    )
+                    if login_cookies:
+                        await self._store.async_save(login_cookies)
+                    return True
 
-            if self.error is None:
-                self.error = errorcode
-            self._connected = False
-            self.disconnect("connect")
-            self.lock.release()
+            if error:
+                errorcode: str | int = (
+                    status_code if status_code is not None else "no_respose"
+                )
+                if errorcode == 200:
+                    errorcode = "cannot_connect"
 
-        return self._connected
+                _LOGGER.warning(
+                    "OpenMediaVault %s connection error: %s", self._host, errorcode
+                )
+                if self.error is None:
+                    self.error = errorcode
+                await self.async_disconnect("connect")
+
+            return self._connected
 
     def error_to_strings(self, error: str = "") -> None:
-        """Translate error output to config flow error string."""
+        """Translate error output to config flow error key."""
         self.error = "cannot_connect"
         if "Incorrect username or password" in error:
             self.error = "wrong_login"
         elif "certificate verify failed" in error:
             self.error = "ssl_verify_failed"
 
-    def connected(self) -> bool:
-        """Return connected boolean."""
-        return self._connected
-
-    def query(
+    async def async_query(
         self,
         service: str,
         method: str,
@@ -277,23 +254,25 @@ class OpenMediaVaultAPI:
         options: dict[str, Any] | None = None,
         _retried: bool = False,
     ) -> Any:
-        """Retrieve data from OpenMediaVault RPC API."""
-        if not self.connection_check():
-            return None
+        """Execute an OpenMediaVault RPC query asynchronously."""
+        if not self._connected or self._session is None:
+            if not await self.async_connect():
+                return None
 
         if params is None:
             params = {}
         if options is None:
             options = {"updatelastaccess": True}
 
-        self.lock.acquire()
-        if self._connection is None:
-            self.lock.release()
+        session = self._session
+        if session is None:
             return None
 
         error = False
-        response: requests.Response | None = None
+        status_code: int | None = None
+        body_text = ""
         data: dict[str, Any] | None = None
+
         try:
             _LOGGER.debug(
                 "OpenMediaVault %s query: %s.%s, params=%s, options=%s",
@@ -303,49 +282,37 @@ class OpenMediaVaultAPI:
                 params,
                 options,
             )
-            response = self._connection.post(
+            async with session.post(
                 self._resource,
-                data=json.dumps(
-                    {
-                        "service": service,
-                        "method": method,
-                        "params": params,
-                        "options": options,
-                    }
-                ),
-                headers={"Content-Type": "application/json"},
-                verify=self._ssl_verify,
-                timeout=REQUEST_TIMEOUT,
-            )
+                json={
+                    "service": service,
+                    "method": method,
+                    "params": params,
+                    "options": options,
+                },
+                ssl=self._ssl_param,
+            ) as response:
+                status_code = response.status
+                body_text = await response.text()
 
-            if response.status_code == 200:
-                data = response.json()
+            if status_code == 200:
+                data = json.loads(body_text)
                 _LOGGER.debug("OpenMediaVault %s query response: %s", self._host, data)
             else:
                 error = True
 
-        except (
-            requests.exceptions.RequestException,
-            json.decoder.JSONDecodeError,
-        ) as api_error:
+        except (aiohttp.ClientError, TimeoutError, ValueError) as api_error:
             _LOGGER.warning("OpenMediaVault %s unable to fetch data", self._host)
-            self.disconnect("query", api_error)
-            self.lock.release()
+            await self.async_disconnect("query", api_error)
             return None
         except Exception as exc:  # noqa: BLE001
-            self.disconnect("query", exc)
-            self.lock.release()
+            await self.async_disconnect("query", exc)
             return None
 
-        # HTTP error responses
         if error:
-            if response is not None:
-                errorcode: str | int = response.status_code
-                errbody = response.text[:300]
-            else:
-                errorcode = "no_respose"
-                errbody = ""
-
+            errorcode: str | int = (
+                status_code if status_code is not None else "no_respose"
+            )
             # OMV 8 returns HTTP 401 when the session expires.
             if errorcode == 401 and not _retried:
                 _LOGGER.debug(
@@ -353,9 +320,10 @@ class OpenMediaVaultAPI:
                 )
                 self.error = 401
                 self._connected = False
-                self.lock.release()
-                if self.connect():
-                    return self.query(service, method, params, options, _retried=True)
+                if await self.async_connect():
+                    return await self.async_query(
+                        service, method, params, options, _retried=True
+                    )
                 return None
 
             _LOGGER.warning(
@@ -364,15 +332,13 @@ class OpenMediaVaultAPI:
                 service,
                 method,
                 errorcode,
-                errbody,
+                body_text[:300],
             )
-
             self.error = errorcode
             # Do not drop the whole connection on a single RPC 500 error
             # (e.g., Smart.getAttributes on a USB drive without SMART support).
             if errorcode != 500:
                 self._connected = False
-            self.lock.release()
             return None
 
         # RPC-level errors inside HTTP 200 (OMV 5/6/7)
@@ -385,9 +351,10 @@ class OpenMediaVaultAPI:
             ):
                 _LOGGER.debug("OpenMediaVault %s session expired", self._host)
                 self.error = 5001
-                self.lock.release()
-                if self.connect():
-                    return self.query(service, method, params, options, _retried=True)
+                if await self.async_connect():
+                    return await self.async_query(
+                        service, method, params, options, _retried=True
+                    )
                 return None
 
             _LOGGER.warning(
@@ -398,10 +365,7 @@ class OpenMediaVaultAPI:
                 error_code,
                 error_message,
             )
-            self.lock.release()
             return None
 
         self.error = None
-        self.lock.release()
-
         return data.get("response") if data is not None else None

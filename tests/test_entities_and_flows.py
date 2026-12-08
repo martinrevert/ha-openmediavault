@@ -59,6 +59,7 @@ def _make_ctrl(use_ssl: bool = False) -> MagicMock:
     ctrl.last_update_success = True
     ctrl.connected.return_value = True
     ctrl.option_smart_disable = False
+    ctrl.api.async_query = AsyncMock()
     ctrl.config_entry = ConfigEntry(
         data={CONF_HOST: "192.168.1.10:90", CONF_SSL: use_ssl}
     )
@@ -150,37 +151,28 @@ def test_model_update_items_registers_compose_and_system_entities() -> None:
 
 @pytest.mark.asyncio
 async def test_uptime_and_kvm_sensor_actions() -> None:
-    """OMVUptimeSensor and OMVKVMSensor invoke OMV RPC actions safely."""
+    """OMVUptimeSensor and OMVKVMSensor invoke OMV RPC actions asynchronously."""
     ctrl = _make_ctrl()
-    hass = MagicMock()
-
-    async def _run(func, *args):
-        return func(*args)
-
-    hass.async_add_executor_job.side_effect = _run
 
     uptime = OMVUptimeSensor("OMV", "", ctrl, SENSOR_TYPES["system_uptimeEpoch"])
-    uptime.hass = hass
     await uptime.restart()
     await uptime.stop()
-    assert ctrl.api.query.call_count == 2
+    assert ctrl.api.async_query.await_count == 2
 
     kvm = OMVKVMSensor("OMV", "vm1", ctrl, SENSOR_TYPES["kvm"])
-    kvm.hass = hass
-    ctrl.api.query.return_value = {"data": [{"vmname": "vm1", "state": "running"}]}
+    ctrl.api.async_query.return_value = {"data": [{"vmname": "vm1", "state": "running"}]}
     await kvm.stop()
     await kvm.restart()
     await kvm.snapshot()
 
-    ctrl.api.query.return_value = {"data": [{"vmname": "vm1", "state": "shutoff"}]}
+    ctrl.api.async_query.return_value = {"data": [{"vmname": "vm1", "state": "shutoff"}]}
     await kvm.start()
 
-    # Translatable HomeAssistantError when VM is in wrong state
     with pytest.raises(HomeAssistantError) as err_stop:
         await kvm.stop()
     assert err_stop.value.translation_key == "vm_not_running"
 
-    ctrl.api.query.return_value = {"data": [{"vmname": "vm1", "state": "running"}]}
+    ctrl.api.async_query.return_value = {"data": [{"vmname": "vm1", "state": "running"}]}
     with pytest.raises(HomeAssistantError) as err_start:
         await kvm.start()
     assert err_start.value.translation_key == "vm_not_powered_off"
@@ -192,12 +184,9 @@ async def test_button_platform_and_stale_device_removal() -> None:
     ctrl = _make_ctrl(use_ssl=True)
     hass = MagicMock()
 
-    async def _run(func, *args):
-        return func(*args)
-
-    hass.async_add_executor_job.side_effect = _run
-
-    entry = ConfigEntry(data={CONF_NAME: "OMV", CONF_HOST: "192.168.1.10:90", CONF_SSL: True})
+    entry = ConfigEntry(
+        data={CONF_NAME: "OMV", CONF_HOST: "192.168.1.10:90", CONF_SSL: True}
+    )
     entry.runtime_data = ctrl
 
     added: list[OMVSystemButton] = []
@@ -206,11 +195,10 @@ async def test_button_platform_and_stale_device_removal() -> None:
     assert {b.unique_id for b in added} == {"omv-system_reboot", "omv-system_shutdown"}
 
     reboot_btn = added[0]
-    reboot_btn.hass = hass
     assert reboot_btn.available is True
     assert reboot_btn.device_info["configuration_url"] == "https://192.168.1.10:90"
     await reboot_btn.async_press()
-    ctrl.api.query.assert_called_with("System", "reboot", {"delay": 0})
+    ctrl.api.async_query.assert_awaited_with("System", "reboot", {"delay": 0})
 
     # Disconnected button raises translatable HomeAssistantError
     ctrl.connected.return_value = False
@@ -287,7 +275,8 @@ async def test_config_flow_user_reconfigure_and_reauth() -> None:
         CONF_VERIFY_SSL: True,
     }
     with patch("custom_components.openmediavault.config_flow.OpenMediaVaultAPI") as mock_api_cls:
-        mock_api_cls.return_value.connect.return_value = True
+        mock_api_cls.return_value.async_connect = AsyncMock(return_value=True)
+        mock_api_cls.return_value.async_close = AsyncMock()
         res = await flow.async_step_user(user_input)
         assert res["type"] == "create_entry"
         assert res["title"] == "OMV"

@@ -40,6 +40,7 @@ def _install_ha_stubs() -> None:
     ha_sel = _mod("homeassistant.helpers.selector")
     ha_typ = _mod("homeassistant.helpers.typing")
     ha_uc = _mod("homeassistant.helpers.update_coordinator")
+    ha_storage = _mod("homeassistant.helpers.storage")
 
     # homeassistant.const
     class Platform(StrEnum):
@@ -358,6 +359,23 @@ def _install_ha_stubs() -> None:
     ha_uc.DataUpdateCoordinator = DataUpdateCoordinator
     ha_uc.CoordinatorEntity = CoordinatorEntity
     ha_helpers.update_coordinator = ha_uc
+
+    # homeassistant.helpers.storage
+    class Store(Generic[_T]):
+        def __init__(self, hass: Any, version: int, key: str) -> None:
+            self.hass = hass
+            self.version = version
+            self.key = key
+            self._data: Any = None
+
+        async def async_load(self) -> Any:
+            return self._data
+
+        async def async_save(self, data: Any) -> None:
+            self._data = data
+
+    ha_storage.Store = Store
+    ha_helpers.storage = ha_storage
 
     # Link parent attributes
     ha.const = ha_const

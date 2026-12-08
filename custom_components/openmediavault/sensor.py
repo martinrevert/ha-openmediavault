@@ -106,21 +106,11 @@ class OMVUptimeSensor(OMVSensor):
 
     async def restart(self) -> None:
         """Restart OpenMediaVault system."""
-        await self.hass.async_add_executor_job(
-            self._ctrl.api.query,
-            "System",
-            "reboot",
-            {"delay": 0},
-        )
+        await self._ctrl.api.async_query("System", "reboot", {"delay": 0})
 
     async def stop(self) -> None:
         """Shutdown OpenMediaVault system."""
-        await self.hass.async_add_executor_job(
-            self._ctrl.api.query,
-            "System",
-            "shutdown",
-            {"delay": 0},
-        )
+        await self._ctrl.api.async_query("System", "shutdown", {"delay": 0})
 
 
 # ---------------------------
@@ -131,8 +121,8 @@ class OMVKVMSensor(OMVSensor):
 
     async def start(self) -> None:
         """Start an OpenMediaVault KVM virtual machine."""
-        tmp = await self.hass.async_add_executor_job(
-            self._ctrl.api.query, "Kvm", "getVmList", {"start": 0, "limit": 999}
+        tmp = await self._ctrl.api.async_query(
+            "Kvm", "getVmList", {"start": 0, "limit": 999}
         )
 
         state = ""
@@ -149,8 +139,7 @@ class OMVKVMSensor(OMVSensor):
                 translation_placeholders={"vm": self._data["vmname"]},
             )
 
-        await self.hass.async_add_executor_job(
-            self._ctrl.api.query,
+        await self._ctrl.api.async_query(
             "Kvm",
             "doCommand",
             {
@@ -162,8 +151,8 @@ class OMVKVMSensor(OMVSensor):
 
     async def stop(self) -> None:
         """Stop an OpenMediaVault KVM virtual machine."""
-        tmp = await self.hass.async_add_executor_job(
-            self._ctrl.api.query, "Kvm", "getVmList", {"start": 0, "limit": 999}
+        tmp = await self._ctrl.api.async_query(
+            "Kvm", "getVmList", {"start": 0, "limit": 999}
         )
 
         state = ""
@@ -180,8 +169,7 @@ class OMVKVMSensor(OMVSensor):
                 translation_placeholders={"vm": self._data["vmname"]},
             )
 
-        await self.hass.async_add_executor_job(
-            self._ctrl.api.query,
+        await self._ctrl.api.async_query(
             "Kvm",
             "doCommand",
             {
@@ -193,8 +181,8 @@ class OMVKVMSensor(OMVSensor):
 
     async def restart(self) -> None:
         """Restart an OpenMediaVault KVM virtual machine."""
-        tmp = await self.hass.async_add_executor_job(
-            self._ctrl.api.query, "Kvm", "getVmList", {"start": 0, "limit": 999}
+        tmp = await self._ctrl.api.async_query(
+            "Kvm", "getVmList", {"start": 0, "limit": 999}
         )
 
         state = ""
@@ -211,8 +199,7 @@ class OMVKVMSensor(OMVSensor):
                 translation_placeholders={"vm": self._data["vmname"]},
             )
 
-        await self.hass.async_add_executor_job(
-            self._ctrl.api.query,
+        await self._ctrl.api.async_query(
             "Kvm",
             "doCommand",
             {
@@ -224,8 +211,7 @@ class OMVKVMSensor(OMVSensor):
 
     async def snapshot(self) -> None:
         """Create a snapshot of an OpenMediaVault KVM virtual machine."""
-        await self.hass.async_add_executor_job(
-            self._ctrl.api.query,
+        await self._ctrl.api.async_query(
             "Kvm",
             "addSnapshot",
             {

@@ -109,8 +109,7 @@ class OMVSystemButton(CoordinatorEntity[OMVControllerData], ButtonEntity):
                 translation_domain=DOMAIN,
                 translation_key="not_connected",
             )
-        await self.hass.async_add_executor_job(
-            self._ctrl.api.query,
+        await self._ctrl.api.async_query(
             "System",
             self.entity_description.rpc_method,
             {"delay": 0},

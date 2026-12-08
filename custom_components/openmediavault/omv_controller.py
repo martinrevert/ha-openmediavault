@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 import logging
 from time import monotonic
@@ -100,7 +101,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_reset(self) -> bool:
         """Close the underlying API session on unload."""
-        await self.hass.async_add_executor_job(self.api.close)
+        await self.api.async_close()
         return True
 
     def connected(self) -> bool:
@@ -108,9 +109,9 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         return self.api.connected()
 
     async def _async_update_data(self) -> dict[str, Any]:
-        """Fetch latest data from OpenMediaVault with automatic reconnection."""
+        """Fetch latest data from OpenMediaVault asynchronously with auto-reconnect."""
         if not self.api.connected():
-            connected = await self.hass.async_add_executor_job(self.api.connect)
+            connected = await self.api.async_connect()
             if not connected:
                 if self.api.error == "wrong_login":
                     raise ConfigEntryAuthFailed("Invalid OpenMediaVault credentials")
@@ -126,41 +127,37 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         )
 
         if need_hwinfo_refresh:
-            await self.hass.async_add_executor_job(self.get_hwinfo)
+            await self.async_get_hwinfo()
             if self.api.connected():
-                await self.hass.async_add_executor_job(self.get_plugin)
-            if self.api.connected():
-                await self.hass.async_add_executor_job(self.get_disk)
+                await asyncio.gather(
+                    self.async_get_plugin(),
+                    self.async_get_disk(),
+                )
             if self.api.connected():
                 self._last_hwinfo_refresh = now
         else:
-            await self.hass.async_add_executor_job(self.get_hwinfo)
+            await self.async_get_hwinfo()
 
         if self.api.connected():
-            await self.hass.async_add_executor_job(self.get_fs)
+            tasks = [
+                self.async_get_fs(),
+                self.async_get_network(),
+                self.async_get_service(),
+            ]
+            if not self.option_smart_disable:
+                tasks.append(self.async_get_smart())
+            if (
+                "openmediavault-kvm" in self.data["plugin"]
+                and self.data["plugin"]["openmediavault-kvm"]["installed"]
+            ):
+                tasks.append(self.async_get_kvm())
+            if (
+                "openmediavault-compose" in self.data["plugin"]
+                and self.data["plugin"]["openmediavault-compose"]["installed"]
+            ):
+                tasks.append(self.async_get_compose())
 
-        if not self.option_smart_disable and self.api.connected():
-            await self.hass.async_add_executor_job(self.get_smart)
-
-        if self.api.connected():
-            await self.hass.async_add_executor_job(self.get_network)
-
-        if self.api.connected():
-            await self.hass.async_add_executor_job(self.get_service)
-
-        if (
-            self.api.connected()
-            and "openmediavault-kvm" in self.data["plugin"]
-            and self.data["plugin"]["openmediavault-kvm"]["installed"]
-        ):
-            await self.hass.async_add_executor_job(self.get_kvm)
-
-        if (
-            self.api.connected()
-            and "openmediavault-compose" in self.data["plugin"]
-            and self.data["plugin"]["openmediavault-compose"]["installed"]
-        ):
-            await self.hass.async_add_executor_job(self.get_compose)
+            await asyncio.gather(*tasks)
 
         if not self.api.connected():
             if self.api.error == "wrong_login":
@@ -170,13 +167,13 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         return self.data
 
     # ---------------------------
-    #   get_hwinfo
+    #   async_get_hwinfo
     # ---------------------------
-    def get_hwinfo(self):
+    async def async_get_hwinfo(self) -> None:
         """Get hardware info from OMV."""
         self.data["hwinfo"] = parse_api(
             data=self.data["hwinfo"],
-            source=self.api.query("System", "getInformation"),
+            source=await self.api.async_query("System", "getInformation"),
             vals=[
                 {"name": "hostname", "default": "unknown"},
                 {"name": "version", "default": "unknown"},
@@ -248,13 +245,13 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         )
 
     # ---------------------------
-    #   get_disk
+    #   async_get_disk
     # ---------------------------
-    def get_disk(self):
-        """Get all filesystems from OMV."""
+    async def async_get_disk(self) -> None:
+        """Get all disks from OMV."""
         self.data["disk"] = parse_api(
             data=self.data["disk"],
-            source=self.api.query("DiskMgmt", "enumerateDevices"),
+            source=await self.api.async_query("DiskMgmt", "enumerateDevices"),
             key="devicename",
             vals=[
                 {"name": "devicename"},
@@ -283,11 +280,11 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         )
 
     # ---------------------------
-    #   get_smart
+    #   async_get_smart
     # ---------------------------
-    def get_smart(self):
+    async def async_get_smart(self) -> None:
         """Get S.M.A.R.T. information from OMV."""
-        tmp_smart_get_list = self.api.query(
+        tmp_smart_get_list = await self.api.async_query(
             "Smart", "getList", {"start": 0, "limit": -1}
         )
         if not tmp_smart_get_list:
@@ -322,7 +319,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
 
             tmp_data = parse_api(
                 data={},
-                source=self.api.query(
+                source=await self.api.async_query(
                     "Smart",
                     "getAttributes",
                     {"devicefile": self.data["disk"][uid]["canonicaldevicefile"]},
@@ -361,13 +358,13 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                     self.data["disk"][uid][tmp_val] = tmp_data[tmp_val]["rawvalue"]
 
     # ---------------------------
-    #   get_fs
+    #   async_get_fs
     # ---------------------------
-    def get_fs(self):
+    async def async_get_fs(self) -> None:
         """Get all filesystems from OMV."""
         self.data["fs"] = parse_api(
             data=self.data["fs"],
-            source=self.api.query("FileSystemMgmt", "enumerateFilesystems"),
+            source=await self.api.async_query("FileSystemMgmt", "enumerateFilesystems"),
             key="uuid",
             vals=[
                 {"name": "uuid"},
@@ -403,11 +400,11 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             )
 
     # ---------------------------
-    #   get_service
+    #   async_get_service
     # ---------------------------
-    def get_service(self):
-        """Get OMV services status"""
-        tmp = self.api.query("Services", "getStatus")
+    async def async_get_service(self) -> None:
+        """Get OMV services status."""
+        tmp = await self.api.async_query("Services", "getStatus")
         if not tmp:
             return
         if isinstance(tmp, dict) and "data" in tmp:
@@ -426,13 +423,13 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         )
 
     # ---------------------------
-    #   get_plugin
+    #   async_get_plugin
     # ---------------------------
-    def get_plugin(self):
-        """Get OMV plugin status"""
+    async def async_get_plugin(self) -> None:
+        """Get OMV plugin status."""
         self.data["plugin"] = parse_api(
             data=self.data["plugin"],
-            source=self.api.query("Plugin", "enumeratePlugins"),
+            source=await self.api.async_query("Plugin", "enumeratePlugins"),
             key="name",
             vals=[
                 {"name": "name"},
@@ -441,13 +438,13 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         )
 
     # ---------------------------
-    #   get_network
+    #   async_get_network
     # ---------------------------
-    def get_network(self):
-        """Get OMV plugin status"""
+    async def async_get_network(self) -> None:
+        """Get OMV network interfaces status."""
         self.data["network"] = parse_api(
             data=self.data["network"],
-            source=self.api.query("Network", "enumerateDevices"),
+            source=await self.api.async_query("Network", "enumerateDevices"),
             key="uuid",
             vals=[
                 {"name": "uuid"},
@@ -498,11 +495,11 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             self.data["network"][uid]["rx-previous"] = current_rx
 
     # ---------------------------
-    #   get_kvm
+    #   async_get_kvm
     # ---------------------------
-    def get_kvm(self):
-        """Get OMV KVM"""
-        tmp = self.api.query("Kvm", "getVmList", {"start": 0, "limit": 999})
+    async def async_get_kvm(self) -> None:
+        """Get OMV KVM virtual machines."""
+        tmp = await self.api.async_query("Kvm", "getVmList", {"start": 0, "limit": 999})
         if not tmp or "data" not in tmp:
             return
 
@@ -526,11 +523,13 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         )
 
     # ---------------------------
-    #   get_compose
+    #   async_get_compose
     # ---------------------------
-    def get_compose(self):
-        """Get OMV compose"""
-        tmp = self.api.query("compose", "getContainerList", {"start": 0, "limit": 999})
+    async def async_get_compose(self) -> None:
+        """Get OMV compose containers."""
+        tmp = await self.api.async_query(
+            "compose", "getContainerList", {"start": 0, "limit": 999}
+        )
         if not tmp or "data" not in tmp:
             return
 
