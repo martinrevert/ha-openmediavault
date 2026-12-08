@@ -67,7 +67,7 @@
 ---
 
 ## Features
-* **System sensors:** CPU load (with 1/5/15m load averages), Memory usage, Uptime, Update available, Reboot pending, Config dirty.
+* **System sensors:** CPU load (with 1/5/15m load averages), Memory usage, Uptime, System updates (`UpdateEntity`), Reboot pending, Config dirty.
 * **Filesystem usage sensors** & **Disk + S.M.A.R.T. sensors**.
 * **Docker Compose (`openmediavault-compose`)** container state sensors.
 * **KVM** virtual machine state sensors & control actions (`start`, `stop`, `restart`, `snapshot`).

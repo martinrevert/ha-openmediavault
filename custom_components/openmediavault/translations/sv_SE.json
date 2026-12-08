@@ -102,9 +102,6 @@
             }
         },
         "binary_sensor": {
-            "update_available": {
-                "name": "Uppdatering tillgänglig"
-            },
             "reboot_pending": {
                 "name": "Omstart väntar"
             },

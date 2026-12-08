@@ -102,9 +102,6 @@
             }
         },
         "binary_sensor": {
-            "update_available": {
-                "name": "Actualización disponible"
-            },
             "reboot_pending": {
                 "name": "Reinicio pendiente"
             },

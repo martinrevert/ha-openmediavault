@@ -35,20 +35,6 @@ class OMVBinarySensorEntityDescription(BinarySensorEntityDescription):
 
 
 SENSOR_TYPES = {
-    "system_pkgUpdatesAvailable": OMVBinarySensorEntityDescription(
-        key="system_pkgUpdatesAvailable",
-        translation_key="update_available",
-        icon_enabled="",
-        icon_disabled="",
-        device_class=BinarySensorDeviceClass.UPDATE,
-        entity_category=EntityCategory.DIAGNOSTIC,
-        ha_group="System",
-        data_path="hwinfo",
-        data_is_on="pkgUpdatesAvailable",
-        data_name="",
-        data_uid="",
-        data_reference="",
-    ),
     "system_rebootRequired": OMVBinarySensorEntityDescription(
         key="system_rebootRequired",
         translation_key="reboot_pending",

@@ -102,9 +102,6 @@
             }
         },
         "binary_sensor": {
-            "update_available": {
-                "name": "Update beschikbaar"
-            },
             "reboot_pending": {
                 "name": "Herstart in behandeling"
             },
