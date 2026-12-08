@@ -23,15 +23,17 @@
 * **Resilient RPC handling:** A single failing RPC call (e.g., `Smart.getAttributes` returning HTTP `500` on USB drives without SMART passthrough) no longer drops the entire connection or marks all other sensors/containers `unavailable`.
 * **Safe JSON cookie storage:** Replaced unsafe `pickle` serialization on `.omv_cookies.json` with standard JSON, gracefully ignoring legacy binary cookie files.
 
-### Home Assistant 2025.12+ & Quality Scale Modernization
+### Home Assistant 2025.12+ & Gold Quality Scale Modernization
+* **Automatic recovery after OMV reboots or downtime (no manual reload needed):** In the original integration, rebooting or temporarily stopping OpenMediaVault frequently left entities stuck as `unavailable`, forcing you to manually **Reload** the integration in Home Assistant to get data back. With the new **`DataUpdateCoordinator` + `CoordinatorEntity`** architecture (`PARALLEL_UPDATES = 0`), entities cleanly go `unavailable` while OMV is down and **automatically reconnect and restore all sensors, disks, services, and Docker Compose containers** on the very next poll once OMV comes back online—no manual reload ever required.
+* **System control buttons (`button` platform):** Added native **Reboot** and **Shutdown** `ButtonEntity` controls directly on the OpenMediaVault System device (while keeping existing services for backwards compatibility).
+* **Stale device cleanup (`async_remove_config_entry_device`):** Deleted Docker containers, KVM VMs, or disconnected disks can now be removed cleanly from the Home Assistant UI while protecting the active System device.
+* **Native translations (`translation_key`):** Full entity, service, and translatable `HomeAssistantError` exception support in English and Spanish (alongside Dutch, Portuguese BR, and Swedish).
 * **Fixed Options Flow crash (`500 Internal Server Error`):** Removed the deprecated `self.config_entry = config_entry` assignment in `OMVOptionsFlowHandler`.
-* **Reconfigure & Reauthentication flows:** Added `async_step_reconfigure` and `async_step_reauth` / `async_step_reauth_confirm` with `ConfigEntryAuthFailed` support and password/number UI selectors.
+* **Reconfigure & Reauthentication flows:** Added `async_step_reconfigure` and `async_step_reauth` / `async_step_reauth_confirm` with automatic `ConfigEntryAuthFailed` detection during both setup and polling.
 * **`ConfigEntry.runtime_data`:** Migrated from legacy `hass.data[DOMAIN]` to typed `OMVConfigEntry = ConfigEntry[OMVControllerData]`.
-* **Fixed timer & session leaks on unload:** `async_reset()` now properly unsubscribes `async_track_time_interval` callbacks and closes the HTTP session.
-* **Removed deprecated APIs:** Replaced `pytz`/`datetime.utcfromtimestamp`, deprecated `DeviceInfo`/`EntityCategory` imports, `CONN_CLASS_LOCAL_POLL`, and non-frozen dataclasses (`@dataclass(frozen=True, kw_only=True)`).
+* **Removed deprecated APIs & memory leaks:** Replaced `pytz`/`datetime.utcfromtimestamp`, deprecated `DeviceInfo`/`EntityCategory` imports, `CONN_CLASS_LOCAL_POLL`, and non-frozen dataclasses (`@dataclass(frozen=True, kw_only=True)`), and ensured HTTP sessions close cleanly on unload.
 * **Long-Term Statistics:** Added `SensorStateClass.MEASUREMENT` to CPU load, Memory usage, and Filesystem usage sensors.
 * **HTTP timeouts & null safety:** Added explicit `15s` request timeouts and null-safe guards across all controller/KVM/Compose RPC queries.
-* **Translations:** Added Spanish (`es`) translations alongside English, Dutch, Portuguese (BR), and Swedish.
 
 ---
 
@@ -41,7 +43,7 @@
 * **Docker Compose (`openmediavault-compose`)** container state sensors.
 * **KVM** virtual machine state sensors & control actions (`start`, `stop`, `restart`, `snapshot`).
 * **Service** running status binary sensors & **Network** TX/RX rate sensors.
-* **System actions:** Reboot and Shutdown services.
+* **System actions & buttons:** Native Reboot and Shutdown buttons on the System device, plus Reboot/Shutdown services.
 * **Diagnostics** with automatic credential redaction.
 
 ---
