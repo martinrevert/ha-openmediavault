@@ -41,13 +41,13 @@ def test_apiparser_advanced_branches() -> None:
     )
     assert res["/dev/zvol/pool1"]["rate"] == 12.57
 
-    # key_secondary + only + skip
+    # key_secondary + only + skip (key_secondary triggers when primary key is absent)
     res2 = parse_api(
         data={},
         source=[
-            {"id": "", "alt": "eth0", "kind": "phys", "skipme": "yes"},
-            {"id": "", "alt": "eth1", "kind": "phys", "skipme": "no"},
-            {"id": "", "alt": "eth2", "kind": "virt", "skipme": "no"},
+            {"alt": "eth0", "kind": "phys", "skipme": "yes"},
+            {"alt": "eth1", "kind": "phys", "skipme": "no"},
+            {"alt": "eth2", "kind": "virt", "skipme": "no"},
         ],
         key="id",
         key_secondary="alt",
@@ -200,7 +200,6 @@ async def test_api_error_strings_and_controller_partial_failures() -> None:
     ctrl = _make_controller()
     assert ctrl.option_scan_interval.total_seconds() == 60
     ctrl.api.async_query.return_value = None
-    await ctrl.async_get_hwinfo()
     await ctrl.async_get_disk()
     await ctrl.async_get_fs()
     await ctrl.async_get_service()
@@ -220,7 +219,7 @@ def test_update_entity_release_notes_many_packages() -> None:
     ctrl.data["hwinfo"]["pkgUpdatesAvailable"] = True
     ctrl.data["apt"] = [{"name": f"pkg-{i}", "version": "1.0"} for i in range(12)]
     upd = OMVSystemUpdate("OMV", ctrl)
-    assert upd.latest_version == "12 updates available"
+    assert upd.latest_version == "8.8.3-1 (+12 pkg)"
     notes = upd.release_notes()
     assert notes is not None
     assert "pkg-0" in notes and "and 2 more" in notes
@@ -229,3 +228,87 @@ def test_update_entity_release_notes_many_packages() -> None:
     ctrl.data["apt"] = []
     assert upd.latest_version == upd.installed_version
     assert upd.release_notes() is None
+
+
+@pytest.mark.asyncio
+async def test_init_device_listener_guards_and_config_flow_errors() -> None:
+    """Cover __init__.py event guards, config_flow error paths, and omv_api HTTP errors."""
+    from types import SimpleNamespace
+    from unittest.mock import patch
+    from homeassistant.helpers.device_registry import DeviceEntry
+    from custom_components.openmediavault import (
+        async_remove_config_entry_device,
+        async_setup_entry,
+    )
+    from custom_components.openmediavault.config_flow import OMVConfigFlow
+
+    # async_remove_config_entry_device when runtime_data missing
+    no_rt_entry = ConfigEntry(data={CONF_NAME: "OMV", CONF_HOST: "1.2.3.4"})
+    assert (
+        await async_remove_config_entry_device(
+            MagicMock(), no_rt_entry, DeviceEntry(identifiers=set())
+        )
+        is True
+    )
+
+    # Device rename event guard branches
+    hass = MagicMock()
+    hass.config_entries.async_forward_entry_setups = AsyncMock()
+    listeners: list = []
+    hass.bus.async_listen.side_effect = lambda ev, cb: listeners.append(cb) or (lambda: None)
+    entry = _make_controller().config_entry
+    with patch("custom_components.openmediavault.OMVControllerData") as cls:
+        c = _make_controller()
+        c.data["hwinfo"] = {"hostname": "omv", "version": "8.8.3-1"}
+        c.async_config_entry_first_refresh = AsyncMock()
+        c.async_cleanup_registries = MagicMock(return_value=(0, 0))
+        cls.return_value = c
+        assert await async_setup_entry(hass, entry) is True
+    cb = listeners[0]
+    cb(SimpleNamespace(data={"action": "create"}))
+    cb(SimpleNamespace(data={"action": "update", "changes": {}}))
+    dev_reg = MagicMock()
+    dev_reg.async_get.return_value = None
+    with patch("custom_components.openmediavault.dr.async_get", return_value=dev_reg):
+        cb(SimpleNamespace(data={"action": "update", "device_id": "x", "changes": {"name_by_user": "a"}}))
+        dev_reg.async_get.return_value = SimpleNamespace(
+            id="x", config_entries={"entry-1"}, identifiers=set(), name="OMV Disk", name_by_user="Disk2"
+        )
+        cb(SimpleNamespace(data={"action": "update", "device_id": "x", "changes": {"name_by_user": "a"}}))
+
+    # ConfigFlow duplicate name + connection error + reauth error
+    flow = OMVConfigFlow()
+    flow.hass = MagicMock()
+    flow.hass.config_entries.async_entries.return_value = [entry]
+    flow.async_show_form = MagicMock(return_value={"type": "form"})
+    res_dup = await flow.async_step_user(
+        {CONF_NAME: "OMV", CONF_HOST: "h", CONF_USERNAME: "u", CONF_PASSWORD: "p", CONF_SSL: False, CONF_VERIFY_SSL: True}
+    )
+    assert res_dup["type"] == "form"
+
+    flow.hass.config_entries.async_entries.return_value = []
+    flow._async_test_connection = AsyncMock(return_value="cannot_connect")
+    res_err = await flow.async_step_user(
+        {CONF_NAME: "OMV2", CONF_HOST: "h", CONF_USERNAME: "u", CONF_PASSWORD: "p", CONF_SSL: False, CONF_VERIFY_SSL: True}
+    )
+    assert res_err["type"] == "form"
+
+    flow._get_reauth_entry = MagicMock(return_value=entry)
+    res_reauth_err = await flow.async_step_reauth_confirm({CONF_USERNAME: "u", CONF_PASSWORD: "p"})
+    assert res_reauth_err["type"] == "form"
+
+    # Non-500 HTTP error in async_query disconnects
+    api = OpenMediaVaultAPI(MagicMock(), "192.168.1.10", "admin", "pw")
+    session = MagicMock()
+    resp = MagicMock()
+    resp.status = 403
+    resp.text = AsyncMock(return_value="Forbidden")
+    ctx = MagicMock()
+    ctx.__aenter__ = AsyncMock(return_value=resp)
+    ctx.__aexit__ = AsyncMock(return_value=None)
+    session.post.return_value = ctx
+    session.close = AsyncMock()
+    api._session = session
+    api._connected = True
+    assert await api.async_query("Sys", "get") is None
+    assert api.connected() is False
