@@ -89,6 +89,7 @@ def _install_ha_stubs() -> None:
         return func
 
     ha_core.HomeAssistant = HomeAssistant
+    ha_core.Event = Any
     ha_core.callback = callback
 
     # homeassistant.exceptions
@@ -275,6 +276,7 @@ def _install_ha_stubs() -> None:
 
     ha_dev.DeviceInfo = DeviceInfo
     ha_dev.DeviceEntry = DeviceEntry
+    ha_dev.EVENT_DEVICE_REGISTRY_UPDATED = "device_registry_updated"
     ha_dev.async_get = MagicMock()
     ha_dev.async_entries_for_config_entry = MagicMock(return_value=[])
     ha_helpers.device_registry = ha_dev

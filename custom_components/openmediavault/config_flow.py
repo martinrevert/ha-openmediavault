@@ -196,20 +196,29 @@ class OMVConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]
         errors: dict[str, str] = {}
 
         if user_input is not None:
+            new_name = user_input.pop(CONF_NAME, None)
             merged = {**entry.data, **user_input}
             if error := await self._async_test_connection(merged):
                 errors[CONF_HOST] = error
             else:
+                if new_name and new_name != entry.title:
+                    self.hass.config_entries.async_update_entry(entry, title=new_name)
                 return self.async_update_reload_and_abort(
                     entry,
                     data_updates=user_input,
                 )
 
         defaults = user_input or entry.data
+        current_name = (
+            (user_input or {}).get(CONF_NAME)
+            or entry.title
+            or entry.data.get(CONF_NAME, DEFAULT_DEVICE_NAME)
+        )
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=vol.Schema(
                 {
+                    vol.Required(CONF_NAME, default=current_name): str,
                     vol.Required(CONF_HOST, default=defaults.get(CONF_HOST, "")): str,
                     vol.Required(
                         CONF_USERNAME,

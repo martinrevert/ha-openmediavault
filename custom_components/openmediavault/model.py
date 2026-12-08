@@ -209,6 +209,11 @@ class OMVEntity(CoordinatorEntity[OMVControllerData]):
                     dev_connection_value, dev_connection_value
                 )
 
+        target_name = f"{self._ctrl.instance_name} {dev_group}"
+        self._ctrl.device_names[(dev_connection, f"{dev_connection_value}")] = (
+            target_name
+        )
+
         if self.entity_description.ha_group == "System":
             protocol = (
                 "https" if self._ctrl.config_entry.data.get(CONF_SSL, False) else "http"
@@ -216,7 +221,7 @@ class OMVEntity(CoordinatorEntity[OMVControllerData]):
             return DeviceInfo(
                 connections={(dev_connection, f"{dev_connection_value}")},
                 identifiers={(dev_connection, f"{dev_connection_value}")},
-                name=f"{self._ctrl.display_name} {dev_group}",
+                name=target_name,
                 manufacturer="OpenMediaVault",
                 model=self._ctrl.omv_model,
                 sw_version=self._ctrl.omv_version,
@@ -225,7 +230,7 @@ class OMVEntity(CoordinatorEntity[OMVControllerData]):
 
         return DeviceInfo(
             connections={(dev_connection, f"{dev_connection_value}")},
-            name=f"{self._ctrl.display_name} {dev_group}",
+            name=target_name,
             manufacturer="OpenMediaVault",
             model=self._ctrl.omv_model,
             sw_version=self._ctrl.omv_version,

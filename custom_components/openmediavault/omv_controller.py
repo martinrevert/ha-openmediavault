@@ -42,7 +42,9 @@ _LOGGER = logging.getLogger(__name__)
 HWINFO_REFRESH_INTERVAL = 3600
 
 
-_VERSIONED_NAME = re.compile(r"^\s*(omv|openmediavault)(\s*)(\d+)\s*$", re.I)
+def _slugify(text: str) -> str:
+    """Convert an instance name into a Home Assistant entity_id prefix."""
+    return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
 
 
 def utc_from_timestamp(timestamp: float) -> datetime:
@@ -58,9 +60,10 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
 
     def __init__(self, hass: HomeAssistant, config_entry: ConfigEntry) -> None:
         """Initialize the OpenMediaVault coordinator."""
-        self.name = config_entry.data[CONF_NAME]
-        self.instance_name: str = config_entry.data[CONF_NAME]
+        self.instance_name: str = config_entry.title or config_entry.data[CONF_NAME]
+        self.name = self.instance_name
         self.active_unique_ids: set[str] = set()
+        self.device_names: dict[tuple[str, str], str] = {}
         self._known_version: str | None = None
         self.host = config_entry.data[CONF_HOST]
         scan_interval = config_entry.options.get(
@@ -260,42 +263,6 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         major, codename = match.group(1), match.group(2)
         return f"OpenMediaVault {major}" + (f" ({codename})" if codename else "")
 
-    @property
-    def omv_major(self) -> str | None:
-        """Return the OMV major version (e.g. ``8``) or None if unknown."""
-        match = re.match(r"^\s*(\d+)", self.omv_version)
-        return match.group(1) if match else None
-
-    @property
-    def display_name(self) -> str:
-        """Version-adaptive instance name.
-
-        If the user named the instance like ``OMV6`` / ``omv 7`` the trailing
-        major is replaced by the live OMV major (``OMV8``). Custom names that do
-        not follow that pattern are kept untouched. ``unique_id``s always keep
-        the original configured name so history/dashboards never break.
-        """
-        match = _VERSIONED_NAME.match(self.instance_name)
-        major = self.omv_major
-        if not match or not major:
-            return self.instance_name
-        return f"{match.group(1)}{match.group(2)}{major}"
-
-    def _rename_versioned(self, text: str, slug: bool = False) -> str:
-        """Replace an outdated ``OMV<n>`` prefix in a name/entity_id."""
-        match = _VERSIONED_NAME.match(self.instance_name)
-        major = self.omv_major
-        if not match or not major:
-            return text
-        prefix = re.escape(match.group(1))
-        if slug:
-            return re.sub(
-                rf"^({prefix.lower()}_?)\d+(?=_|$)", rf"\g<1>{major}", text
-            )
-        return re.sub(
-            rf"^({prefix}\s*)\d+(?=\s|$)", rf"\g<1>{major}", text, flags=re.I
-        )
-
     def _check_version_change(self) -> None:
         """Reload the entry when OMV is upgraded/downgraded to adapt entities."""
         version = self.data.get("hwinfo", {}).get("version")
@@ -346,6 +313,38 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             if entity.device_id
         }
         devices = dr.async_entries_for_config_entry(dev_reg, entry_id)
+
+        # Collect any older instance base names before updating device names.
+        old_base_names: set[str] = set()
+        orig_name = self.config_entry.data.get(CONF_NAME)
+        if isinstance(orig_name, str) and orig_name and orig_name != self.instance_name:
+            old_base_names.add(orig_name)
+
+        def _target_device_name(device: dr.DeviceEntry) -> str | None:
+            keys = (getattr(device, "identifiers", None) or set()) | (
+                getattr(device, "connections", None) or set()
+            )
+            return next(
+                (self.device_names[k] for k in keys if k in self.device_names),
+                None,
+            )
+
+        for device in devices:
+            if device.id not in used_devices:
+                continue
+            target_name = _target_device_name(device)
+            dev_name = getattr(device, "name", None)
+            if (
+                isinstance(dev_name, str)
+                and target_name
+                and target_name.startswith(f"{self.instance_name} ")
+            ):
+                suffix = target_name[len(self.instance_name) :]
+                if dev_name.endswith(suffix) and len(dev_name) > len(suffix):
+                    old_base = dev_name[: -len(suffix)]
+                    if old_base != self.instance_name:
+                        old_base_names.add(old_base)
+
         removed_devices = 0
         for device in devices:
             if device.id in used_devices:
@@ -353,11 +352,9 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 if device.sw_version != self.omv_version:
                     changes["sw_version"] = self.omv_version
                     changes["model"] = self.omv_model
-                name = getattr(device, "name", None)
-                if isinstance(name, str):
-                    new_name = self._rename_versioned(name)
-                    if new_name != name:
-                        changes["name"] = new_name
+                target_name = _target_device_name(device)
+                if target_name and getattr(device, "name", None) != target_name:
+                    changes["name"] = target_name
                 if changes:
                     dev_reg.async_update_device(device.id, **changes)
                 continue
@@ -368,38 +365,42 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             dev_reg.async_update_device(device.id, remove_config_entry_id=entry_id)
             removed_devices += 1
 
-        # Version-adaptive entity_ids (sensor.omv6_cpu -> sensor.omv8_cpu).
-        # HA's recorder migrates history on entity_id renames.
-        for entity in er.async_entries_for_config_entry(ent_reg, entry_id):
-            domain, _, object_id = entity.entity_id.partition(".")
-            new_object_id = self._rename_versioned(object_id, slug=True)
-            new_entity_id = f"{domain}.{new_object_id}"
-            ent_changes: dict[str, Any] = {}
-            if new_entity_id != entity.entity_id:
-                existing = ent_reg.async_get(new_entity_id)
-                if existing is None:
-                    ent_changes["new_entity_id"] = new_entity_id
-                elif (
-                    getattr(existing, "config_entry_id", None) == entry_id
-                    and existing.unique_id not in self.active_unique_ids
-                ):
-                    # Stale twin from an older version blocks the rename.
-                    ent_reg.async_remove(new_entity_id)
-                    ent_changes["new_entity_id"] = new_entity_id
-            custom_name = getattr(entity, "name", None)
-            if isinstance(custom_name, str):
-                new_name = self._rename_versioned(custom_name)
-                if new_name != custom_name:
-                    ent_changes["name"] = new_name
-            if ent_changes:
-                ent_reg.async_update_entity(entity.entity_id, **ent_changes)
-
-        if self.config_entry.title != self.display_name and _VERSIONED_NAME.match(
-            self.config_entry.title
-        ):
-            self.hass.config_entries.async_update_entry(
-                self.config_entry, title=self.display_name
-            )
+        # Propagate user-defined instance rename to entity_ids & custom names.
+        new_slug = _slugify(self.instance_name)
+        old_slug_map = [
+            (_slugify(b), b)
+            for b in old_base_names
+            if _slugify(b) and _slugify(b) != new_slug
+        ]
+        if old_base_names and new_slug:
+            for entity in er.async_entries_for_config_entry(ent_reg, entry_id):
+                domain, _, object_id = entity.entity_id.partition(".")
+                ent_changes: dict[str, Any] = {}
+                for old_slug, _ in old_slug_map:
+                    if object_id == old_slug or object_id.startswith(f"{old_slug}_"):
+                        new_object_id = new_slug + object_id[len(old_slug) :]
+                        new_entity_id = f"{domain}.{new_object_id}"
+                        if new_entity_id != entity.entity_id:
+                            existing = ent_reg.async_get(new_entity_id)
+                            if existing is None:
+                                ent_changes["new_entity_id"] = new_entity_id
+                            elif (
+                                getattr(existing, "config_entry_id", None) == entry_id
+                                and existing.unique_id not in self.active_unique_ids
+                            ):
+                                ent_reg.async_remove(new_entity_id)
+                                ent_changes["new_entity_id"] = new_entity_id
+                        break
+                custom_name = getattr(entity, "name", None)
+                if isinstance(custom_name, str):
+                    for old_base in old_base_names:
+                        if custom_name.lower().startswith(f"{old_base.lower()} "):
+                            ent_changes["name"] = (
+                                f"{self.instance_name}{custom_name[len(old_base):]}"
+                            )
+                            break
+                if ent_changes:
+                    ent_reg.async_update_entity(entity.entity_id, **ent_changes)
 
         if removed_entities or removed_devices:
             _LOGGER.info(

@@ -62,6 +62,8 @@ from custom_components.openmediavault.update import (
 def _make_ctrl(use_ssl: bool = False) -> MagicMock:
     ctrl = MagicMock()
     ctrl.name = "OMV"
+    ctrl.instance_name = "OMV"
+    ctrl.device_names = {}
     ctrl.last_update_success = True
     ctrl.connected.return_value = True
     ctrl.option_smart_disable = False

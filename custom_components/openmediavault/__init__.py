@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import re
+
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 
 from .const import DOMAIN, PLATFORMS
@@ -28,8 +30,40 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: OMVConfigEntry) -
 
     await hass.config_entries.async_forward_entry_setups(config_entry, PLATFORMS)
     # Adaptive cleanup: drop entities/devices that no longer exist on this
-    # OMV version (e.g. flashmemory after upgrade, removed disks/NICs, ghosts).
+    # OMV version (e.g. flashmemory after upgrade, removed disks/NICs, ghosts),
+    # and propagate the active user-defined name across devices & entities.
     controller.async_cleanup_registries()
+
+    @callback
+    def _on_device_registry_updated(event: Event) -> None:
+        """Propagate System device rename across all sibling devices & entities."""
+        if event.data.get("action") != "update":
+            return
+        if "name_by_user" not in event.data.get("changes", {}):
+            return
+        dev_reg = dr.async_get(hass)
+        device = dev_reg.async_get(event.data["device_id"])
+        if device is None or config_entry.entry_id not in device.config_entries:
+            return
+        hostname = controller.data.get("hwinfo", {}).get("hostname")
+        is_system = bool(
+            hostname and (DOMAIN, str(hostname)) in device.identifiers
+        ) or (isinstance(device.name, str) and device.name.endswith(" System"))
+        if not is_system or not device.name_by_user:
+            return
+        new_base = re.sub(
+            r"\s+System$", "", device.name_by_user.strip(), flags=re.I
+        ).strip()
+        if not new_base or new_base == controller.instance_name:
+            return
+        dev_reg.async_update_device(device.id, name_by_user=None)
+        hass.config_entries.async_update_entry(config_entry, title=new_base)
+
+    config_entry.async_on_unload(
+        hass.bus.async_listen(
+            dr.EVENT_DEVICE_REGISTRY_UPDATED, _on_device_registry_updated
+        )
+    )
     config_entry.async_on_unload(
         config_entry.add_update_listener(_async_update_listener)
     )

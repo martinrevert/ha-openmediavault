@@ -29,6 +29,7 @@
                 "title": "Reconfigurar OpenMediaVault",
                 "description": "Actualiza los datos de conexión de tu servidor OpenMediaVault.",
                 "data": {
+                    "name": "Nombre",
                     "host": "Host (IP o dominio, con puerto si aplica)",
                     "username": "Usuario",
                     "password": "Contraseña",

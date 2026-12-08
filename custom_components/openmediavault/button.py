@@ -94,10 +94,12 @@ class OMVSystemButton(CoordinatorEntity[OMVControllerData], ButtonEntity):
         protocol = (
             "https" if self._ctrl.config_entry.data.get(CONF_SSL, False) else "http"
         )
+        target_name = f"{self._ctrl.instance_name} System"
+        self._ctrl.device_names[(DOMAIN, f"{hostname}")] = target_name
         return DeviceInfo(
             connections={(DOMAIN, f"{hostname}")},
             identifiers={(DOMAIN, f"{hostname}")},
-            name=f"{self._ctrl.display_name} System",
+            name=target_name,
             manufacturer="OpenMediaVault",
             model=self._ctrl.omv_model,
             sw_version=self._ctrl.omv_version,

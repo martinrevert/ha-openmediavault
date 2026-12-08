@@ -34,7 +34,7 @@
 | **Zero-Config LAN Discovery** | ❌ | ✅ **Zeroconf (mDNS)** auto-discovery |
 | **Version-aware devices** | ❌ Only the System device shows the version | ✅ **Every** device (System, Disk, Filesystem, Services, Compose, KVM) shows `sw_version` (e.g. `8.8.3-1 (Synchrony)`) and `model` (e.g. `OpenMediaVault 8 (Synchrony)`), updated live |
 | **Adaptive OMV upgrade / downgrade** | ❌ Ghost devices & entities from old versions stay forever | ✅ **Automatic orphan cleanup**: entities that no longer exist on the live OMV (e.g. `flashmemory` service, removed disks/NICs/filesystems/containers) and empty devices are pruned automatically; a version change triggers a reload |
-| **Version-adaptive naming** | ❌ `OMV6` stays `OMV6` forever after upgrading | ✅ Instances named `OMV<n>` follow the live major (`OMV6` → `OMV8`, future majors too) in the integration title, every device name, and every `entity_id` (recorder history preserved, `unique_id`s unchanged; custom names like `MyNAS` are untouched) |
+| **User-defined rename propagation** | ❌ Renaming the entry or System device leaves old prefixes on devices, entities & Repairs | ✅ Renaming via **Integration → Rename**, **Reconfigure**, or **Devices (System) → Edit** automatically propagates to every device, `entity_id`, custom entity name, and Repair issue (preserving `unique_id`s & history) |
 | **Manual Stale Device Removal** | ❌ Orphaned devices stuck forever | ✅ `async_remove_config_entry_device` (System device protected) |
 | **CI Quality Gates** | Legacy 2021 tooling | ✅ `ruff`, `mypy`, `hassfest`, 100% test pass rate, >=85% coverage |
 
@@ -59,7 +59,7 @@
 * **Automatic Home Assistant Repairs (`issue_registry`):** Creates and auto-clears Repairs for pending OMV reboots, unapplied config changes (`configDirty`), and disk S.M.A.R.T. problems.
 * **Zeroconf mDNS auto-discovery:** Automatically detects OpenMediaVault servers on your local network.
 * **System control buttons (`button` platform):** Native **Reboot** and **Shutdown** `ButtonEntity` controls on the System device.
-* **Version-aware devices & adaptive upgrade/downgrade cleanup:** Every device reports live `sw_version` and `model`, orphaned entities/devices from removed hardware or older OMV versions (e.g., `flashmemory` after upgrading to OMV 7/8) are pruned automatically when connected, and `OMV<n>` instance/device/entity names adapt automatically to the active OMV major version while preserving `unique_id`s and recorder history.
+* **Version-aware devices & adaptive upgrade/downgrade cleanup:** Every device reports live `sw_version` and `model`, orphaned entities/devices from removed hardware or older OMV versions (e.g., `flashmemory` after upgrading to OMV 7/8) are pruned automatically when connected, and renaming the integration (via **Rename**, **Reconfigure**, or the **System** device) propagates cleanly to every device, `entity_id`, and Repair issue while preserving `unique_id`s and recorder history.
 * **Stale device cleanup (`async_remove_config_entry_device`):** Deleted Docker containers, KVM VMs, or disconnected disks can also be removed manually from the UI.
 * **Native translations (`translation_key`):** Full entity, service, Repair issue, and `HomeAssistantError` translations in English and Spanish (alongside Dutch, Portuguese BR, and Swedish).
 * **Reconfigure & Reauthentication flows:** Full `async_step_reconfigure` and `async_step_reauth` support with automatic `ConfigEntryAuthFailed` detection during both setup and polling.
