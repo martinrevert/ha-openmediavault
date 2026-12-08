@@ -47,6 +47,22 @@ def _slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
 
 
+def _disk_stable_id(entry: dict[str, Any]) -> str:
+    """Return a persistent physical disk identifier (WWN -> serial -> devicename).
+
+    Linux /dev/sdX letters can swap across reboots; WWN and hardware serial
+    keep Home Assistant unique_ids and Long-Term Statistics bound to the same
+    physical drive.
+    """
+    wwn = str(entry.get("wwn") or "").strip().lower()
+    if wwn and wwn not in ("unknown", "none", "0x0000000000000000"):
+        return re.sub(r"[^a-z0-9_-]+", "_", wwn).strip("_")
+    serial = str(entry.get("serialnumber") or "").strip().lower()
+    if serial and serial not in ("unknown", "none"):
+        return re.sub(r"[^a-z0-9_-]+", "_", serial).strip("_")
+    return str(entry.get("devicename") or "unknown")
+
+
 def utc_from_timestamp(timestamp: float) -> datetime:
     """Return a UTC time from a timestamp."""
     return datetime.fromtimestamp(timestamp, tz=UTC)
@@ -173,7 +189,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                     translation_key="disk_smart_problem",
                     translation_placeholders={
                         "name": self.instance_name,
-                        "disk": str(uid),
+                        "disk": str(disk.get("devicename", uid)),
                     },
                 )
             else:
@@ -441,6 +457,30 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             )
         return (removed_entities, removed_devices)
 
+    @callback
+    def async_migrate_disk_unique_ids(self) -> int:
+        """Migrate legacy /dev/sdX-based disk unique_ids to persistent WWN/serial IDs."""
+        if self.config_entry is None or not self.data.get("disk"):
+            return 0
+        orig_inst = str(self.config_entry.data.get(CONF_NAME, self.instance_name)).lower()
+        ent_reg = er.async_get(self.hass)
+        migrated = 0
+        for stable_id, disk in self.data["disk"].items():
+            devname = str(disk.get("devicename") or "").lower()
+            if not devname or devname == str(stable_id).lower():
+                continue
+            for domain, key in (("sensor", "disk"), ("binary_sensor", "disk_smart_problem")):
+                old_uid = f"{orig_inst}-{key}-{devname}"
+                new_uid = f"{orig_inst}-{key}-{str(stable_id).lower()}"
+                old_eid = ent_reg.async_get_entity_id(domain, DOMAIN, old_uid)
+                if (
+                    isinstance(old_eid, str)
+                    and ent_reg.async_get_entity_id(domain, DOMAIN, new_uid) is None
+                ):
+                    ent_reg.async_update_entity(old_eid, new_unique_id=new_uid)
+                    migrated += 1
+        return migrated
+
     # ---------------------------
     #   async_get_hwinfo
     # ---------------------------
@@ -529,12 +569,21 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
     #   async_get_disk
     # ---------------------------
     async def async_get_disk(self) -> None:
-        """Get all disks from OMV."""
+        """Get all disks from OMV keyed by persistent physical ID."""
+        raw_disks = await self.api.async_query("DiskMgmt", "enumerateDevices")
+        if raw_disks is None:
+            self._partial_failure = True
+            return
+        if isinstance(raw_disks, list):
+            for entry in raw_disks:
+                if isinstance(entry, dict):
+                    entry["stable_id"] = _disk_stable_id(entry)
         self.data["disk"] = parse_api(
-            data=self.data["disk"],
-            source=await self.api.async_query("DiskMgmt", "enumerateDevices"),
-            key="devicename",
+            data={},
+            source=raw_disks,
+            key="stable_id",
             vals=[
+                {"name": "stable_id"},
                 {"name": "devicename"},
                 {"name": "canonicaldevicefile"},
                 {"name": "size", "default": "unknown"},
@@ -578,7 +627,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         self.data["disk"] = parse_api(
             data=self.data["disk"],
             source=tmp_smart_get_list,
-            key="devicename",
+            key_search="devicename",
             vals=[
                 {"name": "temperature", "default": 0},
                 {"name": "overallstatus", "default": ""},

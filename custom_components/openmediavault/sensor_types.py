@@ -234,7 +234,7 @@ SENSOR_TYPES = {
         data_attribute="temperature",
         data_name="devicename",
         data_uid="",
-        data_reference="devicename",
+        data_reference="stable_id",
         data_attributes_list=DEVICE_ATTRIBUTES_DISK,
         func="OMVDiskSensor",
     ),

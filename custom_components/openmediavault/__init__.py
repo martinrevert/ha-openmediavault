@@ -54,6 +54,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: OMVConfigEntry) -
     sys_id = getattr(system_device, "id", None)
     controller.system_device_id = sys_id if isinstance(sys_id, str) else None
 
+    controller.async_migrate_disk_unique_ids()
     await hass.config_entries.async_forward_entry_setups(config_entry, PLATFORMS)
     # Adaptive cleanup: drop entities/devices that no longer exist on this
     # OMV version (e.g. flashmemory after upgrade, removed disks/NICs, ghosts),

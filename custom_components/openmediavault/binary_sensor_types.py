@@ -75,7 +75,7 @@ SENSOR_TYPES = {
         data_is_on="smart_problem",
         data_name="devicename",
         data_uid="",
-        data_reference="devicename",
+        data_reference="stable_id",
     ),
     "service": OMVBinarySensorEntityDescription(
         key="service",

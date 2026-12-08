@@ -319,3 +319,25 @@ def test_cleanup_skips_when_partial_failure_occurred() -> None:
         assert ctrl.async_cleanup_registries() == (0, 0)
         get.assert_not_called()
 
+
+def test_disk_stable_id_and_legacy_unique_id_migration() -> None:
+    """Disks keep persistent WWN/serial IDs across sdX swaps and migrate legacy unique_ids."""
+    assert oc._disk_stable_id({"wwn": "0x5000C500", "serialnumber": "S1", "devicename": "sda"}) == "0x5000c500"
+    assert oc._disk_stable_id({"wwn": "unknown", "serialnumber": "WD-1234", "devicename": "sdb"}) == "wd-1234"
+    assert oc._disk_stable_id({"wwn": "", "serialnumber": "unknown", "devicename": "mmcblk0"}) == "mmcblk0"
+
+    ctrl = _make_controller()
+    ctrl.config_entry.data["name"] = "OMV6"
+    ctrl.data["disk"] = {
+        "0x5000c500": {"devicename": "sdb", "stable_id": "0x5000c500"},
+    }
+    ent_reg = MagicMock()
+    ent_reg.async_get_entity_id.side_effect = (
+        lambda dom, _domain, uid: f"{dom}.omv6_sdb"
+        if uid in ("omv6-disk-sdb", "omv6-disk_smart_problem-sdb")
+        else None
+    )
+    with patch.object(oc.er, "async_get", return_value=ent_reg):
+        assert ctrl.async_migrate_disk_unique_ids() == 2
+    assert ent_reg.async_update_entity.call_count == 2
+

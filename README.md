@@ -29,6 +29,7 @@
 | **CPU Temperature (`openmediavault-cputemp`)** | ❌ | ✅ Native `°C` temperature sensor with Long-Term Statistics |
 | **Filesystem Free Space in GB** | ❌ Attribute only | ✅ Native `GB` `DATA_SIZE` sensor per filesystem |
 | **Disk S.M.A.R.T. Health Alert** | ❌ | ✅ `BinarySensorDeviceClass.PROBLEM` + automatic **Repair Issue** |
+| **Persistent Disk Identity (WWN / Serial)** | ❌ Breaks on `/dev/sdX` swap after reboot | ✅ Uses persistent **WWN → Serial → devicename** fallback + zero-loss `unique_id` migration |
 | **Home Assistant Repairs** | ❌ | ✅ Auto-creates & clears Repairs for Reboot, Dirty Config, SMART |
 | **System Control Buttons** | ❌ Hidden entity services only | ✅ Native **Reboot** & **Shutdown** `ButtonEntity` controls |
 | **Zero-Config LAN Discovery** | ❌ | ✅ **Zeroconf (mDNS)** auto-discovery |

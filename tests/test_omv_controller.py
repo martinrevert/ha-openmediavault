@@ -134,8 +134,8 @@ async def test_get_disk_and_smart_handles_usb_500() -> None:
         },
     ]
     await ctrl.async_get_disk()
-    assert "sda" in ctrl.data["disk"]
-    assert "sdb" in ctrl.data["disk"]
+    assert "0x5002538" in ctrl.data["disk"]
+    assert "0x50014ee" in ctrl.data["disk"]
 
     async def _smart_query(service, method, params=None):
         if method == "getList":
@@ -154,8 +154,8 @@ async def test_get_disk_and_smart_handles_usb_500() -> None:
 
     ctrl.api.async_query.side_effect = _smart_query
     await ctrl.async_get_smart()
-    assert ctrl.data["disk"]["sda"]["temperature"] == 38
-    assert ctrl.data["disk"]["sda"]["Reallocated_Sector_Ct"] == "0"
+    assert ctrl.data["disk"]["0x5002538"]["temperature"] == 38
+    assert ctrl.data["disk"]["0x5002538"]["Reallocated_Sector_Ct"] == "0"
 
 
 @pytest.mark.asyncio

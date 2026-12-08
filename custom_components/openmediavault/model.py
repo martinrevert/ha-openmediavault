@@ -171,7 +171,7 @@ class OMVEntity(CoordinatorEntity[OMVControllerData]):
                 self._attr_name = f"{data[self.entity_description.data_name]}"
             self._attr_unique_id = (
                 f"{self._inst.lower()}-{self.entity_description.key}-"
-                f"{str(data[self.entity_description.data_reference]).lower()}"
+                f"{str(data.get(self.entity_description.data_reference, self._uid)).lower()}"
             )
         else:
             if (
