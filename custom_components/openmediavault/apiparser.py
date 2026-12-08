@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from logging import getLogger
 import re
+from typing import Any
 
 from homeassistant.components.diagnostics import async_redact_data
 from .const import TO_REDACT
