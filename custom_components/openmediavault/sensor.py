@@ -46,11 +46,11 @@ class OMVSensor(OMVEntity, SensorEntity):
 
     def __init__(
         self,
-        inst,
-        uid: "",
-        omv_controller,
-        entity_description,
-    ):
+        inst: str,
+        uid: str,
+        omv_controller: Any,
+        entity_description: Any,
+    ) -> None:
         super().__init__(inst, uid, omv_controller, entity_description)
         self._attr_suggested_unit_of_measurement = (
             self.entity_description.suggested_unit_of_measurement
@@ -101,7 +101,7 @@ class OMVUptimeSensor(OMVSensor):
     """Define an OpenMediaVault Uptime sensor."""
 
     async def restart(self) -> None:
-        """Restart OpenMediaVault systen."""
+        """Restart OpenMediaVault system."""
         await self.hass.async_add_executor_job(
             self._ctrl.api.query,
             "System",
@@ -110,7 +110,7 @@ class OMVUptimeSensor(OMVSensor):
         )
 
     async def stop(self) -> None:
-        """Shutdown OpenMediaVault systen."""
+        """Shutdown OpenMediaVault system."""
         await self.hass.async_add_executor_job(
             self._ctrl.api.query,
             "System",
@@ -126,13 +126,13 @@ class OMVKVMSensor(OMVSensor):
     """Define an OpenMediaVault VM sensor."""
 
     async def start(self) -> None:
-        """Shutdown OpenMediaVault systen."""
+        """Start an OpenMediaVault KVM virtual machine."""
         tmp = await self.hass.async_add_executor_job(
             self._ctrl.api.query, "Kvm", "getVmList", {"start": 0, "limit": 999}
         )
 
         state = ""
-        if "data" in tmp:
+        if tmp and "data" in tmp:
             for tmp_i in tmp["data"]:
                 if tmp_i["vmname"] == self._data["vmname"]:
                     state = tmp_i["state"]
@@ -154,13 +154,13 @@ class OMVKVMSensor(OMVSensor):
         )
 
     async def stop(self) -> None:
-        """Shutdown OpenMediaVault systen."""
+        """Stop an OpenMediaVault KVM virtual machine."""
         tmp = await self.hass.async_add_executor_job(
             self._ctrl.api.query, "Kvm", "getVmList", {"start": 0, "limit": 999}
         )
 
         state = ""
-        if "data" in tmp:
+        if tmp and "data" in tmp:
             for tmp_i in tmp["data"]:
                 if tmp_i["vmname"] == self._data["vmname"]:
                     state = tmp_i["state"]
@@ -182,13 +182,13 @@ class OMVKVMSensor(OMVSensor):
         )
 
     async def restart(self) -> None:
-        """Shutdown OpenMediaVault systen."""
+        """Restart an OpenMediaVault KVM virtual machine."""
         tmp = await self.hass.async_add_executor_job(
             self._ctrl.api.query, "Kvm", "getVmList", {"start": 0, "limit": 999}
         )
 
         state = ""
-        if "data" in tmp:
+        if tmp and "data" in tmp:
             for tmp_i in tmp["data"]:
                 if tmp_i["vmname"] == self._data["vmname"]:
                     state = tmp_i["state"]
@@ -210,7 +210,7 @@ class OMVKVMSensor(OMVSensor):
         )
 
     async def snapshot(self) -> None:
-        """Shutdown OpenMediaVault systen."""
+        """Create a snapshot of an OpenMediaVault KVM virtual machine."""
         await self.hass.async_add_executor_job(
             self._ctrl.api.query,
             "Kvm",

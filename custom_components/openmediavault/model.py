@@ -3,12 +3,12 @@ from logging import getLogger
 from typing import Any
 from collections.abc import Mapping
 from homeassistant.helpers import entity_platform
-from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.const import ATTR_ATTRIBUTION, CONF_NAME, CONF_HOST
+from homeassistant.const import ATTR_ATTRIBUTION, CONF_HOST, CONF_NAME, CONF_SSL
 from .helper import format_attribute
 from .const import DOMAIN, ATTRIBUTION
 from .omv_controller import OMVControllerData
@@ -28,7 +28,7 @@ async def model_async_setup_entry(
     dispatcher,
 ) -> None:
     inst = config_entry.data[CONF_NAME]
-    omv_controller = hass.data[DOMAIN][config_entry.entry_id]
+    omv_controller = config_entry.runtime_data
     sensors = {}
 
     platform = entity_platform.async_get_current_platform()
@@ -128,11 +128,11 @@ class OMVEntity:
 
     def __init__(
         self,
-        inst,
-        uid: "",
-        omv_controller,
-        entity_description,
-    ):
+        inst: str,
+        uid: str,
+        omv_controller: OMVControllerData,
+        entity_description: Any,
+    ) -> None:
         """Initialize entity"""
         self.entity_description = entity_description
         self._inst = inst
@@ -195,13 +195,16 @@ class OMVEntity:
                 dev_connection_value = self._data[dev_connection_value]
 
         if self.entity_description.ha_group == "System":
+            protocol = (
+                "https" if self._ctrl.config_entry.data.get(CONF_SSL, False) else "http"
+            )
             return DeviceInfo(
                 connections={(dev_connection, f"{dev_connection_value}")},
                 identifiers={(dev_connection, f"{dev_connection_value}")},
                 name=f"{self._inst} {dev_group}",
                 manufacturer="OpenMediaVault",
                 sw_version=f"{self._ctrl.data['hwinfo']['version']}",
-                configuration_url=f"http://{self._ctrl.config_entry.data[CONF_HOST]}",
+                configuration_url=f"{protocol}://{self._ctrl.config_entry.data[CONF_HOST]}",
             )
         else:
             return DeviceInfo(
@@ -212,18 +215,18 @@ class OMVEntity:
             )
 
     @property
-    def extra_state_attributes(self) -> Mapping[str, Any]:
+    def extra_state_attributes(self) -> dict[str, Any]:
         """Return the state attributes"""
-        attributes = super().extra_state_attributes
+        attributes = dict(super().extra_state_attributes or {})
         for variable in self.entity_description.data_attributes_list:
             if variable in self._data:
                 attributes[format_attribute(variable)] = self._data[variable]
 
         return attributes
 
-    async def async_added_to_hass(self):
-        """Run when entity about to be added to hass"""
-        _LOGGER.debug("New binary sensor %s (%s)", self._inst, self.unique_id)
+    async def async_added_to_hass(self) -> None:
+        """Run when entity is added to hass."""
+        _LOGGER.debug("Added entity %s (%s)", self._inst, self.unique_id)
 
     async def start(self):
         """Dummy run function"""

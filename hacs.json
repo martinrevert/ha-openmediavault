@@ -1,8 +1,5 @@
 {
     "name": "OpenMediaVault",
-    "homeassistant": "2022.2.0",
-    "render_readme": false,
-    "zip_release": true,
-    "hide_default_branch": true,
-    "filename": "openmediavault.zip"
+    "homeassistant": "2025.12.0",
+    "render_readme": true
 }

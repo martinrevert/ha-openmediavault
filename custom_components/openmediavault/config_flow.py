@@ -1,12 +1,17 @@
 """Config flow to configure OpenMediaVault."""
 
-import voluptuous as vol
-import logging
+from __future__ import annotations
 
-_LOGGER = logging.getLogger(__name__)
+from collections.abc import Mapping
+import logging
+from typing import Any
+
+import voluptuous as vol
+
 from homeassistant.config_entries import (
-    CONN_CLASS_LOCAL_POLL,
+    ConfigEntry,
     ConfigFlow,
+    ConfigFlowResult,
     OptionsFlow,
 )
 from homeassistant.const import (
@@ -14,83 +19,92 @@ from homeassistant.const import (
     CONF_NAME,
     CONF_PASSWORD,
     CONF_SSL,
-    CONF_VERIFY_SSL,
     CONF_USERNAME,
+    CONF_VERIFY_SSL,
 )
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 
 from .const import (
+    CONF_SCAN_INTERVAL,
+    CONF_SMART_DISABLE,
     DEFAULT_DEVICE_NAME,
     DEFAULT_HOST,
+    DEFAULT_SCAN_INTERVAL,
+    DEFAULT_SMART_DISABLE,
     DEFAULT_SSL,
     DEFAULT_SSL_VERIFY,
     DEFAULT_USERNAME,
     DOMAIN,
-    CONF_SCAN_INTERVAL,
-    DEFAULT_SCAN_INTERVAL,
-    CONF_SMART_DISABLE,
-    DEFAULT_SMART_DISABLE,
 )
 from .omv_api import OpenMediaVaultAPI
 
+_LOGGER = logging.getLogger(__name__)
 
-# ---------------------------
-#   configured_instances
-# ---------------------------
+
 @callback
-def configured_instances(hass):
-    """Return a set of configured instances."""
-    return set(
-        entry.data[CONF_NAME] for entry in hass.config_entries.async_entries(DOMAIN)
-    )
+def configured_instances(hass: HomeAssistant) -> set[str]:
+    """Return a set of configured instance names."""
+    return {
+        entry.data[CONF_NAME]
+        for entry in hass.config_entries.async_entries(DOMAIN)
+        if CONF_NAME in entry.data
+    }
 
 
-# ---------------------------
-#   OMVConfigFlow
-# ---------------------------
 class OMVConfigFlow(ConfigFlow, domain=DOMAIN):
-    """OMVConfigFlow class."""
+    """Handle a config flow for OpenMediaVault."""
 
     VERSION = 1
-    CONNECTION_CLASS = CONN_CLASS_LOCAL_POLL
-
-    def __init__(self):
-        """Initialize OMVConfigFlow."""
 
     @staticmethod
     @callback
-    def async_get_options_flow(config_entry):
+    def async_get_options_flow(config_entry: ConfigEntry) -> OMVOptionsFlowHandler:
         """Get the options flow for this handler."""
-        return OMVOptionsFlowHandler(config_entry)
+        return OMVOptionsFlowHandler()
 
-    async def async_step_import(self, user_input=None):
-        """Occurs when a previous entry setup fails and is re-initiated."""
-        return await self.async_step_user(user_input)
+    async def _async_test_connection(self, user_input: dict[str, Any]) -> str | None:
+        """Test connectivity to OpenMediaVault and return error key or None."""
+        api = await self.hass.async_add_executor_job(
+            OpenMediaVaultAPI,
+            self.hass,
+            user_input[CONF_HOST],
+            user_input[CONF_USERNAME],
+            user_input[CONF_PASSWORD],
+            user_input[CONF_SSL],
+            user_input[CONF_VERIFY_SSL],
+        )
+        try:
+            connected = await self.hass.async_add_executor_job(api.connect)
+            if not connected:
+                _LOGGER.error("OpenMediaVault %s connect error", api.error)
+                return str(api.error or "cannot_connect")
+            return None
+        finally:
+            await self.hass.async_add_executor_job(api.close)
 
-    async def async_step_user(self, user_input=None):
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Handle a flow initialized by the user."""
-        errors = {}
+        errors: dict[str, str] = {}
         if user_input is not None:
-            # Check if instance with this name already exists
             if user_input[CONF_NAME] in configured_instances(self.hass):
                 errors["base"] = "name_exists"
+            else:
+                await self.async_set_unique_id(user_input[CONF_HOST].strip().lower())
+                self._abort_if_unique_id_configured()
 
-            # Test connection
-            api = await self.hass.async_add_executor_job(
-                OpenMediaVaultAPI,
-                self.hass,
-                user_input[CONF_HOST],
-                user_input[CONF_USERNAME],
-                user_input[CONF_PASSWORD],
-                user_input[CONF_SSL],
-                user_input[CONF_VERIFY_SSL],
-            )
+                if error := await self._async_test_connection(user_input):
+                    errors[CONF_HOST] = error
 
-            if not await self.hass.async_add_executor_job(api.connect):
-                _LOGGER.error("OpenMediaVault %s connect error", api.error)
-                errors[CONF_HOST] = api.error
-
-            # Save instance
             if not errors:
                 return self.async_create_entry(
                     title=user_input[CONF_NAME], data=user_input
@@ -103,15 +117,98 @@ class OMVConfigFlow(ConfigFlow, domain=DOMAIN):
                 CONF_NAME: DEFAULT_DEVICE_NAME,
                 CONF_HOST: DEFAULT_HOST,
                 CONF_USERNAME: DEFAULT_USERNAME,
-                CONF_PASSWORD: DEFAULT_USERNAME,
+                CONF_PASSWORD: "",
                 CONF_SSL: DEFAULT_SSL,
                 CONF_VERIFY_SSL: DEFAULT_SSL_VERIFY,
             },
             errors=errors,
         )
 
-    def _show_config_form(self, user_input, errors=None):
-        """Show the configuration form."""
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Handle reconfiguration of an existing entry."""
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            merged = {**entry.data, **user_input}
+            if error := await self._async_test_connection(merged):
+                errors[CONF_HOST] = error
+            else:
+                return self.async_update_reload_and_abort(
+                    entry,
+                    data_updates=user_input,
+                )
+
+        defaults = user_input or entry.data
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_HOST, default=defaults.get(CONF_HOST, "")): str,
+                    vol.Required(
+                        CONF_USERNAME,
+                        default=defaults.get(CONF_USERNAME, DEFAULT_USERNAME),
+                    ): str,
+                    vol.Required(CONF_PASSWORD, default=""): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    ),
+                    vol.Optional(
+                        CONF_SSL, default=defaults.get(CONF_SSL, DEFAULT_SSL)
+                    ): bool,
+                    vol.Optional(
+                        CONF_VERIFY_SSL,
+                        default=defaults.get(CONF_VERIFY_SSL, DEFAULT_SSL_VERIFY),
+                    ): bool,
+                }
+            ),
+            errors=errors,
+        )
+
+    async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
+        """Handle reauthentication when credentials become invalid."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Confirm reauthentication credentials."""
+        entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            merged = {**entry.data, **user_input}
+            if error := await self._async_test_connection(merged):
+                errors["base"] = error
+            else:
+                return self.async_update_reload_and_abort(
+                    entry,
+                    data_updates=user_input,
+                )
+
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_USERNAME,
+                        default=entry.data.get(CONF_USERNAME, DEFAULT_USERNAME),
+                    ): str,
+                    vol.Required(CONF_PASSWORD, default=""): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    ),
+                }
+            ),
+            errors=errors,
+        )
+
+    def _show_config_form(
+        self, user_input: dict[str, Any], errors: dict[str, str] | None = None
+    ) -> ConfigFlowResult:
+        """Show the initial configuration form."""
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
@@ -119,7 +216,11 @@ class OMVConfigFlow(ConfigFlow, domain=DOMAIN):
                     vol.Required(CONF_NAME, default=user_input[CONF_NAME]): str,
                     vol.Required(CONF_HOST, default=user_input[CONF_HOST]): str,
                     vol.Required(CONF_USERNAME, default=user_input[CONF_USERNAME]): str,
-                    vol.Required(CONF_PASSWORD, default=user_input[CONF_PASSWORD]): str,
+                    vol.Required(
+                        CONF_PASSWORD, default=user_input[CONF_PASSWORD]
+                    ): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    ),
                     vol.Optional(CONF_SSL, default=user_input[CONF_SSL]): bool,
                     vol.Optional(
                         CONF_VERIFY_SSL, default=user_input[CONF_VERIFY_SSL]
@@ -130,26 +231,24 @@ class OMVConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
 
-# ---------------------------
-#   OMVOptionsFlowHandler
-# ---------------------------
 class OMVOptionsFlowHandler(OptionsFlow):
-    """Handle options."""
+    """Handle options for OpenMediaVault."""
 
-    def __init__(self, config_entry):
-        """Initialize options flow."""
-        self.config_entry = config_entry
-        self.options = dict(config_entry.options)
-
-    async def async_step_init(self, user_input=None):
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Manage the options."""
         return await self.async_step_basic_options(user_input)
 
-    async def async_step_basic_options(self, user_input=None):
+    async def async_step_basic_options(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Manage the basic options."""
         if user_input is not None:
-            self.options.update(user_input)
-            return self.async_create_entry(title="", data=self.options)
+            options = dict(self.config_entry.options)
+            options[CONF_SCAN_INTERVAL] = int(user_input[CONF_SCAN_INTERVAL])
+            options[CONF_SMART_DISABLE] = bool(user_input[CONF_SMART_DISABLE])
+            return self.async_create_entry(title="", data=options)
 
         return self.async_show_form(
             step_id="basic_options",
@@ -161,7 +260,15 @@ class OMVOptionsFlowHandler(OptionsFlow):
                         default=self.config_entry.options.get(
                             CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
                         ),
-                    ): int,
+                    ): NumberSelector(
+                        NumberSelectorConfig(
+                            min=10,
+                            max=3600,
+                            step=1,
+                            mode=NumberSelectorMode.BOX,
+                            unit_of_measurement="s",
+                        )
+                    ),
                     vol.Optional(
                         CONF_SMART_DISABLE,
                         default=self.config_entry.options.get(

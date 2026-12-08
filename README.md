@@ -1,69 +1,77 @@
-# OpenMediaVault integration for Home Assistant
-![GitHub release (latest by date)](https://img.shields.io/github/v/release/tomaae/homeassistant-openmediavault?style=plastic)
-[![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg?style=plastic)](https://github.com/hacs/integration)
-![Project Stage](https://img.shields.io/badge/project%20stage-development-yellow.svg?style=plastic)
-![GitHub all releases](https://img.shields.io/github/downloads/tomaae/homeassistant-openmediavault/total?style=plastic)
+# ha-openmediavault — OpenMediaVault 8+ Integration for Home Assistant
 
-![GitHub commits since latest release](https://img.shields.io/github/commits-since/tomaae/homeassistant-openmediavault/latest?style=plastic)
-![GitHub commit activity](https://img.shields.io/github/commit-activity/m/tomaae/homeassistant-openmediavault?style=plastic)
-![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/tomaae/homeassistant-openmediavault/ci.yml?style=plastic)
+[![GitHub release](https://img.shields.io/github/v/release/martinrevert/ha-openmediavault?style=flat-square)](https://github.com/martinrevert/ha-openmediavault/releases)
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg?style=flat-square)](https://hacs.xyz/)
+[![CI](https://img.shields.io/github/actions/workflow/status/martinrevert/ha-openmediavault/ci.yml?style=flat-square)](https://github.com/martinrevert/ha-openmediavault/actions)
 
-[![Help localize](https://img.shields.io/badge/lokalise-join-green?style=plastic&logo=data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAYAAAAfSC3RAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAyhpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuNi1jMTQ1IDc5LjE2MzQ5OSwgMjAxOC8wOC8xMy0xNjo0MDoyMiAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wTU09Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9tbS8iIHhtbG5zOnN0UmVmPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvc1R5cGUvUmVzb3VyY2VSZWYjIiB4bWxuczp4bXA9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC8iIHhtcE1NOkRvY3VtZW50SUQ9InhtcC5kaWQ6REVCNzgzOEY4NDYxMTFFQUIyMEY4Njc0NzVDOUZFMkMiIHhtcE1NOkluc3RhbmNlSUQ9InhtcC5paWQ6REVCNzgzOEU4NDYxMTFFQUIyMEY4Njc0NzVDOUZFMkMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIENDIDIwMTcgKE1hY2ludG9zaCkiPiA8eG1wTU06RGVyaXZlZEZyb20gc3RSZWY6aW5zdGFuY2VJRD0ieG1wLmlpZDozN0ZDRUY4Rjc0M0UxMUU3QUQ2MDg4M0Q0MkE0NjNCNSIgc3RSZWY6ZG9jdW1lbnRJRD0ieG1wLmRpZDozN0ZDRUY5MDc0M0UxMUU3QUQ2MDg4M0Q0MkE0NjNCNSIvPiA8L3JkZjpEZXNjcmlwdGlvbj4gPC9yZGY6UkRGPiA8L3g6eG1wbWV0YT4gPD94cGFja2V0IGVuZD0iciI/Pjs1zyIAAABVSURBVHjaYvz//z8DOYCJgUxAtkYW9+mXyXIrI7l+ZGHc0k5nGxkupdHZxve1yQR1CjbPZURXh9dGoGJZIPUI2QC4JEgjIfyuJuk/uhgj3dMqQIABAPEGTZ/+h0kEAAAAAElFTkSuQmCC)](https://app.lokalise.com/public/106503135ea170ab5e1f70.96389313/)
+![OpenMediaVault Logo](docs/assets/images/ui/header.png)
 
-![English](https://raw.githubusercontent.com/tomaae/homeassistant-mikrotik_router/master/docs/assets/images/flags/us.png)
+> **Origin & Attribution**
+>
+> This repository is a maintained fork of [`tomaae/homeassistant-openmediavault`](https://github.com/tomaae/homeassistant-openmediavault) (originally built for OpenMediaVault 5/6).
+> All original credit belongs to **@tomaae** and its contributors.
+>
+> This fork (`ha-openmediavault`) was created to add full **OpenMediaVault 8 (Synchrony)** compatibility, fix breaking **Home Assistant 2025.12+** deprecations, and modernize the codebase toward the **Home Assistant Gold Quality Scale**.
 
-![OpenMediaVault Logo](https://raw.githubusercontent.com/tomaae/homeassistant-openmediavault/master/docs/assets/images/ui/header.png)
+---
 
-Monitor your OpenMediaVault 5/6 NAS from Home Assistant.
+## What Changed in This Fork
 
-Features:
-* Filesystem usage sensors
-* System sensors (CPU, Memory, Uptime)
-* System status sensors (Available updates, Required reboot and Dirty config)
-* Disk and smart sensors
-* Service sensors
+### OpenMediaVault 8 (`Synchrony`) Compatibility
+* **New OMV 8 login response format:** OMV 8 changed `Session.login` to return `"status": "authenticated"` (to support 2FA) instead of `"authenticated": true`. The client now supports both OMV 5/6/7 and OMV 8+.
+* **HTTP `401` session renewal:** OMV 8 returns HTTP `401` when a session expires instead of HTTP `200` with RPC code `5001`. The client now automatically re-authenticates and retries cleanly without deadlocking.
+* **Resilient RPC handling:** A single failing RPC call (e.g., `Smart.getAttributes` returning HTTP `500` on USB drives without SMART passthrough) no longer drops the entire connection or marks all other sensors/containers `unavailable`.
+* **Safe JSON cookie storage:** Replaced unsafe `pickle` serialization on `.omv_cookies.json` with standard JSON, gracefully ignoring legacy binary cookie files.
 
-# Features
-## Filesystem usage
-Monitor your filesystem usage.
+### Home Assistant 2025.12+ & Quality Scale Modernization
+* **Fixed Options Flow crash (`500 Internal Server Error`):** Removed the deprecated `self.config_entry = config_entry` assignment in `OMVOptionsFlowHandler`.
+* **Reconfigure & Reauthentication flows:** Added `async_step_reconfigure` and `async_step_reauth` / `async_step_reauth_confirm` with `ConfigEntryAuthFailed` support and password/number UI selectors.
+* **`ConfigEntry.runtime_data`:** Migrated from legacy `hass.data[DOMAIN]` to typed `OMVConfigEntry = ConfigEntry[OMVControllerData]`.
+* **Fixed timer & session leaks on unload:** `async_reset()` now properly unsubscribes `async_track_time_interval` callbacks and closes the HTTP session.
+* **Removed deprecated APIs:** Replaced `pytz`/`datetime.utcfromtimestamp`, deprecated `DeviceInfo`/`EntityCategory` imports, `CONN_CLASS_LOCAL_POLL`, and non-frozen dataclasses (`@dataclass(frozen=True, kw_only=True)`).
+* **Long-Term Statistics:** Added `SensorStateClass.MEASUREMENT` to CPU load, Memory usage, and Filesystem usage sensors.
+* **HTTP timeouts & null safety:** Added explicit `15s` request timeouts and null-safe guards across all controller/KVM/Compose RPC queries.
+* **Translations:** Added Spanish (`es`) translations alongside English, Dutch, Portuguese (BR), and Swedish.
 
-![Filesystem usage](https://raw.githubusercontent.com/tomaae/homeassistant-openmediavault/master/docs/assets/images/ui/filesystem_sensor.png)
+---
 
-## System
-Monitor your OpenMediaVault system.
+## Features
+* **System sensors:** CPU load (with 1/5/15m load averages), Memory usage, Uptime, Update available, Reboot pending, Config dirty.
+* **Filesystem usage sensors** & **Disk + S.M.A.R.T. sensors**.
+* **Docker Compose (`openmediavault-compose`)** container state sensors.
+* **KVM** virtual machine state sensors & control actions (`start`, `stop`, `restart`, `snapshot`).
+* **Service** running status binary sensors & **Network** TX/RX rate sensors.
+* **System actions:** Reboot and Shutdown services.
+* **Diagnostics** with automatic credential redaction.
 
-![System](https://raw.githubusercontent.com/tomaae/homeassistant-openmediavault/master/docs/assets/images/ui/system_sensors.png)
+---
 
-## Disk smart
-Monitor your disks.
+## Installation via HACS (Custom Repository)
 
-![Disk info](https://raw.githubusercontent.com/tomaae/homeassistant-openmediavault/master/docs/assets/images/ui/disk_sensor.png)
+1. Open **HACS** in Home Assistant.
+2. Click the **⋮** menu (top right) → **Custom repositories**.
+3. Add repository URL: `https://github.com/martinrevert/ha-openmediavault`
+4. Select category **Integration** and click **Add**.
+5. Search for **OpenMediaVault** in HACS, download it, and restart Home Assistant.
 
-# Install integration
-This integration is distributed using [HACS](https://hacs.xyz/).
+> **Upgrading from `tomaae/homeassistant-openmediavault`?**
+> Entity `unique_id`s are preserved so your existing dashboards, automations, and recorder history continue working seamlessly.
 
-You can find it under "Integrations", named "OpenMediaVault"
+---
 
-## Setup integration
-Setup this integration for your OpenMediaVault NAS in Home Assistant via `Configuration -> Integrations -> Add -> OpenMediaVault`.
-You can add this integration several times for different devices.
+## Setup
 
-![Add Integration](https://raw.githubusercontent.com/tomaae/homeassistant-openmediavault/master/docs/assets/images/ui/setup_integration.png)
-* "Name of the integration" - Friendly name for this NAS
-* "Host" - Use hostname or IP
-* "Use SSL" - Connect to OMV using SSL
-* "Verify SSL certificate" - Validate SSL certificate (must be trusted certificate)
+Go to **Settings → Devices & services → Add integration → OpenMediaVault**:
+* **Name:** Friendly name for this NAS (e.g., `OMV`).
+* **Host:** Hostname or IP address (include port if non-default, e.g., `192.168.1.10:90`).
+* **Username / Password:** OpenMediaVault Web UI administrator account (e.g., `admin`).
+* **Use SSL / Verify SSL certificate:** Enable if your OMV Web UI uses HTTPS.
 
-# Development
-## Translation
-To help out with the translation you need an account on Lokalise, the easiest way to get one is to [click here](https://lokalise.com/login/) then select "Log in with GitHub".
-After you have created your account [click here to join OpenMediaVault project on Lokalise](https://app.lokalise.com/public/106503135ea170ab5e1f70.96389313/).
+---
 
-If you want to add translations for a language that is not listed please [open a Feature request](https://github.com/tomaae/homeassistant-openmediavault/issues/new?labels=enhancement&title=%5BLokalise%5D%20Add%20new%20translations%20language).
+## Enabling Debug Logging
 
-## Enabling debug
-To enable debug for OpenMediaVault integration, add following to your configuration.yaml:
-```
+```yaml
 logger:
   default: info
   logs:

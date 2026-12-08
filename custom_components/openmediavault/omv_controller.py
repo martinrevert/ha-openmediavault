@@ -1,8 +1,7 @@
 """OpenMediaVault Controller."""
 
 import asyncio
-import pytz
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from homeassistant.const import (
     CONF_HOST,
@@ -12,7 +11,6 @@ from homeassistant.const import (
     CONF_USERNAME,
     CONF_VERIFY_SSL,
 )
-from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
 
@@ -26,12 +24,10 @@ from .const import (
 from .apiparser import parse_api
 from .omv_api import OpenMediaVaultAPI
 
-DEFAULT_TIME_ZONE = None
-
 
 def utc_from_timestamp(timestamp: float) -> datetime:
     """Return a UTC time from a timestamp."""
-    return pytz.utc.localize(datetime.utcfromtimestamp(timestamp))
+    return datetime.fromtimestamp(timestamp, tz=timezone.utc)
 
 
 # ---------------------------
@@ -115,11 +111,20 @@ class OMVControllerData(object):
     #   async_reset
     # ---------------------------
     async def async_reset(self) -> bool:
-        """Reset dispatchers."""
+        """Reset dispatchers, timers, and API session."""
+        if self._force_update_callback is not None:
+            self._force_update_callback()
+            self._force_update_callback = None
+
+        if self._force_hwinfo_update_callback is not None:
+            self._force_hwinfo_update_callback()
+            self._force_hwinfo_update_callback = None
+
         for unsub_dispatcher in self.listeners:
             unsub_dispatcher()
 
         self.listeners = []
+        await self.hass.async_add_executor_job(self.api.close)
         return True
 
     # ---------------------------
@@ -132,7 +137,6 @@ class OMVControllerData(object):
     # ---------------------------
     #   force_hwinfo_update
     # ---------------------------
-    @callback
     async def force_hwinfo_update(self, _now=None):
         """Trigger update by timer."""
         await self.async_hwinfo_update()
@@ -147,18 +151,18 @@ class OMVControllerData(object):
         except Exception:
             return
 
-        await self.hass.async_add_executor_job(self.get_hwinfo)
-        if self.api.connected():
-            await self.hass.async_add_executor_job(self.get_plugin)
-        if self.api.connected():
-            await self.hass.async_add_executor_job(self.get_disk)
-
-        self.lock.release()
+        try:
+            await self.hass.async_add_executor_job(self.get_hwinfo)
+            if self.api.connected():
+                await self.hass.async_add_executor_job(self.get_plugin)
+            if self.api.connected():
+                await self.hass.async_add_executor_job(self.get_disk)
+        finally:
+            self.lock.release()
 
     # ---------------------------
     #   force_update
     # ---------------------------
-    @callback
     async def force_update(self, _now=None):
         """Trigger update by timer."""
         await self.async_update()
@@ -176,34 +180,36 @@ class OMVControllerData(object):
         except Exception:
             return
 
-        await self.hass.async_add_executor_job(self.get_hwinfo)
-        if self.api.connected():
-            await self.hass.async_add_executor_job(self.get_fs)
+        try:
+            await self.hass.async_add_executor_job(self.get_hwinfo)
+            if self.api.connected():
+                await self.hass.async_add_executor_job(self.get_fs)
 
-        if not self.option_smart_disable and self.api.connected():
-            await self.hass.async_add_executor_job(self.get_smart)
+            if not self.option_smart_disable and self.api.connected():
+                await self.hass.async_add_executor_job(self.get_smart)
 
-        if self.api.connected():
-            await self.hass.async_add_executor_job(self.get_network)
+            if self.api.connected():
+                await self.hass.async_add_executor_job(self.get_network)
 
-        if self.api.connected():
-            await self.hass.async_add_executor_job(self.get_service)
+            if self.api.connected():
+                await self.hass.async_add_executor_job(self.get_service)
 
-        if (
-            self.api.connected()
-            and "openmediavault-kvm" in self.data["plugin"]
-            and self.data["plugin"]["openmediavault-kvm"]["installed"]
-        ):
-            await self.hass.async_add_executor_job(self.get_kvm)
-        if (
-            self.api.connected()
-            and "openmediavault-compose" in self.data["plugin"]
-            and self.data["plugin"]["openmediavault-compose"]["installed"]
-        ):
-            await self.hass.async_add_executor_job(self.get_compose)
+            if (
+                self.api.connected()
+                and "openmediavault-kvm" in self.data["plugin"]
+                and self.data["plugin"]["openmediavault-kvm"]["installed"]
+            ):
+                await self.hass.async_add_executor_job(self.get_kvm)
+            if (
+                self.api.connected()
+                and "openmediavault-compose" in self.data["plugin"]
+                and self.data["plugin"]["openmediavault-compose"]["installed"]
+            ):
+                await self.hass.async_add_executor_job(self.get_compose)
 
-        async_dispatcher_send(self.hass, self.signal_update)
-        self.lock.release()
+            async_dispatcher_send(self.hass, self.signal_update)
+        finally:
+            self.lock.release()
 
     # ---------------------------
     #   get_hwinfo
@@ -326,7 +332,9 @@ class OMVControllerData(object):
         tmp_smart_get_list = self.api.query(
             "Smart", "getList", {"start": 0, "limit": -1}
         )
-        if "data" in tmp_smart_get_list:
+        if not tmp_smart_get_list:
+            return
+        if isinstance(tmp_smart_get_list, dict) and "data" in tmp_smart_get_list:
             tmp_smart_get_list = tmp_smart_get_list["data"]
 
         self.data["disk"] = parse_api(
@@ -442,7 +450,9 @@ class OMVControllerData(object):
     def get_service(self):
         """Get OMV services status"""
         tmp = self.api.query("Services", "getStatus")
-        if "data" in tmp:
+        if not tmp:
+            return
+        if isinstance(tmp, dict) and "data" in tmp:
             tmp = tmp["data"]
 
         self.data["service"] = parse_api(
@@ -535,7 +545,7 @@ class OMVControllerData(object):
     def get_kvm(self):
         """Get OMV KVM"""
         tmp = self.api.query("Kvm", "getVmList", {"start": 0, "limit": 999})
-        if "data" not in tmp:
+        if not tmp or "data" not in tmp:
             return
 
         self.data["kvm"] = parse_api(
@@ -563,7 +573,7 @@ class OMVControllerData(object):
     def get_compose(self):
         """Get OMV compose"""
         tmp = self.api.query("compose", "getContainerList", {"start": 0, "limit": 999})
-        if "data" not in tmp:
+        if not tmp or "data" not in tmp:
             return
 
         self.data["compose"] = parse_api(

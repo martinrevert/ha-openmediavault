@@ -1,13 +1,16 @@
 """Definitions for OMV sensor entities."""
 from dataclasses import dataclass, field
-from typing import List
-from homeassistant.helpers.entity import EntityCategory
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorStateClass,
     SensorEntityDescription,
 )
-from homeassistant.const import PERCENTAGE, UnitOfTemperature, UnitOfDataRate
+from homeassistant.const import (
+    EntityCategory,
+    PERCENTAGE,
+    UnitOfDataRate,
+    UnitOfTemperature,
+)
 
 from .const import (
     SCHEMA_SERVICE_SYSTEM_REBOOT,
@@ -95,7 +98,7 @@ DEVICE_ATTRIBUTES_COMPOSE = [
 ]
 
 
-@dataclass
+@dataclass(frozen=True, kw_only=True)
 class OMVSensorEntityDescription(SensorEntityDescription):
     """Class describing OMV entities."""
 
@@ -107,7 +110,7 @@ class OMVSensorEntityDescription(SensorEntityDescription):
     data_name: str = ""
     data_uid: str = ""
     data_reference: str = ""
-    data_attributes_list: List = field(default_factory=lambda: [])
+    data_attributes_list: list[str] = field(default_factory=list)
     func: str = "OMVSensor"
 
 
@@ -119,7 +122,7 @@ SENSOR_TYPES = {
         native_unit_of_measurement=PERCENTAGE,
         suggested_display_precision=0,
         device_class=None,
-        state_class=None,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=None,
         ha_group="System",
         data_path="hwinfo",
@@ -136,7 +139,7 @@ SENSOR_TYPES = {
         native_unit_of_measurement=PERCENTAGE,
         suggested_display_precision=0,
         device_class=None,
-        state_class=None,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=None,
         ha_group="System",
         data_path="hwinfo",
@@ -168,7 +171,7 @@ SENSOR_TYPES = {
         native_unit_of_measurement=PERCENTAGE,
         suggested_display_precision=0,
         device_class=None,
-        state_class=None,
+        state_class=SensorStateClass.MEASUREMENT,
         entity_category=None,
         ha_group="Filesystem",
         data_path="fs",

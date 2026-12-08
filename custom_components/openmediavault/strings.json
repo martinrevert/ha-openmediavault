@@ -12,6 +12,25 @@
                     "ssl": "Use SSL",
                     "verify_ssl": "Verify SSL certificate"
                 }
+            },
+            "reconfigure": {
+                "title": "Reconfigure OpenMediaVault",
+                "description": "Update connection details for your OpenMediaVault server.",
+                "data": {
+                    "host": "Host",
+                    "username": "Username",
+                    "password": "Password",
+                    "ssl": "Use SSL",
+                    "verify_ssl": "Verify SSL certificate"
+                }
+            },
+            "reauth_confirm": {
+                "title": "Reauthenticate OpenMediaVault",
+                "description": "Your OpenMediaVault credentials are no longer valid. Please enter updated credentials.",
+                "data": {
+                    "username": "Username",
+                    "password": "Password"
+                }
             }
         },
         "error": {
@@ -26,6 +45,11 @@
             "500": "Internal error.",
             "501": "Server does not support the functionality.",
             "5001": "OpenMediaVault connection timeout."
+        },
+        "abort": {
+            "already_configured": "This OpenMediaVault host is already configured.",
+            "reauth_successful": "Re-authentication was successful.",
+            "reconfigure_successful": "Re-configuration was successful."
         }
     },
     "options": {

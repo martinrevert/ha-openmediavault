@@ -1,11 +1,10 @@
 """Definitions for OMV binary sensor entities."""
 from dataclasses import dataclass, field
-from typing import List
-from homeassistant.helpers.entity import EntityCategory
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntityDescription,
 )
+from homeassistant.const import EntityCategory
 
 from .const import DOMAIN
 
@@ -16,7 +15,7 @@ DEVICE_ATTRIBUTES_SERVICE = [
 ]
 
 
-@dataclass
+@dataclass(frozen=True, kw_only=True)
 class OMVBinarySensorEntityDescription(BinarySensorEntityDescription):
     """Class describing OMV entities."""
 
@@ -30,7 +29,7 @@ class OMVBinarySensorEntityDescription(BinarySensorEntityDescription):
     data_name: str = ""
     data_uid: str = ""
     data_reference: str = ""
-    data_attributes_list: List = field(default_factory=lambda: [])
+    data_attributes_list: list[str] = field(default_factory=list)
     func: str = "OMVBinarySensor"
 
 
