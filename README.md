@@ -30,6 +30,7 @@
 | **Filesystem Free Space in GB** | ❌ Attribute only | ✅ Native `GB` `DATA_SIZE` sensor per filesystem |
 | **Disk S.M.A.R.T. Health Alert** | ❌ | ✅ `BinarySensorDeviceClass.PROBLEM` + automatic **Repair Issue** |
 | **Persistent Disk Identity (WWN / Serial)** | ❌ Breaks on `/dev/sdX` swap after reboot | ✅ Uses persistent **WWN → Serial → devicename** fallback + zero-loss `unique_id` migration |
+| **Software RAID (`mdadm`) Monitoring** | ❌ | ✅ Auto-detects `MdMgmt` (OMV 7/8 `openmediavault-md`) & `RaidMgmt` (OMV 5/6): array state, operation progress `%`, problem binary sensor + **Repair Issue** |
 | **Home Assistant Repairs** | ❌ | ✅ Auto-creates & clears Repairs for Reboot, Dirty Config, SMART |
 | **System Control Buttons** | ❌ Hidden entity services only | ✅ Native **Reboot** & **Shutdown** `ButtonEntity` controls |
 | **Zero-Config LAN Discovery** | ❌ | ✅ **Zeroconf (mDNS)** auto-discovery |
@@ -72,6 +73,7 @@
 * **Filesystem usage sensors** & **Disk + S.M.A.R.T. sensors**.
 * **Docker Compose (`openmediavault-compose`)** container state sensors.
 * **KVM** virtual machine state sensors & control actions (`start`, `stop`, `restart`, `snapshot`).
+* **Software RAID (`mdadm`)** array state, active operation progress (`%`), member device attributes, and degraded/failed array alerts & Repairs (auto-detected via `openmediavault-md` on OMV 7/8 and `RaidMgmt` on OMV 5/6).
 * **Service** running status binary sensors & **Network** TX/RX rate sensors.
 * **System actions & buttons:** Native Reboot and Shutdown buttons on the System device, plus Reboot/Shutdown services.
 * **Diagnostics** with automatic credential redaction.

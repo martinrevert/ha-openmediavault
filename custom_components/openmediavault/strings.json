@@ -99,6 +99,9 @@
             },
             "network_rx": {
                 "name": "{name} RX"
+            },
+            "raid_progress": {
+                "name": "{name} progress"
             }
         },
         "binary_sensor": {
@@ -113,6 +116,9 @@
             },
             "service": {
                 "name": "{name} service"
+            },
+            "raid_problem": {
+                "name": "{name} RAID problem"
             }
         },
         "button": {
@@ -199,6 +205,10 @@
         "disk_smart_problem": {
             "title": "S.M.A.R.T. health issue on {name} ({disk})",
             "description": "Disk **{disk}** on OpenMediaVault server **{name}** reported a S.M.A.R.T. warning or reallocated sectors. Check disk health and backups."
+        },
+        "raid_problem": {
+            "title": "RAID health issue on {name} ({raid})",
+            "description": "Software RAID array **{raid}** on OpenMediaVault server **{name}** is degraded or has failed devices. Check RAID health and backups."
         }
     }
 }

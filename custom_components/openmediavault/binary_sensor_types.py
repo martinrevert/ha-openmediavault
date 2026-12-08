@@ -94,6 +94,20 @@ SENSOR_TYPES = {
         data_reference="name",
         data_attributes_list=DEVICE_ATTRIBUTES_SERVICE,
     ),
+    "raid_problem": OMVBinarySensorEntityDescription(
+        key="raid_problem",
+        translation_key="raid_problem",
+        icon_enabled="mdi:alert-circle",
+        icon_disabled="mdi:check-circle",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        ha_group="RAID",
+        data_path="raid",
+        data_is_on="raid_problem",
+        data_name="devicename",
+        data_uid="",
+        data_reference="uuid",
+    ),
 }
 
 SENSOR_SERVICES: list[Any] = []

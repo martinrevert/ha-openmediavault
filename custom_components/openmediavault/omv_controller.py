@@ -47,6 +47,61 @@ def _slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
 
 
+def _parse_raid_detail(detail_text: str) -> dict[str, Any]:
+    """Parse mdadm -D style output from OMV MdMgmt/RaidMgmt.getDetail."""
+    parsed: dict[str, Any] = {
+        "active_devices": 0,
+        "working_devices": 0,
+        "failed_devices": 0,
+        "spare_devices": 0,
+        "layout": "unknown",
+        "chunk_size": "unknown",
+        "consistency_policy": "unknown",
+        "delta_devices": "unknown",
+        "progress": 100,
+    }
+    if not detail_text:
+        return parsed
+
+    int_fields = {
+        "Active Devices": "active_devices",
+        "Working Devices": "working_devices",
+        "Failed Devices": "failed_devices",
+        "Spare Devices": "spare_devices",
+    }
+    str_fields = {
+        "Layout": "layout",
+        "Chunk Size": "chunk_size",
+        "Consistency Policy": "consistency_policy",
+        "Delta Devices": "delta_devices",
+    }
+    progress_keys = (
+        "Reshape Status",
+        "Rebuild Status",
+        "Resync Status",
+        "Recovery Status",
+        "Check Status",
+    )
+    for line in detail_text.splitlines():
+        if ":" not in line:
+            continue
+        key, _, val = line.partition(":")
+        key = key.strip()
+        val = val.strip()
+        if key in int_fields:
+            try:
+                parsed[int_fields[key]] = int(val)
+            except ValueError:
+                pass
+        elif key in str_fields and val:
+            parsed[str_fields[key]] = val
+        elif key in progress_keys:
+            match = re.search(r"(\d+)\s*%", val)
+            if match:
+                parsed["progress"] = int(match.group(1))
+    return parsed
+
+
 def _disk_stable_id(entry: dict[str, Any]) -> str:
     """Return a persistent physical disk identifier (WWN -> serial -> devicename).
 
@@ -106,6 +161,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             "network": {},
             "kvm": {},
             "compose": {},
+            "raid": {},
             "apt": [],
         }
 
@@ -141,6 +197,8 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         ir.async_delete_issue(self.hass, DOMAIN, f"{entry_id}_config_dirty")
         for uid in self.data.get("disk", {}):
             ir.async_delete_issue(self.hass, DOMAIN, f"{entry_id}_smart_{uid}")
+        for uid in self.data.get("raid", {}):
+            ir.async_delete_issue(self.hass, DOMAIN, f"{entry_id}_raid_{uid}")
         await self.api.async_close()
         return True
 
@@ -194,6 +252,24 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 )
             else:
                 ir.async_delete_issue(self.hass, DOMAIN, smart_id)
+
+        for uid, raid in self.data.get("raid", {}).items():
+            raid_id = f"{entry_id}_raid_{uid}"
+            if raid.get("raid_problem"):
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    raid_id,
+                    is_fixable=False,
+                    severity=ir.IssueSeverity.ERROR,
+                    translation_key="raid_problem",
+                    translation_placeholders={
+                        "name": self.instance_name,
+                        "raid": str(raid.get("devicename", uid)),
+                    },
+                )
+            else:
+                ir.async_delete_issue(self.hass, DOMAIN, raid_id)
 
     def connected(self) -> bool:
         """Return connected state."""
@@ -253,6 +329,8 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 and self.data["plugin"]["openmediavault-cputemp"]["installed"]
             ):
                 tasks.append(self.async_get_cputemp())
+            if self._raid_rpc_service() is not None:
+                tasks.append(self.async_get_raid())
             if self.data["hwinfo"].get("pkgUpdatesAvailable"):
                 tasks.append(self.async_get_apt())
             else:
@@ -915,6 +993,79 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 {"name": "state", "default": "unknown"},
             ],
         )
+
+    def _raid_rpc_service(self) -> str | None:
+        """Return MdMgmt (OMV 7/8 plugin) or RaidMgmt (OMV 5/6 core), or None."""
+        md_plugin = self.data.get("plugin", {}).get("openmediavault-md")
+        if isinstance(md_plugin, dict) and md_plugin.get("installed"):
+            return "MdMgmt"
+        if re.match(r"^\s*[56]\.", self.omv_version):
+            return "RaidMgmt"
+        return None
+
+    async def async_get_raid(self) -> None:
+        """Get software RAID (mdadm) arrays via MdMgmt (OMV 7/8) or RaidMgmt (OMV 5/6)."""
+        rpc_service = self._raid_rpc_service()
+        if rpc_service is None:
+            return
+        tmp = await self.api.async_query(
+            rpc_service, "getList", {"start": 0, "limit": 999}
+        )
+        if tmp is None:
+            self._partial_failure = True
+            return
+        source = tmp.get("data", []) if isinstance(tmp, dict) else tmp
+        if not isinstance(source, list):
+            return
+
+        self.data["raid"] = parse_api(
+            data={},
+            source=source,
+            key="uuid",
+            vals=[
+                {"name": "uuid"},
+                {"name": "devicefile"},
+                {"name": "name", "default": "unknown"},
+                {"name": "level", "default": "unknown"},
+                {"name": "numdevices", "default": 0},
+                {"name": "size", "default": 0},
+                {"name": "state", "default": "unknown"},
+                {"name": "description", "default": ""},
+            ],
+        )
+
+        # Preserve raw member devices list & convert size + fetch getDetail
+        raw_by_uuid = {
+            str(item.get("uuid")): item
+            for item in source
+            if isinstance(item, dict) and item.get("uuid")
+        }
+        for uid, raid in self.data["raid"].items():
+            raw_item = raw_by_uuid.get(uid, {})
+            devicefile = str(raid.get("devicefile") or "")
+            raid["devicename"] = devicefile.rsplit("/", 1)[-1] or str(
+                raid.get("name") or uid
+            )
+            raid["devices"] = raw_item.get("devices", [])
+            try:
+                raid["size"] = round(int(raid.get("size", 0)) / 1073741824, 1)
+            except (TypeError, ValueError):
+                raid["size"] = 0.0
+
+            detail = await self.api.async_query(
+                rpc_service, "getDetail", {"devicefile": devicefile}
+            )
+            detail_text = (
+                detail.get("detail", "")
+                if isinstance(detail, dict)
+                else (detail if isinstance(detail, str) else "")
+            )
+            raid.update(_parse_raid_detail(detail_text))
+            state_lower = str(raid.get("state", "")).lower()
+            raid["raid_problem"] = (
+                "degraded" in state_lower
+                or int(raid.get("failed_devices", 0)) > 0
+            )
 
     # ---------------------------
     #   async_get_cputemp

@@ -99,6 +99,9 @@
             },
             "network_rx": {
                 "name": "{name} RX"
+            },
+            "raid_progress": {
+                "name": "{name} progresso"
             }
         },
         "binary_sensor": {
@@ -113,6 +116,9 @@
             },
             "service": {
                 "name": "Serviço {name}"
+            },
+            "raid_problem": {
+                "name": "{name} problema RAID"
             }
         },
         "button": {
@@ -199,6 +205,10 @@
         "disk_smart_problem": {
             "title": "Problema de saúde S.M.A.R.T. em {name} ({disk})",
             "description": "O disco **{disk}** no servidor OpenMediaVault **{name}** relatou um aviso S.M.A.R.T. ou setores realocados. Verifique a saúde do disco e os backups."
+        },
+        "raid_problem": {
+            "title": "Problema de saúde RAID em {name} ({raid})",
+            "description": "O array RAID **{raid}** no servidor OpenMediaVault **{name}** está degradado ou possui discos com falha. Verifique a saúde do RAID e os backups."
         }
     }
 }

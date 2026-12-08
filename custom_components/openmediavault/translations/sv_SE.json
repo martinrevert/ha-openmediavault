@@ -99,6 +99,9 @@
             },
             "network_rx": {
                 "name": "{name} RX"
+            },
+            "raid_progress": {
+                "name": "{name} förlopp"
             }
         },
         "binary_sensor": {
@@ -113,6 +116,9 @@
             },
             "service": {
                 "name": "{name}-tjänst"
+            },
+            "raid_problem": {
+                "name": "{name} RAID-problem"
             }
         },
         "button": {
@@ -199,6 +205,10 @@
         "disk_smart_problem": {
             "title": "S.M.A.R.T.-hälsoproblem på {name} ({disk})",
             "description": "Disken **{disk}** på OpenMediaVault-servern **{name}** rapporterade en S.M.A.R.T.-varning eller omallokerade sektorer. Kontrollera diskhälsa och säkerhetskopior."
+        },
+        "raid_problem": {
+            "title": "RAID-hälsoproblem på {name} ({raid})",
+            "description": "Mjukvaru-RAID-arrayen **{raid}** på OpenMediaVault-servern **{name}** är degraderad eller har felaktiga diskar. Kontrollera RAID-hälsa och säkerhetskopior."
         }
     }
 }

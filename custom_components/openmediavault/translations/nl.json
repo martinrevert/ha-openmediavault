@@ -99,6 +99,9 @@
             },
             "network_rx": {
                 "name": "{name} RX"
+            },
+            "raid_progress": {
+                "name": "{name} voortgang"
             }
         },
         "binary_sensor": {
@@ -113,6 +116,9 @@
             },
             "service": {
                 "name": "{name}-service"
+            },
+            "raid_problem": {
+                "name": "{name} RAID-probleem"
             }
         },
         "button": {
@@ -199,6 +205,10 @@
         "disk_smart_problem": {
             "title": "S.M.A.R.T.-gezondheidsprobleem op {name} ({disk})",
             "description": "Schijf **{disk}** op OpenMediaVault-server **{name}** heeft een S.M.A.R.T.-waarschuwing of opnieuw toegewezen sectoren gemeld. Controleer de schijfgezondheid en back-ups."
+        },
+        "raid_problem": {
+            "title": "RAID-gezondheidsprobleem op {name} ({raid})",
+            "description": "Software-RAID-array **{raid}** op OpenMediaVault-server **{name}** is gedegradeerd of heeft defecte schijven. Controleer de RAID-gezondheid en back-ups."
         }
     }
 }

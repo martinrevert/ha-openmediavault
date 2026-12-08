@@ -104,6 +104,22 @@ DEVICE_ATTRIBUTES_COMPOSE = [
     "created",
 ]
 
+DEVICE_ATTRIBUTES_RAID = [
+    "level",
+    "size",
+    "numdevices",
+    "active_devices",
+    "working_devices",
+    "failed_devices",
+    "spare_devices",
+    "devices",
+    "layout",
+    "chunk_size",
+    "consistency_policy",
+    "delta_devices",
+    "uuid",
+]
+
 
 @dataclass(frozen=True, kw_only=True)
 class OMVSensorEntityDescription(SensorEntityDescription):
@@ -301,6 +317,34 @@ SENSOR_TYPES = {
         data_reference="name",
         data_attributes_list=DEVICE_ATTRIBUTES_COMPOSE,
         func="OMVComposeSensor",
+    ),
+    "raid": OMVSensorEntityDescription(
+        key="raid",
+        name="",
+        icon="mdi:harddisk-plus",
+        entity_category=None,
+        ha_group="RAID",
+        data_path="raid",
+        data_attribute="state",
+        data_name="devicename",
+        data_uid="",
+        data_reference="uuid",
+        data_attributes_list=DEVICE_ATTRIBUTES_RAID,
+    ),
+    "raid_progress": OMVSensorEntityDescription(
+        key="raid_progress",
+        translation_key="raid_progress",
+        icon="mdi:progress-wrench",
+        native_unit_of_measurement=PERCENTAGE,
+        suggested_display_precision=0,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=None,
+        ha_group="RAID",
+        data_path="raid",
+        data_attribute="progress",
+        data_name="devicename",
+        data_uid="",
+        data_reference="uuid",
     ),
 }
 
