@@ -18,6 +18,8 @@ from .sensor_types import (
 
 _LOGGER = getLogger(__name__)
 
+PARALLEL_UPDATES = 0
+
 
 # ---------------------------
 #   async_setup_entry
@@ -61,7 +63,7 @@ class OMVSensor(OMVEntity, SensorEntity):
     @property
     def native_value(self) -> StateType | date | datetime | Decimal:
         """Return the value reported by the sensor."""
-        return self._data[self.entity_description.data_attribute]
+        return self._data.get(self.entity_description.data_attribute)
 
     @property
     def native_unit_of_measurement(self):

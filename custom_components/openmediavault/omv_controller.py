@@ -1,8 +1,13 @@
-"""OpenMediaVault Controller."""
+"""OpenMediaVault DataUpdateCoordinator."""
 
-import asyncio
+from __future__ import annotations
+
 from datetime import UTC, datetime, timedelta
+import logging
+from time import monotonic
+from typing import Any
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     CONF_HOST,
     CONF_NAME,
@@ -11,18 +16,23 @@ from homeassistant.const import (
     CONF_USERNAME,
     CONF_VERIFY_SSL,
 )
-from homeassistant.helpers.dispatcher import async_dispatcher_send
-from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import (
-    DOMAIN,
-    CONF_SCAN_INTERVAL,
-    DEFAULT_SCAN_INTERVAL,
-    CONF_SMART_DISABLE,
-    DEFAULT_SMART_DISABLE,
-)
 from .apiparser import parse_api
+from .const import (
+    CONF_SCAN_INTERVAL,
+    CONF_SMART_DISABLE,
+    DEFAULT_SCAN_INTERVAL,
+    DEFAULT_SMART_DISABLE,
+    DOMAIN,
+)
 from .omv_api import OpenMediaVaultAPI
+
+_LOGGER = logging.getLogger(__name__)
+
+HWINFO_REFRESH_INTERVAL = 3600
 
 
 def utc_from_timestamp(timestamp: float) -> datetime:
@@ -33,17 +43,26 @@ def utc_from_timestamp(timestamp: float) -> datetime:
 # ---------------------------
 #   OMVControllerData
 # ---------------------------
-class OMVControllerData:
-    """OMVControllerData Class."""
+class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
+    """DataUpdateCoordinator for OpenMediaVault."""
 
-    def __init__(self, hass, config_entry):
-        """Initialize OMVController."""
-        self.hass = hass
-        self.config_entry = config_entry
+    def __init__(self, hass: HomeAssistant, config_entry: ConfigEntry) -> None:
+        """Initialize the OpenMediaVault coordinator."""
         self.name = config_entry.data[CONF_NAME]
         self.host = config_entry.data[CONF_HOST]
+        scan_interval = config_entry.options.get(
+            CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
+        )
 
-        self.data = {
+        super().__init__(
+            hass,
+            _LOGGER,
+            name=f"{DOMAIN}_{self.name}",
+            config_entry=config_entry,
+            update_interval=timedelta(seconds=scan_interval),
+        )
+
+        self.data: dict[str, Any] = {
             "hwinfo": {},
             "plugin": {},
             "disk": {},
@@ -54,9 +73,6 @@ class OMVControllerData:
             "compose": {},
         }
 
-        self.listeners = []
-        self.lock = asyncio.Lock()
-
         self.api = OpenMediaVaultAPI(
             hass,
             config_entry.data[CONF_HOST],
@@ -65,151 +81,93 @@ class OMVControllerData:
             config_entry.data[CONF_SSL],
             config_entry.data[CONF_VERIFY_SSL],
         )
+        self._last_hwinfo_refresh: float = 0.0
 
-        self._force_update_callback = None
-        self._force_hwinfo_update_callback = None
-
-    # ---------------------------
-    #   async_init
-    # ---------------------------
-    async def async_init(self) -> None:
-        self._force_update_callback = async_track_time_interval(
-            self.hass, self.force_update, self.option_scan_interval
-        )
-        self._force_hwinfo_update_callback = async_track_time_interval(
-            self.hass, self.force_hwinfo_update, timedelta(seconds=3600)
-        )
-
-    # ---------------------------
-    #   option_scan_interval
-    # ---------------------------
     @property
-    def option_scan_interval(self):
+    def option_scan_interval(self) -> timedelta:
         """Config entry option scan interval."""
         scan_interval = self.config_entry.options.get(
             CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
         )
         return timedelta(seconds=scan_interval)
 
-    # ---------------------------
-    #   option_smart_disable
-    # ---------------------------
     @property
-    def option_smart_disable(self):
+    def option_smart_disable(self) -> bool:
         """Config entry option smart disable."""
-        return self.config_entry.options.get(CONF_SMART_DISABLE, DEFAULT_SMART_DISABLE)
+        return bool(
+            self.config_entry.options.get(CONF_SMART_DISABLE, DEFAULT_SMART_DISABLE)
+        )
 
-    # ---------------------------
-    #   signal_update
-    # ---------------------------
-    @property
-    def signal_update(self):
-        """Event to signal new data."""
-        return f"{DOMAIN}-update-{self.name}"
-
-    # ---------------------------
-    #   async_reset
-    # ---------------------------
     async def async_reset(self) -> bool:
-        """Reset dispatchers, timers, and API session."""
-        if self._force_update_callback is not None:
-            self._force_update_callback()
-            self._force_update_callback = None
-
-        if self._force_hwinfo_update_callback is not None:
-            self._force_hwinfo_update_callback()
-            self._force_hwinfo_update_callback = None
-
-        for unsub_dispatcher in self.listeners:
-            unsub_dispatcher()
-
-        self.listeners = []
+        """Close the underlying API session on unload."""
         await self.hass.async_add_executor_job(self.api.close)
         return True
 
-    # ---------------------------
-    #   connected
-    # ---------------------------
-    def connected(self):
+    def connected(self) -> bool:
         """Return connected state."""
         return self.api.connected()
 
-    # ---------------------------
-    #   force_hwinfo_update
-    # ---------------------------
-    async def force_hwinfo_update(self, _now=None):
-        """Trigger update by timer."""
-        await self.async_hwinfo_update()
+    async def _async_update_data(self) -> dict[str, Any]:
+        """Fetch latest data from OpenMediaVault with automatic reconnection."""
+        if not self.api.connected():
+            connected = await self.hass.async_add_executor_job(self.api.connect)
+            if not connected:
+                if self.api.error == "wrong_login":
+                    raise ConfigEntryAuthFailed("Invalid OpenMediaVault credentials")
+                raise UpdateFailed(
+                    f"Unable to connect to OpenMediaVault at {self.host} ({self.api.error})"
+                )
 
-    # ---------------------------
-    #   async_hwinfo_update
-    # ---------------------------
-    async def async_hwinfo_update(self):
-        """Update OpenMediaVault hardware info."""
-        try:
-            await asyncio.wait_for(self.lock.acquire(), timeout=30)
-        except Exception:
-            return
+        now = monotonic()
+        need_hwinfo_refresh = (
+            self.api.has_reconnected()
+            or not self.data["plugin"]
+            or (now - self._last_hwinfo_refresh) >= HWINFO_REFRESH_INTERVAL
+        )
 
-        try:
+        if need_hwinfo_refresh:
             await self.hass.async_add_executor_job(self.get_hwinfo)
             if self.api.connected():
                 await self.hass.async_add_executor_job(self.get_plugin)
             if self.api.connected():
                 await self.hass.async_add_executor_job(self.get_disk)
-        finally:
-            self.lock.release()
-
-    # ---------------------------
-    #   force_update
-    # ---------------------------
-    async def force_update(self, _now=None):
-        """Trigger update by timer."""
-        await self.async_update()
-
-    # ---------------------------
-    #   async_update
-    # ---------------------------
-    async def async_update(self):
-        """Update OMV data."""
-        if self.api.has_reconnected():
-            await self.async_hwinfo_update()
-
-        try:
-            await asyncio.wait_for(self.lock.acquire(), timeout=10)
-        except Exception:
-            return
-
-        try:
+            if self.api.connected():
+                self._last_hwinfo_refresh = now
+        else:
             await self.hass.async_add_executor_job(self.get_hwinfo)
-            if self.api.connected():
-                await self.hass.async_add_executor_job(self.get_fs)
 
-            if not self.option_smart_disable and self.api.connected():
-                await self.hass.async_add_executor_job(self.get_smart)
+        if self.api.connected():
+            await self.hass.async_add_executor_job(self.get_fs)
 
-            if self.api.connected():
-                await self.hass.async_add_executor_job(self.get_network)
+        if not self.option_smart_disable and self.api.connected():
+            await self.hass.async_add_executor_job(self.get_smart)
 
-            if self.api.connected():
-                await self.hass.async_add_executor_job(self.get_service)
+        if self.api.connected():
+            await self.hass.async_add_executor_job(self.get_network)
 
-            if (
-                self.api.connected()
-                and "openmediavault-kvm" in self.data["plugin"]
-                and self.data["plugin"]["openmediavault-kvm"]["installed"]
-            ):
-                await self.hass.async_add_executor_job(self.get_kvm)
-            if (
-                self.api.connected()
-                and "openmediavault-compose" in self.data["plugin"]
-                and self.data["plugin"]["openmediavault-compose"]["installed"]
-            ):
-                await self.hass.async_add_executor_job(self.get_compose)
+        if self.api.connected():
+            await self.hass.async_add_executor_job(self.get_service)
 
-            async_dispatcher_send(self.hass, self.signal_update)
-        finally:
-            self.lock.release()
+        if (
+            self.api.connected()
+            and "openmediavault-kvm" in self.data["plugin"]
+            and self.data["plugin"]["openmediavault-kvm"]["installed"]
+        ):
+            await self.hass.async_add_executor_job(self.get_kvm)
+
+        if (
+            self.api.connected()
+            and "openmediavault-compose" in self.data["plugin"]
+            and self.data["plugin"]["openmediavault-compose"]["installed"]
+        ):
+            await self.hass.async_add_executor_job(self.get_compose)
+
+        if not self.api.connected():
+            if self.api.error == "wrong_login":
+                raise ConfigEntryAuthFailed("Invalid OpenMediaVault credentials")
+            raise UpdateFailed(f"Lost connection to OpenMediaVault at {self.host}")
+
+        return self.data
 
     # ---------------------------
     #   get_hwinfo

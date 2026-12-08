@@ -16,6 +16,8 @@ from homeassistant.const import (
     CONF_USERNAME,
     CONF_VERIFY_SSL,
 )
+from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from custom_components.openmediavault.const import (
     CONF_SCAN_INTERVAL,
@@ -238,20 +240,70 @@ def test_get_service_network_kvm_compose_and_none_safety(tmp_path: Path) -> None
 
 
 @pytest.mark.asyncio
-async def test_async_init_update_and_reset_cleanup(tmp_path: Path) -> None:
-    """async_reset unsubscribes both timers, clears listeners, and closes API."""
+async def test_async_reset_closes_api(tmp_path: Path) -> None:
+    """async_reset closes the underlying HTTP session cleanly."""
     ctrl = _make_controller(tmp_path, smart_disable=True)
-    timer_unsub = MagicMock()
-    ctrl._force_update_callback = timer_unsub
-    ctrl._force_hwinfo_update_callback = timer_unsub
-    listener_unsub = MagicMock()
-    ctrl.listeners.append(listener_unsub)
-
-    await ctrl.async_reset()
-    assert timer_unsub.call_count == 2
-    assert listener_unsub.call_count == 1
-    assert ctrl.listeners == []
+    assert await ctrl.async_reset() is True
     ctrl.api.close.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_coordinator_auto_recovers_after_omv_reboot(tmp_path: Path) -> None:
+    """OMV going offline during reboot raises UpdateFailed and auto-recovers on next poll without reload."""
+    ctrl = _make_controller(tmp_path, smart_disable=True)
+
+    # 1. OMV is offline/rebooting -> connect fails -> UpdateFailed
+    ctrl.api.connected.return_value = False
+    ctrl.api.connect.return_value = False
+    ctrl.api.error = "no_respose"
+    with pytest.raises(UpdateFailed):
+        await ctrl._async_update_data()
+
+    # 2. Wrong credentials during poll -> ConfigEntryAuthFailed (triggers HA Reauth)
+    ctrl.api.error = "wrong_login"
+    with pytest.raises(ConfigEntryAuthFailed):
+        await ctrl._async_update_data()
+
+    # 3. OMV comes back online -> connect succeeds -> full refresh (hwinfo + plugin + disk + compose)
+    def _connect_ok() -> bool:
+        ctrl.api.connected.return_value = True
+        ctrl.api.has_reconnected.return_value = True
+        ctrl.api.error = None
+        return True
+
+    def _query(service, method, params=None):
+        if service == "System" and method == "getInformation":
+            return {
+                "hostname": "omv8",
+                "version": "8.8.3-1",
+                "cpuUsage": 10.0,
+                "memTotal": 4000000000,
+                "memUsed": 1000000000,
+                "uptime": 120,
+                "configDirty": False,
+                "rebootRequired": False,
+                "availablePkgUpdates": 0,
+            }
+        if service == "Plugin":
+            return [{"name": "openmediavault-compose", "installed": True}]
+        if service == "DiskMgmt":
+            return []
+        if service == "FileSystemMgmt":
+            return []
+        if service == "Network":
+            return []
+        if service == "Services":
+            return {"data": []}
+        if service == "compose":
+            return {"data": [{"name": "portainer", "state": "running"}]}
+        return None
+
+    ctrl.api.connect.side_effect = _connect_ok
+    ctrl.api.query.side_effect = _query
+
+    data = await ctrl._async_update_data()
+    assert data["hwinfo"]["hostname"] == "omv8"
+    assert data["compose"]["portainer"]["state"] == "running"
 
 
 def test_utc_from_timestamp() -> None:

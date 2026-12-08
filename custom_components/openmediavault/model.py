@@ -1,15 +1,20 @@
-"""OMV HA shared entity model"""
+"""OMV HA shared entity model."""
+
+from __future__ import annotations
+
 from logging import getLogger
 from typing import Any
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import ATTR_ATTRIBUTION, CONF_HOST, CONF_NAME, CONF_SSL
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_platform
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.const import ATTR_ATTRIBUTION, CONF_HOST, CONF_NAME, CONF_SSL
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
+from .const import ATTRIBUTION, DOMAIN
 from .helper import format_attribute
-from .const import DOMAIN, ATTRIBUTION
 from .omv_controller import OMVControllerData
 
 _LOGGER = getLogger(__name__)
@@ -22,21 +27,22 @@ async def model_async_setup_entry(
     hass: HomeAssistant,
     config_entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
-    sensor_services,
-    sensor_types,
-    dispatcher,
+    sensor_services: list[Any],
+    sensor_types: dict[str, Any],
+    dispatcher: dict[str, Any],
 ) -> None:
+    """Set up OpenMediaVault entities and dynamically register new ones on refresh."""
     inst = config_entry.data[CONF_NAME]
-    omv_controller = config_entry.runtime_data
-    sensors = {}
+    omv_controller: OMVControllerData = config_entry.runtime_data
+    sensors: dict[str, Any] = {}
 
     platform = entity_platform.async_get_current_platform()
     for tmp in sensor_services:
         platform.async_register_entity_service(tmp[0], tmp[1], tmp[2])
 
     @callback
-    def update_controller():
-        """Update the values of the controller"""
+    def update_controller() -> None:
+        """Discover any new dynamic entities on coordinator refresh."""
         model_update_items(
             inst,
             omv_controller,
@@ -46,9 +52,7 @@ async def model_async_setup_entry(
             dispatcher,
         )
 
-    omv_controller.listeners.append(
-        async_dispatcher_connect(hass, omv_controller.signal_update, update_controller)
-    )
+    config_entry.async_on_unload(omv_controller.async_add_listener(update_controller))
     update_controller()
 
 
@@ -56,20 +60,22 @@ async def model_async_setup_entry(
 #   model_update_items
 # ---------------------------
 def model_update_items(
-    inst,
+    inst: str,
     omv_controller: OMVControllerData,
     async_add_entities: AddEntitiesCallback,
-    sensors,
-    sensor_types,
-    dispatcher,
-):
-    def _register_entity(_sensors, _item_id, _uid, _uid_sensor):
-        _LOGGER.debug("Updating entity %s", _item_id)
+    sensors: dict[str, Any],
+    sensor_types: dict[str, Any],
+    dispatcher: dict[str, Any],
+) -> None:
+    """Create entities for newly discovered items in coordinator data."""
+
+    def _register_entity(
+        _sensors: dict[str, Any], _item_id: str, _uid: str, _uid_sensor: Any
+    ) -> Any:
         if _item_id in _sensors:
-            if _sensors[_item_id].enabled:
-                _sensors[_item_id].async_schedule_update_ha_state()
             return None
 
+        _LOGGER.debug("Registering entity %s", _item_id)
         return dispatcher[_uid_sensor.func](
             inst=inst,
             uid=_uid,
@@ -78,26 +84,19 @@ def model_update_items(
         )
 
     new_sensors = []
-    for sensor in sensor_types:
-        uid_sensor = sensor_types[sensor]
+    for sensor, uid_sensor in sensor_types.items():
         if not uid_sensor.data_reference:
-            uid_sensor = sensor_types[sensor]
+            path_data = omv_controller.data.get(uid_sensor.data_path, {})
             if hasattr(uid_sensor, "data_attribute"):
                 if (
-                    uid_sensor.data_attribute
-                    not in omv_controller.data[uid_sensor.data_path]
-                    or omv_controller.data[uid_sensor.data_path][
-                        uid_sensor.data_attribute
-                    ]
-                    == "unknown"
+                    uid_sensor.data_attribute not in path_data
+                    or path_data[uid_sensor.data_attribute] == "unknown"
                 ):
                     continue
             elif hasattr(uid_sensor, "data_is_on"):
                 if (
-                    uid_sensor.data_is_on
-                    not in omv_controller.data[uid_sensor.data_path]
-                    or omv_controller.data[uid_sensor.data_path][uid_sensor.data_is_on]
-                    == "unknown"
+                    uid_sensor.data_is_on not in path_data
+                    or path_data[uid_sensor.data_is_on] == "unknown"
                 ):
                     continue
 
@@ -106,22 +105,24 @@ def model_update_items(
                 sensors[item_id] = tmp
                 new_sensors.append(sensors[item_id])
         else:
-            for uid in omv_controller.data[uid_sensor.data_path]:
-                uid_data = omv_controller.data[uid_sensor.data_path]
-                item_id = f"{inst}-{sensor}-{str(uid_data[uid][uid_sensor.data_reference]).lower()}"
+            uid_data = omv_controller.data.get(uid_sensor.data_path, {})
+            for uid in uid_data:
+                item_id = (
+                    f"{inst}-{sensor}-{str(uid_data[uid][uid_sensor.data_reference]).lower()}"
+                )
                 if tmp := _register_entity(sensors, item_id, uid, uid_sensor):
                     sensors[item_id] = tmp
                     new_sensors.append(sensors[item_id])
 
     if new_sensors:
-        async_add_entities(new_sensors, True)
+        async_add_entities(new_sensors)
 
 
 # ---------------------------
 #   OMVEntity
 # ---------------------------
-class OMVEntity:
-    """Define entity"""
+class OMVEntity(CoordinatorEntity[OMVControllerData]):
+    """Define base OpenMediaVault entity backed by DataUpdateCoordinator."""
 
     _attr_has_entity_name = True
 
@@ -132,46 +133,63 @@ class OMVEntity:
         omv_controller: OMVControllerData,
         entity_description: Any,
     ) -> None:
-        """Initialize entity"""
+        """Initialize entity."""
+        super().__init__(omv_controller)
         self.entity_description = entity_description
         self._inst = inst
         self._ctrl = omv_controller
         self._attr_extra_state_attributes = {ATTR_ATTRIBUTION: ATTRIBUTION}
         self._uid = uid
+
+        data = self._data
         if self._uid:
-            self._data = omv_controller.data[self.entity_description.data_path][
-                self._uid
-            ]
             if self.entity_description.name:
-                self._attr_name = f"{self._data[self.entity_description.data_name]} {self.entity_description.name}"
+                self._attr_name = (
+                    f"{data[self.entity_description.data_name]} "
+                    f"{self.entity_description.name}"
+                )
             else:
-                self._attr_name = f"{self._data[self.entity_description.data_name]}"
+                self._attr_name = f"{data[self.entity_description.data_name]}"
+            self._attr_unique_id = (
+                f"{self._inst.lower()}-{self.entity_description.key}-"
+                f"{str(data[self.entity_description.data_reference]).lower()}"
+            )
         else:
-            self._data = omv_controller.data[self.entity_description.data_path]
-            if not self.entity_description.translation_key and self.entity_description.name:
+            if (
+                not self.entity_description.translation_key
+                and self.entity_description.name
+            ):
                 self._attr_name = f"{self.entity_description.name}"
+            self._attr_unique_id = f"{self._inst.lower()}-{self.entity_description.key}"
 
     @property
-    def unique_id(self) -> str:
-        """Return a unique id for this entity"""
+    def _data(self) -> dict[str, Any]:
+        """Return live data dictionary for this entity from the coordinator."""
+        path_data = self.coordinator.data.get(self.entity_description.data_path, {})
         if self._uid:
-            return f"{self._inst.lower()}-{self.entity_description.key}-{str(self._data[self.entity_description.data_reference]).lower()}"
-        else:
-            return f"{self._inst.lower()}-{self.entity_description.key}"
+            return path_data.get(self._uid, {})
+        return path_data
 
     @property
     def available(self) -> bool:
-        """Return if controller is available"""
-        return self._ctrl.connected()
+        """Return True if coordinator is available and entity data is present."""
+        if not super().available or not self._ctrl.connected():
+            return False
+        path_data = self.coordinator.data.get(self.entity_description.data_path, {})
+        if self._uid:
+            return self._uid in path_data
+        return bool(path_data)
 
     @property
     def device_info(self) -> DeviceInfo:
-        """Return a description for device registry"""
+        """Return a description for device registry."""
         dev_connection = DOMAIN
         dev_connection_value = f"{self._ctrl.name}_{self.entity_description.ha_group}"
         dev_group = self.entity_description.ha_group
+        hostname = self._ctrl.data.get("hwinfo", {}).get("hostname", self._inst)
+
         if self.entity_description.ha_group == "System":
-            dev_connection_value = self._ctrl.data["hwinfo"]["hostname"]
+            dev_connection_value = hostname
 
         if self.entity_description.ha_group.startswith("data__"):
             dev_group = self.entity_description.ha_group[6:]
@@ -186,7 +204,9 @@ class OMVEntity:
             dev_connection_value = self.entity_description.ha_connection_value
             if dev_connection_value.startswith("data__"):
                 dev_connection_value = dev_connection_value[6:]
-                dev_connection_value = self._data[dev_connection_value]
+                dev_connection_value = self._data.get(
+                    dev_connection_value, dev_connection_value
+                )
 
         if self.entity_description.ha_group == "System":
             protocol = (
@@ -197,47 +217,44 @@ class OMVEntity:
                 identifiers={(dev_connection, f"{dev_connection_value}")},
                 name=f"{self._inst} {dev_group}",
                 manufacturer="OpenMediaVault",
-                sw_version=f"{self._ctrl.data['hwinfo']['version']}",
+                sw_version=f"{self._ctrl.data.get('hwinfo', {}).get('version', 'unknown')}",
                 configuration_url=f"{protocol}://{self._ctrl.config_entry.data[CONF_HOST]}",
             )
-        else:
-            return DeviceInfo(
-                connections={(dev_connection, f"{dev_connection_value}")},
-                default_name=f"{self._inst} {dev_group}",
-                default_manufacturer="OpenMediaVault",
-                via_device=(DOMAIN, f"{self._ctrl.data['hwinfo']['hostname']}"),
-            )
+
+        return DeviceInfo(
+            connections={(dev_connection, f"{dev_connection_value}")},
+            default_name=f"{self._inst} {dev_group}",
+            default_manufacturer="OpenMediaVault",
+            via_device=(DOMAIN, f"{hostname}"),
+        )
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """Return the state attributes"""
+        """Return the state attributes."""
         attributes = dict(super().extra_state_attributes or {})
+        data = self._data
         for variable in self.entity_description.data_attributes_list:
-            if variable in self._data:
-                attributes[format_attribute(variable)] = self._data[variable]
+            if variable in data:
+                attributes[format_attribute(variable)] = data[variable]
 
         return attributes
 
-    async def async_added_to_hass(self) -> None:
-        """Run when entity is added to hass."""
-        _LOGGER.debug("Added entity %s (%s)", self._inst, self.unique_id)
-
-    async def start(self):
-        """Dummy run function"""
+    async def start(self) -> None:
+        """Dummy start function."""
         raise NotImplementedError()
 
-    async def stop(self):
-        """Dummy stop function"""
+    async def stop(self) -> None:
+        """Dummy stop function."""
         raise NotImplementedError()
 
-    async def restart(self):
-        """Dummy restart function"""
+    async def restart(self) -> None:
+        """Dummy restart function."""
         raise NotImplementedError()
 
-    async def reload(self):
-        """Dummy reload function"""
+    async def reload(self) -> None:
+        """Dummy reload function."""
         raise NotImplementedError()
 
-    async def snapshot(self):
-        """Dummy snapshot function"""
+    async def snapshot(self) -> None:
+        """Dummy snapshot function."""
         raise NotImplementedError()

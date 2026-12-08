@@ -14,10 +14,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import OMVConfigEntry
 from .const import DOMAIN
 from .omv_controller import OMVControllerData
+
+PARALLEL_UPDATES = 0
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -59,7 +62,7 @@ async def async_setup_entry(
     )
 
 
-class OMVSystemButton(ButtonEntity):
+class OMVSystemButton(CoordinatorEntity[OMVControllerData], ButtonEntity):
     """Representation of an OpenMediaVault system action button."""
 
     entity_description: OMVButtonEntityDescription
@@ -72,6 +75,7 @@ class OMVSystemButton(ButtonEntity):
         description: OMVButtonEntityDescription,
     ) -> None:
         """Initialize the button entity."""
+        super().__init__(controller)
         self.entity_description = description
         self._inst = inst
         self._ctrl = controller
@@ -79,8 +83,8 @@ class OMVSystemButton(ButtonEntity):
 
     @property
     def available(self) -> bool:
-        """Return True if the OpenMediaVault controller is connected."""
-        return self._ctrl.connected()
+        """Return True if the OpenMediaVault coordinator is available."""
+        return super().available and self._ctrl.connected()
 
     @property
     def device_info(self) -> DeviceInfo:

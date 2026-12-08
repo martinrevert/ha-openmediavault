@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr
 
 from .const import DOMAIN, PLATFORMS
@@ -23,20 +22,8 @@ async def _async_update_listener(
 async def async_setup_entry(hass: HomeAssistant, config_entry: OMVConfigEntry) -> bool:
     """Set up OpenMediaVault from a config entry."""
     controller = OMVControllerData(hass, config_entry)
-    await controller.async_hwinfo_update()
-    await controller.async_update()
+    await controller.async_config_entry_first_refresh()
 
-    if controller.api.error == "wrong_login":
-        await controller.async_reset()
-        raise ConfigEntryAuthFailed("Invalid OpenMediaVault credentials")
-
-    if not controller.api.connected() or not controller.data.get("hwinfo"):
-        await controller.async_reset()
-        raise ConfigEntryNotReady(
-            f"Unable to connect to OpenMediaVault at {controller.host}"
-        )
-
-    await controller.async_init()
     config_entry.runtime_data = controller
 
     await hass.config_entries.async_forward_entry_setups(config_entry, PLATFORMS)

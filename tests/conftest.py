@@ -39,6 +39,7 @@ def _install_ha_stubs() -> None:
     ha_ep = _mod("homeassistant.helpers.entity_platform")
     ha_sel = _mod("homeassistant.helpers.selector")
     ha_typ = _mod("homeassistant.helpers.typing")
+    ha_uc = _mod("homeassistant.helpers.update_coordinator")
 
     # homeassistant.const
     class Platform(StrEnum):
@@ -295,6 +296,68 @@ def _install_ha_stubs() -> None:
     ha_sel.TextSelectorConfig = TextSelectorConfig
     ha_sel.TextSelectorType = TextSelectorType
     ha_typ.StateType = Any
+
+    # homeassistant.helpers.update_coordinator
+    class UpdateFailed(HomeAssistantError):
+        pass
+
+    class DataUpdateCoordinator(Generic[_T]):
+        def __init__(
+            self,
+            hass: Any,
+            logger: Any,
+            *,
+            name: str,
+            config_entry: Any = None,
+            update_interval: Any = None,
+        ) -> None:
+            self.hass = hass
+            self.logger = logger
+            self.name = name
+            self.config_entry = config_entry
+            self.update_interval = update_interval
+            self.data: Any = None
+            self.last_update_success = True
+            self._listeners: list[Any] = []
+
+        def async_add_listener(self, update_callback: Any) -> Any:
+            self._listeners.append(update_callback)
+
+            def _remove() -> None:
+                if update_callback in self._listeners:
+                    self._listeners.remove(update_callback)
+
+            return _remove
+
+        async def async_config_entry_first_refresh(self) -> None:
+            try:
+                self.data = await self._async_update_data()
+                self.last_update_success = True
+            except UpdateFailed as err:
+                self.last_update_success = False
+                raise ConfigEntryNotReady(str(err)) from err
+
+        async def _async_update_data(self) -> Any:
+            raise NotImplementedError
+
+    class CoordinatorEntity(Generic[_T]):
+        _attr_unique_id: str | None = None
+
+        def __init__(self, coordinator: Any) -> None:
+            self.coordinator = coordinator
+
+        @property
+        def unique_id(self) -> str | None:
+            return self._attr_unique_id
+
+        @property
+        def available(self) -> bool:
+            return bool(self.coordinator.last_update_success)
+
+    ha_uc.UpdateFailed = UpdateFailed
+    ha_uc.DataUpdateCoordinator = DataUpdateCoordinator
+    ha_uc.CoordinatorEntity = CoordinatorEntity
+    ha_helpers.update_coordinator = ha_uc
 
     # Link parent attributes
     ha.const = ha_const

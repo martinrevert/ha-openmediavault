@@ -56,6 +56,7 @@ from custom_components.openmediavault.sensor_types import SENSOR_TYPES
 def _make_ctrl(use_ssl: bool = False) -> MagicMock:
     ctrl = MagicMock()
     ctrl.name = "OMV"
+    ctrl.last_update_success = True
     ctrl.connected.return_value = True
     ctrl.option_smart_disable = False
     ctrl.config_entry = ConfigEntry(
@@ -142,7 +143,7 @@ def test_model_update_items_registers_compose_and_system_entities() -> None:
         "OMVUptimeSensor": OMVUptimeSensor,
         "OMVKVMSensor": OMVKVMSensor,
     }
-    model_update_items("OMV", ctrl, lambda ents, _: added.extend(ents), sensors, SENSOR_TYPES, dispatcher)
+    model_update_items("OMV", ctrl, added.extend, sensors, SENSOR_TYPES, dispatcher)
     assert any(e.unique_id == "omv-compose-portainer" for e in added)
     assert any(e.unique_id == "omv-system_cpuUsage" for e in added)
 
@@ -333,27 +334,25 @@ async def test_setup_entry_auth_failed_and_not_ready() -> None:
     with patch("custom_components.openmediavault.OMVControllerData") as mock_cls:
         ctrl = mock_cls.return_value
         ctrl.host = "192.168.1.10"
-        ctrl.async_hwinfo_update = AsyncMock()
-        ctrl.async_update = AsyncMock()
         ctrl.async_reset = AsyncMock()
-        ctrl.async_init = AsyncMock()
 
         # Wrong login -> ConfigEntryAuthFailed
-        ctrl.api.error = "wrong_login"
-        ctrl.api.connected.return_value = False
+        ctrl.async_config_entry_first_refresh = AsyncMock(
+            side_effect=ConfigEntryAuthFailed("Invalid credentials")
+        )
         with pytest.raises(ConfigEntryAuthFailed):
             await async_setup_entry(hass, entry)
 
         # Offline -> ConfigEntryNotReady
-        ctrl.api.error = "cannot_connect"
-        ctrl.data = {}
+        ctrl.async_config_entry_first_refresh = AsyncMock(
+            side_effect=ConfigEntryNotReady("Offline")
+        )
         with pytest.raises(ConfigEntryNotReady):
             await async_setup_entry(hass, entry)
 
         # Success + unload
-        ctrl.api.error = None
-        ctrl.api.connected.return_value = True
-        ctrl.data = {"hwinfo": {"hostname": "omv8"}}
+        ctrl.async_config_entry_first_refresh = AsyncMock(return_value=None)
         assert await async_setup_entry(hass, entry) is True
         assert entry.runtime_data is ctrl
         assert await async_unload_entry(hass, entry) is True
+        ctrl.async_reset.assert_awaited_once()
