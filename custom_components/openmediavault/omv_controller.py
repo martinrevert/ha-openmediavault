@@ -374,12 +374,25 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             domain, _, object_id = entity.entity_id.partition(".")
             new_object_id = self._rename_versioned(object_id, slug=True)
             new_entity_id = f"{domain}.{new_object_id}"
-            if new_entity_id != entity.entity_id and not ent_reg.async_get(
-                new_entity_id
-            ):
-                ent_reg.async_update_entity(
-                    entity.entity_id, new_entity_id=new_entity_id
-                )
+            ent_changes: dict[str, Any] = {}
+            if new_entity_id != entity.entity_id:
+                existing = ent_reg.async_get(new_entity_id)
+                if existing is None:
+                    ent_changes["new_entity_id"] = new_entity_id
+                elif (
+                    getattr(existing, "config_entry_id", None) == entry_id
+                    and existing.unique_id not in self.active_unique_ids
+                ):
+                    # Stale twin from an older version blocks the rename.
+                    ent_reg.async_remove(new_entity_id)
+                    ent_changes["new_entity_id"] = new_entity_id
+            custom_name = getattr(entity, "name", None)
+            if isinstance(custom_name, str):
+                new_name = self._rename_versioned(custom_name)
+                if new_name != custom_name:
+                    ent_changes["name"] = new_name
+            if ent_changes:
+                ent_reg.async_update_entity(entity.entity_id, **ent_changes)
 
         if self.config_entry.title != self.display_name and _VERSIONED_NAME.match(
             self.config_entry.title

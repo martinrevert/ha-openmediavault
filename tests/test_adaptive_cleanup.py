@@ -193,3 +193,27 @@ def test_cleanup_renames_devices_entities_and_title() -> None:
     ctrl.hass.config_entries.async_update_entry.assert_called_once_with(
         ctrl.config_entry, title="OMV8"
     )
+
+def test_cleanup_removes_stale_old_version_twin_and_renames_custom_name() -> None:
+    ctrl = _make_controller()
+    ctrl.instance_name = "OMV6"
+    ctrl.data["hwinfo"] = {"hostname": "omv", "version": "8.8.3-1 (Synchrony)"}
+    ctrl.active_unique_ids = {"omv6-fs-u1"}
+    ent = _ent("omv6-fs-u1", "sensor.omv6_fs_sda1", "fs")
+    ent.name = "OMV6 Filesystem sda1"
+    twin = SimpleNamespace(unique_id="ghost", config_entry_id="entry-1")
+    ent_reg = MagicMock()
+    ent_reg.async_get.side_effect = lambda eid: twin
+    with (
+        patch.object(oc.er, "async_get", return_value=ent_reg),
+        patch.object(oc.dr, "async_get", return_value=MagicMock()),
+        patch.object(oc.er, "async_entries_for_config_entry", return_value=[ent]),
+        patch.object(oc.dr, "async_entries_for_config_entry", return_value=[]),
+    ):
+        ctrl.async_cleanup_registries()
+    ent_reg.async_remove.assert_called_once_with("sensor.omv8_fs_sda1")
+    ent_reg.async_update_entity.assert_called_once_with(
+        "sensor.omv6_fs_sda1",
+        new_entity_id="sensor.omv8_fs_sda1",
+        name="OMV8 Filesystem sda1",
+    )
