@@ -121,6 +121,15 @@
             },
             "system_shutdown": {
                 "name": "Stäng av"
+            },
+            "compose_start": {
+                "name": "Starta {name}"
+            },
+            "compose_stop": {
+                "name": "Stoppa {name}"
+            },
+            "compose_restart": {
+                "name": "Starta om {name}"
             }
         },
         "update": {

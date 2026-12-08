@@ -289,16 +289,35 @@ async def test_button_platform_and_stale_device_removal() -> None:
     )
     entry.runtime_data = ctrl
 
-    added: list[OMVSystemButton] = []
+    added: list = []
     await button_async_setup_entry(hass, entry, added.extend)
-    assert len(added) == 2
-    assert {b.unique_id for b in added} == {"omv-system_reboot", "omv-system_shutdown"}
+    assert len(added) == 5
+    assert {b.unique_id for b in added} == {
+        "omv-system_reboot",
+        "omv-system_shutdown",
+        "omv-compose_start-portainer",
+        "omv-compose_stop-portainer",
+        "omv-compose_restart-portainer",
+    }
 
     reboot_btn = added[0]
     assert reboot_btn.available is True
     assert reboot_btn.device_info["configuration_url"] == "https://192.168.1.10:90"
     await reboot_btn.async_press()
     ctrl.api.async_query.assert_awaited_with("System", "reboot", {"delay": 0})
+
+    compose_restart_btn = next(
+        b for b in added if b.unique_id == "omv-compose_restart-portainer"
+    )
+    assert compose_restart_btn.available is True
+    assert compose_restart_btn._attr_translation_placeholders == {"name": "portainer"}
+    await compose_restart_btn.async_press()
+    ctrl.api.async_query.assert_awaited_with(
+        "compose",
+        "doContainerCommand",
+        {"id": "portainer", "command": "restart", "command2": ""},
+    )
+    ctrl.async_request_refresh.assert_awaited_once()
 
     # Disconnected button raises translatable HomeAssistantError
     ctrl.connected.return_value = False

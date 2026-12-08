@@ -121,6 +121,15 @@
             },
             "system_shutdown": {
                 "name": "Apagar"
+            },
+            "compose_start": {
+                "name": "Iniciar {name}"
+            },
+            "compose_stop": {
+                "name": "Detener {name}"
+            },
+            "compose_restart": {
+                "name": "Reiniciar {name}"
             }
         },
         "update": {

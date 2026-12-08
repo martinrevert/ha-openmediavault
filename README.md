@@ -25,7 +25,7 @@
 | **I/O Architecture** | Sync `requests` + executor threads + `pickle` | ✅ **100% Native Async** (`aiohttp`, `asyncio.gather`, `Store`) |
 | **Auto-recovery after OMV reboot** | ❌ Requires manual Reload | ✅ **`DataUpdateCoordinator`** auto-recovers on next poll |
 | **Native `UpdateEntity` (`Updates` panel)** | ❌ Only binary sensor | ✅ Native `UpdateEntity` with pending APT package list |
-| **Docker Compose Control** | ❌ Read-only sensor | ✅ **`compose_start` / `compose_stop` / `compose_restart`** actions |
+| **Docker Compose Control** | ❌ Read-only sensor | ✅ Native **Start / Stop / Restart** `ButtonEntity` controls per container + `compose_start` / `compose_stop` / `compose_restart` services |
 | **CPU Temperature (`openmediavault-cputemp`)** | ❌ | ✅ Native `°C` temperature sensor with Long-Term Statistics |
 | **Filesystem Free Space in GB** | ❌ Attribute only | ✅ Native `GB` `DATA_SIZE` sensor per filesystem |
 | **Disk S.M.A.R.T. Health Alert** | ❌ | ✅ `BinarySensorDeviceClass.PROBLEM` + automatic **Repair Issue** |
@@ -54,7 +54,7 @@
 * **100% Native Async I/O (`aiohttp` + `Store` + `asyncio.gather`):** Zero synchronous `requests` calls or executor thread-pool blocking; independent RPC queries run in parallel.
 * **Automatic recovery after OMV reboots or downtime (no manual reload needed):** In the original integration, rebooting or temporarily stopping OpenMediaVault frequently left entities stuck as `unavailable`, forcing you to manually **Reload** the integration. With **`DataUpdateCoordinator` + `CoordinatorEntity`** (`PARALLEL_UPDATES = 0`), entities cleanly go `unavailable` while OMV is down and **automatically reconnect and restore all sensors, disks, services, and Docker Compose containers** on the very next poll once OMV comes back online.
 * **Native `UpdateEntity` (`update.py`):** Pending OMV/Debian APT updates appear directly in **Settings → System → Updates** with version info and a list of pending packages (`Apt.enumerateUpgraded`).
-* **Docker Compose container control (`OMVComposeSensor`):** Control any container via `openmediavault.compose_start`, `openmediavault.compose_stop`, and `openmediavault.compose_restart` (ideal for auto-restarting exited containers in automations!).
+* **Docker Compose container control (`OMVComposeButton` & `OMVComposeSensor`):** Every container gets native **Start**, **Stop**, and **Restart** `ButtonEntity` controls on the Compose device, plus `openmediavault.compose_start`, `openmediavault.compose_stop`, and `openmediavault.compose_restart` services for automations.
 * **CPU Temperature, Free GB, and S.M.A.R.T. Health:** Automatic CPU temperature sensor when `openmediavault-cputemp` is installed, native `GB` available-space sensor per filesystem, and `BinarySensorDeviceClass.PROBLEM` S.M.A.R.T. health sensors per disk.
 * **Automatic Home Assistant Repairs (`issue_registry`):** Creates and auto-clears Repairs for pending OMV reboots, unapplied config changes (`configDirty`), and disk S.M.A.R.T. problems.
 * **Zeroconf mDNS auto-discovery:** Automatically detects OpenMediaVault servers on your local network.

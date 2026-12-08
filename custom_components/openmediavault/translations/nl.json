@@ -121,6 +121,15 @@
             },
             "system_shutdown": {
                 "name": "Uitschakelen"
+            },
+            "compose_start": {
+                "name": "{name} starten"
+            },
+            "compose_stop": {
+                "name": "{name} stoppen"
+            },
+            "compose_restart": {
+                "name": "{name} herstarten"
             }
         },
         "update": {

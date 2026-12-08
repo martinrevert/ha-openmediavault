@@ -121,6 +121,15 @@
             },
             "system_shutdown": {
                 "name": "Desligar"
+            },
+            "compose_start": {
+                "name": "Iniciar {name}"
+            },
+            "compose_stop": {
+                "name": "Parar {name}"
+            },
+            "compose_restart": {
+                "name": "Reiniciar {name}"
             }
         },
         "update": {
