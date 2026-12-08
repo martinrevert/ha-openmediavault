@@ -24,7 +24,7 @@ def utc_from_timestamp(timestamp: float) -> datetime:
 # ---------------------------
 #   from_entry
 # ---------------------------
-def from_entry(entry, param, default="") -> str:
+def from_entry(entry: Any, param: str, default: Any = "") -> Any:
     """Validate and return str value an API dict"""
     if "/" in param:
         for tmp_param in param.split("/"):
@@ -66,26 +66,28 @@ def from_entry(entry, param, default="") -> str:
 
             ret = round(ret, 2)
 
-    return ret[:255] if isinstance(ret, str) and len(ret) > 255 else ret
+    return bool(ret)[:255] if isinstance(ret, str) and len(ret) > 255 else ret
 
 
 # ---------------------------
 #   from_entry_bool
 # ---------------------------
-def from_entry_bool(entry, param, default=False, reverse=False) -> bool:
+def from_entry_bool(
+    entry: Any, param: str, default: bool = False, reverse: bool = False
+) -> bool:
     """Validate and return a bool value from an API dict"""
     if "/" in param:
         for tmp_param in param.split("/"):
             if isinstance(entry, dict) and tmp_param in entry:
                 entry = entry[tmp_param]
             else:
-                return default
+                return bool(default)
 
         ret = entry
     elif param in entry:
         ret = entry[param]
     else:
-        return default
+        return bool(default)
 
     if isinstance(ret, str):
         if ret in ("on", "On", "ON", "yes", "Yes", "YES", "up", "Up", "UP"):
@@ -99,32 +101,34 @@ def from_entry_bool(entry, param, default=False, reverse=False) -> bool:
     if reverse:
         return not ret
 
-    return ret
+    return bool(ret)
 
 
 # ---------------------------
 #   parse_api
 # ---------------------------
 def parse_api(
-    data=None,
-    source=None,
-    key=None,
-    key_secondary=None,
-    key_search=None,
-    vals=None,
-    val_proc=None,
-    ensure_vals=None,
-    only=None,
-    skip=None,
-) -> dict:
+    data: dict[Any, Any] | None = None,
+    source: Any = None,
+    key: str | None = None,
+    key_secondary: str | None = None,
+    key_search: str | None = None,
+    vals: list[dict[str, Any]] | None = None,
+    val_proc: list[list[dict[str, Any]]] | None = None,
+    ensure_vals: list[dict[str, Any]] | None = None,
+    only: list[dict[str, Any]] | None = None,
+    skip: list[dict[str, Any]] | None = None,
+) -> dict[Any, Any]:
     """Get data from API"""
+    if data is None:
+        data = {}
     debug = _LOGGER.getEffectiveLevel() == 10
     if isinstance(source, dict):
         tmp = source
         source = [tmp]
 
     if not source:
-        if not key and not key_search:
+        if not key and not key_search and vals:
             data = fill_defaults(data, vals)
         return data
 
@@ -170,16 +174,22 @@ def parse_api(
 # ---------------------------
 #   get_uid
 # ---------------------------
-def get_uid(entry, key, key_secondary, key_search, keymap) -> str | None:
+def get_uid(
+    entry: dict[str, Any],
+    key: str | None,
+    key_secondary: str | None,
+    key_search: str | None,
+    keymap: dict[Any, Any] | None,
+) -> str | None:
     """Get UID for data list"""
-    uid = None
+    uid: str | None = None
     if not key_search:
-        key_primary_found = key in entry
+        key_primary_found = key is not None and key in entry
         if key_primary_found and key not in entry and not entry[key]:
             return None
 
-        if key_primary_found:
-            uid = entry[key]
+        if key_primary_found and key is not None:
+            uid = str(entry[key]) if entry[key] else None
         elif key_secondary:
             if key_secondary not in entry:
                 return None
@@ -187,9 +197,9 @@ def get_uid(entry, key, key_secondary, key_search, keymap) -> str | None:
             if not entry[key_secondary]:
                 return None
 
-            uid = entry[key_secondary]
+            uid = str(entry[key_secondary])
     elif keymap and key_search in entry and entry[key_search] in keymap:
-        uid = keymap[entry[key_search]]
+        uid = str(keymap[entry[key_search]])
     else:
         return None
 
@@ -199,7 +209,9 @@ def get_uid(entry, key, key_secondary, key_search, keymap) -> str | None:
 # ---------------------------
 #   generate_keymap
 # ---------------------------
-def generate_keymap(data, key_search) -> dict | None:
+def generate_keymap(
+    data: dict[Any, Any], key_search: str | None
+) -> dict[Any, Any] | None:
     """Generate keymap"""
     return (
         {data[uid][key_search]: uid for uid in data if key_search in data[uid]}
@@ -211,7 +223,7 @@ def generate_keymap(data, key_search) -> dict | None:
 # ---------------------------
 #   matches_only
 # ---------------------------
-def matches_only(entry, only) -> bool:
+def matches_only(entry: dict[str, Any], only: list[dict[str, Any]]) -> bool:
     """Return True if all variables are matched"""
     ret = False
     for val in only:
@@ -221,13 +233,13 @@ def matches_only(entry, only) -> bool:
             ret = False
             break
 
-    return ret
+    return bool(ret)
 
 
 # ---------------------------
 #   can_skip
 # ---------------------------
-def can_skip(entry, skip) -> bool:
+def can_skip(entry: dict[str, Any], skip: list[dict[str, Any]]) -> bool:
     """Return True if at least one variable matches"""
     ret = False
     for val in skip:
@@ -239,13 +251,15 @@ def can_skip(entry, skip) -> bool:
             ret = True
             break
 
-    return ret
+    return bool(ret)
 
 
 # ---------------------------
 #   fill_defaults
 # ---------------------------
-def fill_defaults(data, vals) -> dict:
+def fill_defaults(
+    data: dict[Any, Any], vals: list[dict[str, Any]]
+) -> dict[Any, Any]:
     """Fill defaults if source is not present"""
     for val in vals:
         _name = val["name"]
@@ -277,7 +291,7 @@ def fill_defaults(data, vals) -> dict:
 def fill_vals(
     data: dict[Any, Any],
     entry: dict[str, Any],
-    uid: str,
+    uid: str | None,
     vals: list[dict[str, Any]],
 ) -> dict[Any, Any]:
     """Fill all data"""
@@ -331,7 +345,7 @@ def fill_vals(
 # ---------------------------
 def fill_ensure_vals(
     data: dict[Any, Any],
-    uid: str,
+    uid: str | None,
     ensure_vals: list[dict[str, Any]],
 ) -> dict[Any, Any]:
     """Add required keys which are not available in data"""
@@ -353,7 +367,7 @@ def fill_ensure_vals(
 # ---------------------------
 def fill_vals_proc(
     data: dict[Any, Any],
-    uid: str,
+    uid: str | None,
     vals_proc: list[list[dict[str, Any]]],
 ) -> dict[Any, Any]:
     """Add custom keys"""
