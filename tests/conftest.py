@@ -1,0 +1,254 @@
+"""Test fixtures and lightweight Home Assistant stubs for fast unit tests."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+import sys
+import types
+from typing import Any, Generic, TypeVar
+from unittest.mock import MagicMock
+
+_T = TypeVar("_T")
+
+
+def _install_ha_stubs() -> None:
+    """Install minimal homeassistant module stubs if HA is not installed."""
+    if "homeassistant" in sys.modules:
+        return
+
+    def _mod(name: str) -> types.ModuleType:
+        module = types.ModuleType(name)
+        sys.modules[name] = module
+        return module
+
+    ha = _mod("homeassistant")
+    ha_const = _mod("homeassistant.const")
+    ha_core = _mod("homeassistant.core")
+    ha_cfg = _mod("homeassistant.config_entries")
+    ha_exc = _mod("homeassistant.exceptions")
+    ha_comp = _mod("homeassistant.components")
+    ha_diag = _mod("homeassistant.components.diagnostics")
+    ha_sensor = _mod("homeassistant.components.sensor")
+    ha_bin = _mod("homeassistant.components.binary_sensor")
+    ha_helpers = _mod("homeassistant.helpers")
+    ha_disp = _mod("homeassistant.helpers.dispatcher")
+    ha_event = _mod("homeassistant.helpers.event")
+    ha_dev = _mod("homeassistant.helpers.device_registry")
+    ha_ep = _mod("homeassistant.helpers.entity_platform")
+    ha_sel = _mod("homeassistant.helpers.selector")
+    ha_typ = _mod("homeassistant.helpers.typing")
+
+    # homeassistant.const
+    class Platform(StrEnum):
+        SENSOR = "sensor"
+        BINARY_SENSOR = "binary_sensor"
+
+    class EntityCategory(StrEnum):
+        CONFIG = "config"
+        DIAGNOSTIC = "diagnostic"
+
+    class UnitOfTemperature(StrEnum):
+        CELSIUS = "°C"
+
+    class UnitOfDataRate(StrEnum):
+        BITS_PER_SECOND = "bit/s"
+        KILOBYTES_PER_SECOND = "kB/s"
+
+    ha_const.Platform = Platform
+    ha_const.EntityCategory = EntityCategory
+    ha_const.UnitOfTemperature = UnitOfTemperature
+    ha_const.UnitOfDataRate = UnitOfDataRate
+    ha_const.PERCENTAGE = "%"
+    ha_const.ATTR_ATTRIBUTION = "attribution"
+    ha_const.CONF_HOST = "host"
+    ha_const.CONF_NAME = "name"
+    ha_const.CONF_PASSWORD = "password"
+    ha_const.CONF_SSL = "ssl"
+    ha_const.CONF_USERNAME = "username"
+    ha_const.CONF_VERIFY_SSL = "verify_ssl"
+
+    # homeassistant.core
+    class HomeAssistant:
+        pass
+
+    def callback(func):
+        return func
+
+    ha_core.HomeAssistant = HomeAssistant
+    ha_core.callback = callback
+
+    # homeassistant.exceptions
+    class HomeAssistantError(Exception):
+        pass
+
+    class ConfigEntryNotReady(HomeAssistantError):
+        pass
+
+    class ConfigEntryAuthFailed(HomeAssistantError):
+        pass
+
+    ha_exc.HomeAssistantError = HomeAssistantError
+    ha_exc.ConfigEntryNotReady = ConfigEntryNotReady
+    ha_exc.ConfigEntryAuthFailed = ConfigEntryAuthFailed
+
+    # homeassistant.config_entries
+    class ConfigEntry(Generic[_T]):
+        def __init__(
+            self,
+            entry_id: str = "test_entry",
+            data: dict[str, Any] | None = None,
+            options: dict[str, Any] | None = None,
+            title: str = "OMV",
+        ) -> None:
+            self.entry_id = entry_id
+            self.data = data or {}
+            self.options = options or {}
+            self.title = title
+            self.runtime_data: Any = None
+            self._on_unload: list[Any] = []
+
+        def async_on_unload(self, func: Any) -> None:
+            self._on_unload.append(func)
+
+        def add_update_listener(self, func: Any) -> Any:
+            return func
+
+    class ConfigFlow:
+        def __init_subclass__(cls, **kwargs: Any) -> None:
+            super().__init_subclass__()
+
+    class OptionsFlow:
+        @property
+        def config_entry(self) -> ConfigEntry:
+            return self._config_entry
+
+    ha_cfg.ConfigEntry = ConfigEntry
+    ha_cfg.ConfigFlow = ConfigFlow
+    ha_cfg.ConfigFlowResult = dict
+    ha_cfg.OptionsFlow = OptionsFlow
+
+    # homeassistant.components.diagnostics
+    def async_redact_data(data: Any, to_redact: set[str]) -> Any:
+        if isinstance(data, dict):
+            return {
+                k: ("**REDACTED**" if k in to_redact else async_redact_data(v, to_redact))
+                for k, v in data.items()
+            }
+        if isinstance(data, list):
+            return [async_redact_data(item, to_redact) for item in data]
+        return data
+
+    ha_diag.async_redact_data = async_redact_data
+
+    # homeassistant.components.sensor
+    class SensorDeviceClass(StrEnum):
+        TIMESTAMP = "timestamp"
+        TEMPERATURE = "temperature"
+        DATA_RATE = "data_rate"
+
+    class SensorStateClass(StrEnum):
+        MEASUREMENT = "measurement"
+
+    @dataclass(frozen=True, kw_only=True)
+    class SensorEntityDescription:
+        key: str = ""
+        name: str | None = None
+        icon: str | None = None
+        native_unit_of_measurement: str | None = None
+        suggested_unit_of_measurement: str | None = None
+        suggested_display_precision: int | None = None
+        device_class: Any = None
+        state_class: Any = None
+        entity_category: Any = None
+
+    class SensorEntity:
+        _attr_extra_state_attributes: dict[str, Any] = {}
+
+        @property
+        def extra_state_attributes(self) -> dict[str, Any]:
+            return dict(self._attr_extra_state_attributes)
+
+    ha_sensor.SensorDeviceClass = SensorDeviceClass
+    ha_sensor.SensorStateClass = SensorStateClass
+    ha_sensor.SensorEntityDescription = SensorEntityDescription
+    ha_sensor.SensorEntity = SensorEntity
+
+    # homeassistant.components.binary_sensor
+    class BinarySensorDeviceClass(StrEnum):
+        UPDATE = "update"
+
+    @dataclass(frozen=True, kw_only=True)
+    class BinarySensorEntityDescription:
+        key: str = ""
+        name: str | None = None
+        device_class: Any = None
+        entity_category: Any = None
+
+    class BinarySensorEntity:
+        _attr_extra_state_attributes: dict[str, Any] = {}
+
+        @property
+        def extra_state_attributes(self) -> dict[str, Any]:
+            return dict(self._attr_extra_state_attributes)
+
+    ha_bin.BinarySensorDeviceClass = BinarySensorDeviceClass
+    ha_bin.BinarySensorEntityDescription = BinarySensorEntityDescription
+    ha_bin.BinarySensorEntity = BinarySensorEntity
+
+    # homeassistant.helpers.*
+    ha_disp.async_dispatcher_send = MagicMock()
+    ha_disp.async_dispatcher_connect = MagicMock(return_value=MagicMock())
+    ha_event.async_track_time_interval = MagicMock(return_value=MagicMock())
+
+    class DeviceInfo(dict):
+        pass
+
+    ha_dev.DeviceInfo = DeviceInfo
+    ha_ep.AddEntitiesCallback = Any
+    ha_ep.async_get_current_platform = MagicMock()
+
+    class NumberSelectorMode(StrEnum):
+        BOX = "box"
+
+    class TextSelectorType(StrEnum):
+        PASSWORD = "password"
+
+    @dataclass
+    class NumberSelectorConfig:
+        min: int = 0
+        max: int = 100
+        step: int = 1
+        mode: Any = NumberSelectorMode.BOX
+        unit_of_measurement: str | None = None
+
+    class NumberSelector:
+        def __init__(self, config: Any) -> None:
+            self.config = config
+
+    @dataclass
+    class TextSelectorConfig:
+        type: Any = TextSelectorType.PASSWORD
+
+    class TextSelector:
+        def __init__(self, config: Any) -> None:
+            self.config = config
+
+    ha_sel.NumberSelector = NumberSelector
+    ha_sel.NumberSelectorConfig = NumberSelectorConfig
+    ha_sel.NumberSelectorMode = NumberSelectorMode
+    ha_sel.TextSelector = TextSelector
+    ha_sel.TextSelectorConfig = TextSelectorConfig
+    ha_sel.TextSelectorType = TextSelectorType
+    ha_typ.StateType = Any
+
+    # Link parent attributes
+    ha.const = ha_const
+    ha.core = ha_core
+    ha.config_entries = ha_cfg
+    ha.exceptions = ha_exc
+    ha.components = ha_comp
+    ha.helpers = ha_helpers
+
+
+_install_ha_stubs()
