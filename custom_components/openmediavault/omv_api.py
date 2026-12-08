@@ -148,7 +148,6 @@ class OpenMediaVaultAPI:
                             "password": self._password,
                         },
                     },
-                    ssl=self._ssl_param,
                 ) as response:
                     status_code = response.status
                     body_text = await response.text()
@@ -294,7 +293,6 @@ class OpenMediaVaultAPI:
                     "params": params,
                     "options": options,
                 },
-                ssl=self._ssl_param,
             ) as response:
                 status_code = response.status
                 body_text = await response.text()

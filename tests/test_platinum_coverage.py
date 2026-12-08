@@ -367,3 +367,23 @@ async def test_init_device_listener_guards_and_config_flow_errors() -> None:
     comp_s = OMVComposeSensor("OMV", "portainer", sctrl, SENSOR_TYPES["compose"])
     with pytest.raises(HomeAssistantError):
         await comp_s.start()
+
+    # Verify async_create_clientsession receives verify_ssl and post() does not override ssl
+    from unittest.mock import patch
+
+    ssl_api = OpenMediaVaultAPI(
+        MagicMock(), "omv.local", "admin", "pw", use_ssl=True, verify_ssl=True
+    )
+    fake_sess = MagicMock()
+    fake_sess.post.return_value = ctx
+    fake_sess.close = AsyncMock()
+    fake_sess.cookie_jar = []
+    resp.status = 200
+    resp.text = AsyncMock(return_value='{"response": {"authenticated": true}}')
+    with patch(
+        "custom_components.openmediavault.omv_api.async_create_clientsession",
+        return_value=fake_sess,
+    ) as create_sess:
+        assert await ssl_api.async_connect() is True
+    assert create_sess.call_args.kwargs["verify_ssl"] is True
+    assert "ssl" not in fake_sess.post.call_args.kwargs
