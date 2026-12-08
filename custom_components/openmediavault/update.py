@@ -39,6 +39,7 @@ class OMVSystemUpdate(CoordinatorEntity[OMVControllerData], UpdateEntity):
         self._inst = inst
         self._ctrl = controller
         self._attr_unique_id = f"{inst.lower()}-system_updates"
+        controller.active_unique_ids.add(self._attr_unique_id)
 
     @property
     def available(self) -> bool:
@@ -100,6 +101,7 @@ class OMVSystemUpdate(CoordinatorEntity[OMVControllerData], UpdateEntity):
             identifiers={(DOMAIN, f"{hostname}")},
             name=f"{self._inst} System",
             manufacturer="OpenMediaVault",
-            sw_version=f"{self.coordinator.data.get('hwinfo', {}).get('version', 'unknown')}",
+            model=self._ctrl.omv_model,
+            sw_version=self._ctrl.omv_version,
             configuration_url=f"{protocol}://{self._ctrl.config_entry.data[CONF_HOST]}",
         )

@@ -275,7 +275,13 @@ def _install_ha_stubs() -> None:
 
     ha_dev.DeviceInfo = DeviceInfo
     ha_dev.DeviceEntry = DeviceEntry
+    ha_dev.async_get = MagicMock()
+    ha_dev.async_entries_for_config_entry = MagicMock(return_value=[])
     ha_helpers.device_registry = ha_dev
+    ha_er = _mod("homeassistant.helpers.entity_registry")
+    ha_er.async_get = MagicMock()
+    ha_er.async_entries_for_config_entry = MagicMock(return_value=[])
+    ha_helpers.entity_registry = ha_er
     ha_ep.AddEntitiesCallback = Any
     ha_ep.async_get_current_platform = MagicMock()
 

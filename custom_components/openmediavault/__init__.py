@@ -27,6 +27,9 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: OMVConfigEntry) -
     config_entry.runtime_data = controller
 
     await hass.config_entries.async_forward_entry_setups(config_entry, PLATFORMS)
+    # Adaptive cleanup: drop entities/devices that no longer exist on this
+    # OMV version (e.g. flashmemory after upgrade, removed disks/NICs, ghosts).
+    controller.async_cleanup_registries()
     config_entry.async_on_unload(
         config_entry.add_update_listener(_async_update_listener)
     )

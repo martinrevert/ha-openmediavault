@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from datetime import UTC, datetime, timedelta
 import logging
 from time import monotonic
@@ -17,9 +18,13 @@ from homeassistant.const import (
     CONF_USERNAME,
     CONF_VERIFY_SSL,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import (
+    device_registry as dr,
+    entity_registry as er,
+    issue_registry as ir,
+)
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .apiparser import parse_api
@@ -51,6 +56,9 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
     def __init__(self, hass: HomeAssistant, config_entry: ConfigEntry) -> None:
         """Initialize the OpenMediaVault coordinator."""
         self.name = config_entry.data[CONF_NAME]
+        self.instance_name: str = config_entry.data[CONF_NAME]
+        self.active_unique_ids: set[str] = set()
+        self._known_version: str | None = None
         self.host = config_entry.data[CONF_HOST]
         scan_interval = config_entry.options.get(
             CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
@@ -229,7 +237,99 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             raise UpdateFailed(f"Lost connection to OpenMediaVault at {self.host}")
 
         self._sync_repairs()
+        self._check_version_change()
         return self.data
+
+    # ---------------------------
+    #   OMV version identification
+    # ---------------------------
+    @property
+    def omv_version(self) -> str:
+        """Return the full OMV version string, e.g. ``8.8.3-1 (Synchrony)``."""
+        return str(self.data.get("hwinfo", {}).get("version") or "unknown")
+
+    @property
+    def omv_model(self) -> str:
+        """Return a human readable model, e.g. ``OpenMediaVault 8 (Synchrony)``."""
+        match = re.match(r"^\s*(\d+)[^(]*(?:\((.+)\))?", self.omv_version)
+        if not match:
+            return "OpenMediaVault"
+        major, codename = match.group(1), match.group(2)
+        return f"OpenMediaVault {major}" + (f" ({codename})" if codename else "")
+
+    def _check_version_change(self) -> None:
+        """Reload the entry when OMV is upgraded/downgraded to adapt entities."""
+        version = self.data.get("hwinfo", {}).get("version")
+        if not version:
+            return
+        if self._known_version is None:
+            self._known_version = version
+            return
+        if version != self._known_version:
+            _LOGGER.info(
+                "OpenMediaVault %s changed version %s -> %s, reloading entry",
+                self.instance_name,
+                self._known_version,
+                version,
+            )
+            self._known_version = version
+            if self.config_entry is not None:
+                self.hass.config_entries.async_schedule_reload(
+                    self.config_entry.entry_id
+                )
+
+    # ---------------------------
+    #   Orphan cleanup
+    # ---------------------------
+    @callback
+    def async_cleanup_registries(self) -> tuple[int, int]:
+        """Remove orphaned entities and empty/stale devices for this entry."""
+        if (
+            self.config_entry is None
+            or not self.api.connected()
+            or not self.data.get("hwinfo", {}).get("hostname")
+            or not self.active_unique_ids
+        ):
+            return (0, 0)
+        entry_id = self.config_entry.entry_id
+        ent_reg = er.async_get(self.hass)
+        dev_reg = dr.async_get(self.hass)
+
+        removed_entities = 0
+        for entity in er.async_entries_for_config_entry(ent_reg, entry_id):
+            if entity.unique_id not in self.active_unique_ids:
+                ent_reg.async_remove(entity.entity_id)
+                removed_entities += 1
+
+        used_devices = {
+            entity.device_id
+            for entity in er.async_entries_for_config_entry(ent_reg, entry_id)
+            if entity.device_id
+        }
+        devices = dr.async_entries_for_config_entry(dev_reg, entry_id)
+        removed_devices = 0
+        for device in devices:
+            if device.id in used_devices:
+                if device.sw_version != self.omv_version:
+                    dev_reg.async_update_device(
+                        device.id, sw_version=self.omv_version, model=self.omv_model
+                    )
+                continue
+            if any(
+                d.via_device_id == device.id and d.id in used_devices for d in devices
+            ):
+                continue
+            dev_reg.async_update_device(device.id, remove_config_entry_id=entry_id)
+            removed_devices += 1
+
+        if removed_entities or removed_devices:
+            _LOGGER.info(
+                "OpenMediaVault %s: removed %s orphaned entities and %s stale devices",
+                self.instance_name,
+                removed_entities,
+                removed_devices,
+            )
+        return (removed_entities, removed_devices)
 
     # ---------------------------
     #   async_get_hwinfo

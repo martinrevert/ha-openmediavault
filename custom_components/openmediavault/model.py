@@ -161,6 +161,7 @@ class OMVEntity(CoordinatorEntity[OMVControllerData]):
             ):
                 self._attr_name = f"{self.entity_description.name}"
             self._attr_unique_id = f"{self._inst.lower()}-{self.entity_description.key}"
+        self._ctrl.active_unique_ids.add(self._attr_unique_id)
 
     @property
     def _data(self) -> dict[str, Any]:
@@ -184,7 +185,7 @@ class OMVEntity(CoordinatorEntity[OMVControllerData]):
     def device_info(self) -> DeviceInfo:
         """Return a description for device registry."""
         dev_connection = DOMAIN
-        dev_connection_value = f"{self._ctrl.name}_{self.entity_description.ha_group}"
+        dev_connection_value = f"{self._inst}_{self.entity_description.ha_group}"
         dev_group = self.entity_description.ha_group
         hostname = self._ctrl.data.get("hwinfo", {}).get("hostname", self._inst)
 
@@ -217,14 +218,17 @@ class OMVEntity(CoordinatorEntity[OMVControllerData]):
                 identifiers={(dev_connection, f"{dev_connection_value}")},
                 name=f"{self._inst} {dev_group}",
                 manufacturer="OpenMediaVault",
-                sw_version=f"{self._ctrl.data.get('hwinfo', {}).get('version', 'unknown')}",
+                model=self._ctrl.omv_model,
+                sw_version=self._ctrl.omv_version,
                 configuration_url=f"{protocol}://{self._ctrl.config_entry.data[CONF_HOST]}",
             )
 
         return DeviceInfo(
             connections={(dev_connection, f"{dev_connection_value}")},
-            default_name=f"{self._inst} {dev_group}",
-            default_manufacturer="OpenMediaVault",
+            name=f"{self._inst} {dev_group}",
+            manufacturer="OpenMediaVault",
+            model=self._ctrl.omv_model,
+            sw_version=self._ctrl.omv_version,
             via_device=(DOMAIN, f"{hostname}"),
         )
 
