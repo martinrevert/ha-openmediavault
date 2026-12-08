@@ -169,6 +169,87 @@ def test_options_flow_does_not_set_readonly_config_entry() -> None:
 
 
 @pytest.mark.asyncio
+async def test_options_flow_steps() -> None:
+    """OMVOptionsFlowHandler renders form and persists updated options."""
+    entry = ConfigEntry(options={CONF_SCAN_INTERVAL: 60, CONF_SMART_DISABLE: False})
+    handler = OMVOptionsFlowHandler()
+    handler._config_entry = entry
+    handler.async_show_form = MagicMock(return_value={"type": "form"})
+    handler.async_create_entry = MagicMock(
+        side_effect=lambda title, data: {"type": "create_entry", "data": data}
+    )
+
+    res_form = await handler.async_step_init(None)
+    assert res_form["type"] == "form"
+
+    res_save = await handler.async_step_basic_options(
+        {CONF_SCAN_INTERVAL: 120, CONF_SMART_DISABLE: True}
+    )
+    assert res_save["data"] == {CONF_SCAN_INTERVAL: 120, CONF_SMART_DISABLE: True}
+
+
+@pytest.mark.asyncio
+async def test_config_flow_user_reconfigure_and_reauth() -> None:
+    """ConfigFlow supports user setup, reconfigure, and reauth steps."""
+    hass = MagicMock()
+
+    async def _run(func, *args):
+        return func(*args)
+
+    hass.async_add_executor_job.side_effect = _run
+    hass.config_entries.async_entries.return_value = []
+
+    flow = OMVConfigFlow()
+    flow.hass = hass
+    flow.async_set_unique_id = AsyncMock()
+    flow._abort_if_unique_id_configured = MagicMock()
+    flow.async_show_form = MagicMock(return_value={"type": "form"})
+    flow.async_create_entry = MagicMock(
+        side_effect=lambda title, data: {"type": "create_entry", "title": title, "data": data}
+    )
+    flow.async_update_reload_and_abort = MagicMock(
+        side_effect=lambda entry, data_updates: {"type": "abort", "updates": data_updates}
+    )
+
+    # Initial empty form
+    assert (await flow.async_step_user(None))["type"] == "form"
+
+    user_input = {
+        CONF_NAME: "OMV",
+        CONF_HOST: "192.168.1.10:90",
+        CONF_USERNAME: "admin",
+        CONF_PASSWORD: "secret",
+        CONF_SSL: False,
+        CONF_VERIFY_SSL: True,
+    }
+    with patch("custom_components.openmediavault.config_flow.OpenMediaVaultAPI") as mock_api_cls:
+        mock_api_cls.return_value.connect.return_value = True
+        res = await flow.async_step_user(user_input)
+        assert res["type"] == "create_entry"
+        assert res["title"] == "OMV"
+
+        entry = ConfigEntry(data=user_input)
+        flow._get_reconfigure_entry = MagicMock(return_value=entry)
+        res_rec = await flow.async_step_reconfigure(
+            {
+                CONF_HOST: "192.168.1.20:90",
+                CONF_USERNAME: "admin",
+                CONF_PASSWORD: "new",
+                CONF_SSL: True,
+                CONF_VERIFY_SSL: False,
+            }
+        )
+        assert res_rec["type"] == "abort"
+
+        flow._get_reauth_entry = MagicMock(return_value=entry)
+        assert (await flow.async_step_reauth(entry.data))["type"] == "form"
+        res_reauth = await flow.async_step_reauth_confirm(
+            {CONF_USERNAME: "admin", CONF_PASSWORD: "new"}
+        )
+        assert res_reauth["type"] == "abort"
+
+
+@pytest.mark.asyncio
 async def test_setup_entry_auth_failed_and_not_ready() -> None:
     """async_setup_entry raises ConfigEntryAuthFailed on wrong_login and ConfigEntryNotReady on offline."""
     hass = MagicMock()

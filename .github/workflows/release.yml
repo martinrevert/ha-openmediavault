@@ -115,9 +115,9 @@ jobs:
       - name: Lint with ruff
         run: ruff check custom_components tests
 
-      - name: Enforce 100% test pass rate and >=60% coverage
+      - name: Enforce 100% test pass rate and >=80% coverage
         run: |
-          pytest -v --cov=custom_components/openmediavault --cov-report=term-missing --cov-fail-under=60 --junitxml=junit.xml
+          pytest -v --cov=custom_components/openmediavault --cov-report=term-missing --cov-fail-under=80 --junitxml=junit.xml
           python3 - <<'PY'
           import sys
           import xml.etree.ElementTree as ET
