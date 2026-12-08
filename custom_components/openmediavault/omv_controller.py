@@ -42,6 +42,9 @@ _LOGGER = logging.getLogger(__name__)
 HWINFO_REFRESH_INTERVAL = 3600
 
 
+_VERSIONED_NAME = re.compile(r"^\s*(omv|openmediavault)(\s*)(\d+)\s*$", re.I)
+
+
 def utc_from_timestamp(timestamp: float) -> datetime:
     """Return a UTC time from a timestamp."""
     return datetime.fromtimestamp(timestamp, tz=UTC)
@@ -257,6 +260,42 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         major, codename = match.group(1), match.group(2)
         return f"OpenMediaVault {major}" + (f" ({codename})" if codename else "")
 
+    @property
+    def omv_major(self) -> str | None:
+        """Return the OMV major version (e.g. ``8``) or None if unknown."""
+        match = re.match(r"^\s*(\d+)", self.omv_version)
+        return match.group(1) if match else None
+
+    @property
+    def display_name(self) -> str:
+        """Version-adaptive instance name.
+
+        If the user named the instance like ``OMV6`` / ``omv 7`` the trailing
+        major is replaced by the live OMV major (``OMV8``). Custom names that do
+        not follow that pattern are kept untouched. ``unique_id``s always keep
+        the original configured name so history/dashboards never break.
+        """
+        match = _VERSIONED_NAME.match(self.instance_name)
+        major = self.omv_major
+        if not match or not major:
+            return self.instance_name
+        return f"{match.group(1)}{match.group(2)}{major}"
+
+    def _rename_versioned(self, text: str, slug: bool = False) -> str:
+        """Replace an outdated ``OMV<n>`` prefix in a name/entity_id."""
+        match = _VERSIONED_NAME.match(self.instance_name)
+        major = self.omv_major
+        if not match or not major:
+            return text
+        prefix = re.escape(match.group(1))
+        if slug:
+            return re.sub(
+                rf"^({prefix.lower()}_?)\d+(?=_|$)", rf"\g<1>{major}", text
+            )
+        return re.sub(
+            rf"^({prefix}\s*)\d+(?=\s|$)", rf"\g<1>{major}", text, flags=re.I
+        )
+
     def _check_version_change(self) -> None:
         """Reload the entry when OMV is upgraded/downgraded to adapt entities."""
         version = self.data.get("hwinfo", {}).get("version")
@@ -310,10 +349,17 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         removed_devices = 0
         for device in devices:
             if device.id in used_devices:
+                changes: dict[str, Any] = {}
                 if device.sw_version != self.omv_version:
-                    dev_reg.async_update_device(
-                        device.id, sw_version=self.omv_version, model=self.omv_model
-                    )
+                    changes["sw_version"] = self.omv_version
+                    changes["model"] = self.omv_model
+                name = getattr(device, "name", None)
+                if isinstance(name, str):
+                    new_name = self._rename_versioned(name)
+                    if new_name != name:
+                        changes["name"] = new_name
+                if changes:
+                    dev_reg.async_update_device(device.id, **changes)
                 continue
             if any(
                 d.via_device_id == device.id and d.id in used_devices for d in devices
@@ -321,6 +367,26 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 continue
             dev_reg.async_update_device(device.id, remove_config_entry_id=entry_id)
             removed_devices += 1
+
+        # Version-adaptive entity_ids (sensor.omv6_cpu -> sensor.omv8_cpu).
+        # HA's recorder migrates history on entity_id renames.
+        for entity in er.async_entries_for_config_entry(ent_reg, entry_id):
+            domain, _, object_id = entity.entity_id.partition(".")
+            new_object_id = self._rename_versioned(object_id, slug=True)
+            new_entity_id = f"{domain}.{new_object_id}"
+            if new_entity_id != entity.entity_id and not ent_reg.async_get(
+                new_entity_id
+            ):
+                ent_reg.async_update_entity(
+                    entity.entity_id, new_entity_id=new_entity_id
+                )
+
+        if self.config_entry.title != self.display_name and _VERSIONED_NAME.match(
+            self.config_entry.title
+        ):
+            self.hass.config_entries.async_update_entry(
+                self.config_entry, title=self.display_name
+            )
 
         if removed_entities or removed_devices:
             _LOGGER.info(

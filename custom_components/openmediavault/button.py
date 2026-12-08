@@ -97,7 +97,7 @@ class OMVSystemButton(CoordinatorEntity[OMVControllerData], ButtonEntity):
         return DeviceInfo(
             connections={(DOMAIN, f"{hostname}")},
             identifiers={(DOMAIN, f"{hostname}")},
-            name=f"{self._inst} System",
+            name=f"{self._ctrl.display_name} System",
             manufacturer="OpenMediaVault",
             model=self._ctrl.omv_model,
             sw_version=self._ctrl.omv_version,

@@ -216,7 +216,7 @@ class OMVEntity(CoordinatorEntity[OMVControllerData]):
             return DeviceInfo(
                 connections={(dev_connection, f"{dev_connection_value}")},
                 identifiers={(dev_connection, f"{dev_connection_value}")},
-                name=f"{self._inst} {dev_group}",
+                name=f"{self._ctrl.display_name} {dev_group}",
                 manufacturer="OpenMediaVault",
                 model=self._ctrl.omv_model,
                 sw_version=self._ctrl.omv_version,
@@ -225,7 +225,7 @@ class OMVEntity(CoordinatorEntity[OMVControllerData]):
 
         return DeviceInfo(
             connections={(dev_connection, f"{dev_connection_value}")},
-            name=f"{self._inst} {dev_group}",
+            name=f"{self._ctrl.display_name} {dev_group}",
             manufacturer="OpenMediaVault",
             model=self._ctrl.omv_model,
             sw_version=self._ctrl.omv_version,
