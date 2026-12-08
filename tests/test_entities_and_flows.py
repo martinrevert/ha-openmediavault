@@ -35,7 +35,6 @@ from custom_components.openmediavault.binary_sensor_types import (
     SENSOR_TYPES as BINARY_SENSOR_TYPES,
 )
 from custom_components.openmediavault.button import (
-    OMVSystemButton,
     async_setup_entry as button_async_setup_entry,
 )
 from custom_components.openmediavault.config_flow import (
