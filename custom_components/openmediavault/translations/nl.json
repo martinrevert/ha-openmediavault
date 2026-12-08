@@ -1,5 +1,6 @@
 {
     "config": {
+        "flow_title": "{name} ({host})",
         "step": {
             "user": {
                 "title": "Stel OpenMediaVault in",
@@ -11,6 +12,37 @@
                     "password": "Wachtwoord",
                     "ssl": "Gebruik SSL",
                     "verify_ssl": "SSL-certificaat verifiëren"
+                }
+            },
+            "zeroconf_confirm": {
+                "title": "OpenMediaVault-server gevonden",
+                "description": "Voer de inloggegevens in om verbinding te maken met OpenMediaVault op {host}.",
+                "data": {
+                    "name": "Naam van de integratie",
+                    "username": "Gebruikersnaam",
+                    "password": "Wachtwoord",
+                    "ssl": "Gebruik SSL",
+                    "verify_ssl": "SSL-certificaat verifiëren"
+                }
+            },
+            "reconfigure": {
+                "title": "OpenMediaVault opnieuw configureren",
+                "description": "Werk de verbindingsgegevens voor je OpenMediaVault-server bij.",
+                "data": {
+                    "name": "Naam",
+                    "host": "Host",
+                    "username": "Gebruikersnaam",
+                    "password": "Wachtwoord",
+                    "ssl": "Gebruik SSL",
+                    "verify_ssl": "SSL-certificaat verifiëren"
+                }
+            },
+            "reauth_confirm": {
+                "title": "OpenMediaVault opnieuw authenticeren",
+                "description": "Je OpenMediaVault-inloggegevens zijn niet meer geldig. Voer bijgewerkte inloggegevens in.",
+                "data": {
+                    "username": "Gebruikersnaam",
+                    "password": "Wachtwoord"
                 }
             }
         },
@@ -26,18 +58,141 @@
             "500": "Interne fout.",
             "501": "De server ondersteunt de functionaliteit niet.",
             "5001": "OpenMediaVault verbinding time-out."
+        },
+        "abort": {
+            "already_configured": "Deze OpenMediaVault-host is al geconfigureerd.",
+            "reauth_successful": "Opnieuw authenticeren geslaagd.",
+            "reconfigure_successful": "Opnieuw configureren geslaagd."
         }
     },
     "options": {
         "step": {
             "basic_options": {
                 "data": {
-                    "scan_interval": "Scan interval",
-                    "smart_disable": "Disable S.M.A.R.T."
+                    "scan_interval": "Scaninterval",
+                    "smart_disable": "S.M.A.R.T. uitschakelen"
                 },
-                "title": "OpenMediaVault options",
+                "title": "OpenMediaVault-opties",
                 "description": "Integratie configureren"
             }
+        }
+    },
+    "entity": {
+        "sensor": {
+            "cpu_load": {
+                "name": "CPU-belasting"
+            },
+            "cpu_temperature": {
+                "name": "CPU-temperatuur"
+            },
+            "memory": {
+                "name": "Geheugen"
+            },
+            "uptime": {
+                "name": "Uptime"
+            },
+            "fs_available": {
+                "name": "{name} beschikbaar"
+            },
+            "network_tx": {
+                "name": "{name} TX"
+            },
+            "network_rx": {
+                "name": "{name} RX"
+            }
+        },
+        "binary_sensor": {
+            "update_available": {
+                "name": "Update beschikbaar"
+            },
+            "reboot_pending": {
+                "name": "Herstart in behandeling"
+            },
+            "config_dirty": {
+                "name": "Niet-toegepaste configuratie"
+            },
+            "disk_smart_problem": {
+                "name": "{name} S.M.A.R.T.-probleem"
+            },
+            "service": {
+                "name": "{name}-service"
+            }
+        },
+        "button": {
+            "system_reboot": {
+                "name": "Herstarten"
+            },
+            "system_shutdown": {
+                "name": "Uitschakelen"
+            }
+        },
+        "update": {
+            "system_updates": {
+                "name": "Systeemupdates"
+            }
+        }
+    },
+    "services": {
+        "system_reboot": {
+            "name": "OpenMediaVault herstarten",
+            "description": "Herstart het OpenMediaVault-systeem (selecteer de uptime-sensor)."
+        },
+        "system_shutdown": {
+            "name": "OpenMediaVault uitschakelen",
+            "description": "Schakel het OpenMediaVault-systeem uit (selecteer de uptime-sensor)."
+        },
+        "kvm_start": {
+            "name": "KVM-virtuele machine starten",
+            "description": "Start een uitgeschakelde KVM-virtuele machine."
+        },
+        "kvm_stop": {
+            "name": "KVM-virtuele machine stoppen",
+            "description": "Stop een actieve KVM-virtuele machine."
+        },
+        "kvm_restart": {
+            "name": "KVM-virtuele machine herstarten",
+            "description": "Herstart een actieve KVM-virtuele machine."
+        },
+        "kvm_snapshot": {
+            "name": "KVM-momentopname maken",
+            "description": "Maak een momentopname van een KVM-virtuele machine."
+        },
+        "compose_start": {
+            "name": "Docker-container starten",
+            "description": "Start een OpenMediaVault Compose Docker-container."
+        },
+        "compose_stop": {
+            "name": "Docker-container stoppen",
+            "description": "Stop een OpenMediaVault Compose Docker-container."
+        },
+        "compose_restart": {
+            "name": "Docker-container herstarten",
+            "description": "Herstart een OpenMediaVault Compose Docker-container."
+        }
+    },
+    "exceptions": {
+        "not_connected": {
+            "message": "OpenMediaVault is momenteel niet verbonden."
+        },
+        "vm_not_powered_off": {
+            "message": "Virtuele machine {vm} is niet uitgeschakeld."
+        },
+        "vm_not_running": {
+            "message": "Virtuele machine {vm} draait niet."
+        }
+    },
+    "issues": {
+        "reboot_required": {
+            "title": "Herstart vereist op {name}",
+            "description": "OpenMediaVault-server **{name}** moet worden herstart om systeemupdates in behandeling te voltooien."
+        },
+        "config_dirty": {
+            "title": "Niet-toegepaste configuratiewijzigingen op {name}",
+            "description": "OpenMediaVault-server **{name}** heeft niet-toegepaste configuratiewijzigingen in de webinterface."
+        },
+        "disk_smart_problem": {
+            "title": "S.M.A.R.T.-gezondheidsprobleem op {name} ({disk})",
+            "description": "Schijf **{disk}** op OpenMediaVault-server **{name}** heeft een S.M.A.R.T.-waarschuwing of opnieuw toegewezen sectoren gemeld. Controleer de schijfgezondheid en back-ups."
         }
     }
 }

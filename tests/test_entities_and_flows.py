@@ -475,6 +475,11 @@ def test_i18n_translations_and_entity_keys() -> None:
         return out
 
     assert _keys(strings) == _keys(es)
+    for lang in ("nl", "pt_BR", "sv_SE"):
+        lang_data = json.loads(
+            (comp_dir / "translations" / f"{lang}.json").read_text(encoding="utf-8")
+        )
+        assert _keys(strings) == _keys(lang_data), f"Missing/extra keys in {lang}.json"
 
     for desc in SENSOR_TYPES.values():
         if desc.translation_key:

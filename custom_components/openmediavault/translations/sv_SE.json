@@ -1,5 +1,6 @@
 {
     "config": {
+        "flow_title": "{name} ({host})",
         "step": {
             "user": {
                 "title": "Konfigurera OpenMediaVault",
@@ -11,6 +12,37 @@
                     "password": "Lösenord",
                     "ssl": "Använd SSL",
                     "verify_ssl": "Verifiera SSL-certifikat"
+                }
+            },
+            "zeroconf_confirm": {
+                "title": "Upptäckte OpenMediaVault-server",
+                "description": "Ange inloggningsuppgifter för att ansluta till OpenMediaVault på {host}.",
+                "data": {
+                    "name": "Namnet på integrationen",
+                    "username": "Användarnamn",
+                    "password": "Lösenord",
+                    "ssl": "Använd SSL",
+                    "verify_ssl": "Verifiera SSL-certifikat"
+                }
+            },
+            "reconfigure": {
+                "title": "Konfigurera om OpenMediaVault",
+                "description": "Uppdatera anslutningsuppgifterna för din OpenMediaVault-server.",
+                "data": {
+                    "name": "Namn",
+                    "host": "Värd",
+                    "username": "Användarnamn",
+                    "password": "Lösenord",
+                    "ssl": "Använd SSL",
+                    "verify_ssl": "Verifiera SSL-certifikat"
+                }
+            },
+            "reauth_confirm": {
+                "title": "Autentisera OpenMediaVault på nytt",
+                "description": "Dina OpenMediaVault-inloggningsuppgifter är inte längre giltiga. Ange uppdaterade uppgifter.",
+                "data": {
+                    "username": "Användarnamn",
+                    "password": "Lösenord"
                 }
             }
         },
@@ -26,18 +58,141 @@
             "500": "Internt fel.",
             "501": "Servern stöder inte funktionen.",
             "5001": "Timeout för OpenMediaVault-anslutningen."
+        },
+        "abort": {
+            "already_configured": "Denna OpenMediaVault-värd är redan konfigurerad.",
+            "reauth_successful": "Ny autentisering lyckades.",
+            "reconfigure_successful": "Omkonfigurering lyckades."
         }
     },
     "options": {
         "step": {
             "basic_options": {
                 "data": {
-                    "scan_interval": "Scan interval",
-                    "smart_disable": "Disable S.M.A.R.T."
+                    "scan_interval": "Sökningsintervall",
+                    "smart_disable": "Inaktivera S.M.A.R.T."
                 },
-                "title": "OpenMediaVault options",
-                "description": "Configure integration"
+                "title": "OpenMediaVault-alternativ",
+                "description": "Konfigurera integration"
             }
+        }
+    },
+    "entity": {
+        "sensor": {
+            "cpu_load": {
+                "name": "CPU-belastning"
+            },
+            "cpu_temperature": {
+                "name": "CPU-temperatur"
+            },
+            "memory": {
+                "name": "Minne"
+            },
+            "uptime": {
+                "name": "Drifttid"
+            },
+            "fs_available": {
+                "name": "{name} tillgängligt"
+            },
+            "network_tx": {
+                "name": "{name} TX"
+            },
+            "network_rx": {
+                "name": "{name} RX"
+            }
+        },
+        "binary_sensor": {
+            "update_available": {
+                "name": "Uppdatering tillgänglig"
+            },
+            "reboot_pending": {
+                "name": "Omstart väntar"
+            },
+            "config_dirty": {
+                "name": "Ej tillämpade ändringar"
+            },
+            "disk_smart_problem": {
+                "name": "{name} S.M.A.R.T.-problem"
+            },
+            "service": {
+                "name": "{name}-tjänst"
+            }
+        },
+        "button": {
+            "system_reboot": {
+                "name": "Starta om"
+            },
+            "system_shutdown": {
+                "name": "Stäng av"
+            }
+        },
+        "update": {
+            "system_updates": {
+                "name": "Systemuppdateringar"
+            }
+        }
+    },
+    "services": {
+        "system_reboot": {
+            "name": "Starta om OpenMediaVault",
+            "description": "Starta om OpenMediaVault-systemet (välj drifttidssensorn)."
+        },
+        "system_shutdown": {
+            "name": "Stäng av OpenMediaVault",
+            "description": "Stäng av OpenMediaVault-systemet (välj drifttidssensorn)."
+        },
+        "kvm_start": {
+            "name": "Starta virtuell KVM-maskin",
+            "description": "Starta en avstängd virtuell KVM-maskin."
+        },
+        "kvm_stop": {
+            "name": "Stoppa virtuell KVM-maskin",
+            "description": "Stoppa en körande virtuell KVM-maskin."
+        },
+        "kvm_restart": {
+            "name": "Starta om virtuell KVM-maskin",
+            "description": "Starta om en körande virtuell KVM-maskin."
+        },
+        "kvm_snapshot": {
+            "name": "Skapa KVM-ögonblicksbild",
+            "description": "Skapa en ögonblicksbild av en virtuell KVM-maskin."
+        },
+        "compose_start": {
+            "name": "Starta Docker-container",
+            "description": "Starta en OpenMediaVault Compose Docker-container."
+        },
+        "compose_stop": {
+            "name": "Stoppa Docker-container",
+            "description": "Stoppa en OpenMediaVault Compose Docker-container."
+        },
+        "compose_restart": {
+            "name": "Starta om Docker-container",
+            "description": "Starta om en OpenMediaVault Compose Docker-container."
+        }
+    },
+    "exceptions": {
+        "not_connected": {
+            "message": "OpenMediaVault är för närvarande inte ansluten."
+        },
+        "vm_not_powered_off": {
+            "message": "Den virtuella maskinen {vm} är inte avstängd."
+        },
+        "vm_not_running": {
+            "message": "Den virtuella maskinen {vm} körs inte."
+        }
+    },
+    "issues": {
+        "reboot_required": {
+            "title": "Omstart krävs på {name}",
+            "description": "OpenMediaVault-servern **{name}** behöver startas om för att slutföra väntande systemuppdateringar."
+        },
+        "config_dirty": {
+            "title": "Väntande konfigurationsändringar på {name}",
+            "description": "OpenMediaVault-servern **{name}** har ej tillämpade konfigurationsändringar i webbgränssnittet."
+        },
+        "disk_smart_problem": {
+            "title": "S.M.A.R.T.-hälsoproblem på {name} ({disk})",
+            "description": "Disken **{disk}** på OpenMediaVault-servern **{name}** rapporterade en S.M.A.R.T.-varning eller omallokerade sektorer. Kontrollera diskhälsa och säkerhetskopior."
         }
     }
 }
