@@ -59,10 +59,17 @@ def _make_controller(tmp_path: Path, smart_disable: bool = False) -> OMVControll
 
 
 @pytest.mark.parametrize(
-    "omv_version",
-    ["5.6.26-1", "6.9.16-1", "7.7.24-7", "8.8.3-1"],
+    ("omv_version", "uptime_val"),
+    [
+        ("5.6.26-1", "1 days 02 hours 03 minutes 04 seconds"),
+        ("6.9.16-1", 3600),
+        ("7.7.24-7", 7200),
+        ("8.8.3-1", 10800),
+    ],
 )
-def test_get_hwinfo_versions(tmp_path: Path, omv_version: str) -> None:
+def test_get_hwinfo_versions(
+    tmp_path: Path, omv_version: str, uptime_val: str | int
+) -> None:
     """System.getInformation parses cleanly for OMV 5, 6, 7, and 8."""
     ctrl = _make_controller(tmp_path)
     ctrl.api.query.return_value = {
@@ -71,10 +78,10 @@ def test_get_hwinfo_versions(tmp_path: Path, omv_version: str) -> None:
         "cpuUsage": 23.4,
         "memTotal": 4000000000,
         "memUsed": 1000000000,
-        "uptime": 3600,
+        "uptime": uptime_val,
         "configDirty": False,
         "rebootRequired": True,
-        "pkgUpdatesAvailable": True,
+        "availablePkgUpdates": 3,
         "loadAverage": {"1min": 0.5, "5min": 0.4, "15min": 0.3},
     }
 
