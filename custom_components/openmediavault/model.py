@@ -1,7 +1,6 @@
 """OMV HA shared entity model"""
 from logging import getLogger
 from typing import Any
-from collections.abc import Mapping
 from homeassistant.helpers import entity_platform
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect

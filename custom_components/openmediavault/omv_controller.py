@@ -1,7 +1,7 @@
 """OpenMediaVault Controller."""
 
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from homeassistant.const import (
     CONF_HOST,
@@ -27,13 +27,13 @@ from .omv_api import OpenMediaVaultAPI
 
 def utc_from_timestamp(timestamp: float) -> datetime:
     """Return a UTC time from a timestamp."""
-    return datetime.fromtimestamp(timestamp, tz=timezone.utc)
+    return datetime.fromtimestamp(timestamp, tz=UTC)
 
 
 # ---------------------------
 #   OMVControllerData
 # ---------------------------
-class OMVControllerData(object):
+class OMVControllerData:
     """OMVControllerData Class."""
 
     def __init__(self, hass, config_entry):

@@ -104,7 +104,8 @@ async def test_diagnostics_redacts_credentials() -> None:
     )
 
     class _DummyCtrl:
-        data = {"hwinfo": {"hostname": "omv8", "password": "leak"}}
+        def __init__(self) -> None:
+            self.data = {"hwinfo": {"hostname": "omv8", "password": "leak"}}
 
     entry.runtime_data = _DummyCtrl()
     diag = await async_get_config_entry_diagnostics(None, entry)
