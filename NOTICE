@@ -1,0 +1,11 @@
+ha-openmediavault
+Copyright 2026 Martin Revert (@martinrevert)
+
+This product includes software originally developed by @tomaae
+(https://github.com/tomaae/homeassistant-openmediavault),
+licensed under the Apache License, Version 2.0.
+
+Modifications for OpenMediaVault 8 (Synchrony) compatibility,
+Home Assistant 2025.12+ support, and Quality Scale modernization
+were created by Martin Revert (@martinrevert) and are distributed
+under the Apache License, Version 2.0.

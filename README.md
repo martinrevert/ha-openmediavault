@@ -77,3 +77,12 @@ logger:
   logs:
     custom_components.openmediavault: debug
 ```
+
+---
+
+## License & Authors
+
+Licensed under the **Apache License 2.0** (see [LICENSE](LICENSE) and [NOTICE](NOTICE)).
+
+* **Original project:** `@tomaae` — [`tomaae/homeassistant-openmediavault`](https://github.com/tomaae/homeassistant-openmediavault)
+* **Fork maintainer & modifications (OMV 8 / HA 2025.12+):** Martin Revert ([`@martinrevert`](https://github.com/martinrevert))
