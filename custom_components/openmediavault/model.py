@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import inspect
 from logging import getLogger
-from typing import Any
+from typing import Any, cast
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_ATTRIBUTION, CONF_HOST, CONF_NAME, CONF_SSL
@@ -187,8 +187,8 @@ class OMVEntity(CoordinatorEntity[OMVControllerData]):
         """Return live data dictionary for this entity from the coordinator."""
         path_data = self.coordinator.data.get(self.entity_description.data_path, {})
         if self._uid:
-            return path_data.get(self._uid, {})
-        return path_data
+            return cast(dict[str, Any], path_data.get(self._uid, {}))
+        return cast(dict[str, Any], path_data)
 
     @property
     def available(self) -> bool:

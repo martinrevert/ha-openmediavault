@@ -273,7 +273,12 @@ def fill_defaults(data, vals) -> dict:
 # ---------------------------
 #   fill_vals
 # ---------------------------
-def fill_vals(data, entry, uid, vals) -> dict:
+def fill_vals(
+    data: dict[Any, Any],
+    entry: dict[str, Any],
+    uid: str,
+    vals: list[dict[str, Any]],
+) -> dict[Any, Any]:
     """Fill all data"""
     for val in vals:
         _name = val["name"]
@@ -323,7 +328,11 @@ def fill_vals(data, entry, uid, vals) -> dict:
 # ---------------------------
 #   fill_ensure_vals
 # ---------------------------
-def fill_ensure_vals(data, uid, ensure_vals) -> dict:
+def fill_ensure_vals(
+    data: dict[Any, Any],
+    uid: str,
+    ensure_vals: list[dict[str, Any]],
+) -> dict[Any, Any]:
     """Add required keys which are not available in data"""
     for val in ensure_vals:
         if uid:
@@ -341,7 +350,11 @@ def fill_ensure_vals(data, uid, ensure_vals) -> dict:
 # ---------------------------
 #   fill_vals_proc
 # ---------------------------
-def fill_vals_proc(data, uid, vals_proc) -> dict:
+def fill_vals_proc(
+    data: dict[Any, Any],
+    uid: str,
+    vals_proc: list[list[dict[str, Any]]],
+) -> dict[Any, Any]:
     """Add custom keys"""
     _data = data[uid] if uid else data
     for val_sub in vals_proc:

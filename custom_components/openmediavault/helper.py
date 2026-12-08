@@ -4,7 +4,7 @@
 # ---------------------------
 #   format_attribute
 # ---------------------------
-def format_attribute(attr):
+def format_attribute(attr: str) -> str:
     res = attr.replace("-", "_")
     res = res.replace(" ", "_")
     res = res.lower()
@@ -14,7 +14,7 @@ def format_attribute(attr):
 # ---------------------------
 #   format_value
 # ---------------------------
-def format_value(res):
+def format_value(res: str) -> str:
     res = res.replace("dhcp", "DHCP")
     res = res.replace("dns", "DNS")
     res = res.replace("capsman", "CAPsMAN")

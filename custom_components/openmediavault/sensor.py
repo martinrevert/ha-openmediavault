@@ -4,7 +4,9 @@ from typing import Any
 from datetime import date, datetime
 from decimal import Decimal
 from homeassistant.components.sensor import SensorEntity
+from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import StateType
 from .const import DOMAIN
 from .helper import format_attribute
@@ -23,7 +25,11 @@ PARALLEL_UPDATES = 0
 # ---------------------------
 #   async_setup_entry
 # ---------------------------
-async def async_setup_entry(hass, config_entry, async_add_entities):
+async def async_setup_entry(
+    hass: HomeAssistant,
+    config_entry: Any,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
     """Set up device tracker for OpenMediaVault component."""
     dispatcher = {
         "OMVSensor": OMVSensor,
@@ -66,15 +72,15 @@ class OMVSensor(OMVEntity, SensorEntity):
         return self._data.get(self.entity_description.data_attribute)
 
     @property
-    def native_unit_of_measurement(self):
+    def native_unit_of_measurement(self) -> str | None:
         """Return the unit the value is expressed in."""
         if self.entity_description.native_unit_of_measurement:
             if self.entity_description.native_unit_of_measurement.startswith("data__"):
                 uom = self.entity_description.native_unit_of_measurement[6:]
                 if uom in self._data:
-                    return self._data[uom]
+                    return str(self._data[uom])
 
-            return self.entity_description.native_unit_of_measurement
+            return str(self.entity_description.native_unit_of_measurement)
 
         return None
 

@@ -99,8 +99,8 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: OMVConfigEntry) -
 
 async def async_unload_entry(hass: HomeAssistant, config_entry: OMVConfigEntry) -> bool:
     """Unload an OpenMediaVault config entry."""
-    unload_ok = await hass.config_entries.async_unload_platforms(
-        config_entry, PLATFORMS
+    unload_ok = bool(
+        await hass.config_entries.async_unload_platforms(config_entry, PLATFORMS)
     )
     if unload_ok:
         await config_entry.runtime_data.async_reset()
