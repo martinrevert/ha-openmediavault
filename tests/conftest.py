@@ -226,6 +226,9 @@ def _install_ha_stubs() -> None:
         def __init__(self, config: Any) -> None:
             self.config = config
 
+        def __call__(self, value: Any) -> Any:
+            return value
+
     @dataclass
     class TextSelectorConfig:
         type: Any = TextSelectorType.PASSWORD
@@ -233,6 +236,9 @@ def _install_ha_stubs() -> None:
     class TextSelector:
         def __init__(self, config: Any) -> None:
             self.config = config
+
+        def __call__(self, value: Any) -> Any:
+            return value
 
     ha_sel.NumberSelector = NumberSelector
     ha_sel.NumberSelectorConfig = NumberSelectorConfig
