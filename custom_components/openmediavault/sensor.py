@@ -1,7 +1,6 @@
 """OpenMediaVault sensor platform."""
 from logging import getLogger
 from typing import Any
-from collections.abc import Mapping
 from datetime import date, datetime
 from decimal import Decimal
 from homeassistant.components.sensor import SensorEntity
@@ -87,7 +86,7 @@ class OMVDiskSensor(OMVSensor):
     """Define an OpenMediaVault sensor."""
 
     @property
-    def extra_state_attributes(self) -> Mapping[str, Any]:
+    def extra_state_attributes(self) -> dict[str, Any]:
         """Return the state attributes."""
         attributes = super().extra_state_attributes
 

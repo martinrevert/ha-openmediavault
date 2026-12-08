@@ -60,7 +60,7 @@ def configured_instances(hass: HomeAssistant) -> set[str]:
     }
 
 
-class OMVConfigFlow(ConfigFlow, domain=DOMAIN):
+class OMVConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]
     """Handle a config flow for OpenMediaVault."""
 
     VERSION = 1

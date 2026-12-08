@@ -290,14 +290,14 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             )
             if int(tmp) < 0:
                 res = "-%s" % res
-            tmp = res.split(" ")
+            uptime_parts = res.split(" ")
         else:
-            tmp = self.data["hwinfo"]["uptime"].split(" ")
+            uptime_parts = str(self.data["hwinfo"]["uptime"]).split(" ")
 
-        tmp_uptime += int(tmp[0]) * 86400  # days
-        tmp_uptime += int(tmp[2]) * 3600  # hours
-        tmp_uptime += int(tmp[4]) * 60  # minutes
-        tmp_uptime += int(tmp[6])  # seconds
+        tmp_uptime += int(uptime_parts[0]) * 86400  # days
+        tmp_uptime += int(uptime_parts[2]) * 3600  # hours
+        tmp_uptime += int(uptime_parts[4]) * 60  # minutes
+        tmp_uptime += int(uptime_parts[6])  # seconds
         now = datetime.now().replace(microsecond=0)
         uptime_tm = datetime.timestamp(now - timedelta(seconds=tmp_uptime))
         self.data["hwinfo"]["uptimeEpoch"] = utc_from_timestamp(uptime_tm)

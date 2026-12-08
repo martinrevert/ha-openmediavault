@@ -1,5 +1,6 @@
 """Definitions for OMV binary sensor entities."""
 from dataclasses import dataclass, field
+from typing import Any
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntityDescription,
@@ -109,4 +110,4 @@ SENSOR_TYPES = {
     ),
 }
 
-SENSOR_SERVICES = []
+SENSOR_SERVICES: list[Any] = []

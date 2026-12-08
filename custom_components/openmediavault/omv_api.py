@@ -57,7 +57,7 @@ class OpenMediaVaultAPI:
         self._username = username
         self._password = password
         self._protocol = "https" if self._use_ssl else "http"
-        self._ssl_param: bool | None = verify_ssl if self._use_ssl else None
+        self._ssl_param: bool = verify_ssl if self._use_ssl else True
         self._resource = f"{self._protocol}://{self._host}/rpc.php"
 
         self._lock = asyncio.Lock()

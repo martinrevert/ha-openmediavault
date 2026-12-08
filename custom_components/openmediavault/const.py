@@ -1,4 +1,7 @@
 """Constants used by the OpenMediaVault integration."""
+
+from typing import Any
+
 from homeassistant.const import Platform
 
 PLATFORMS = [
@@ -31,23 +34,23 @@ TO_REDACT = {
 
 
 SERVICE_SYSTEM_REBOOT = "system_reboot"
-SCHEMA_SERVICE_SYSTEM_REBOOT = {}
+SCHEMA_SERVICE_SYSTEM_REBOOT: dict[str, Any] = {}
 
 SERVICE_SYSTEM_SHUTDOWN = "system_shutdown"
-SCHEMA_SERVICE_SYSTEM_SHUTDOWN = {}
+SCHEMA_SERVICE_SYSTEM_SHUTDOWN: dict[str, Any] = {}
 
 SERVICE_KVM_START = "kvm_start"
-SCHEMA_SERVICE_KVM_START = {}
+SCHEMA_SERVICE_KVM_START: dict[str, Any] = {}
 SERVICE_KVM_STOP = "kvm_stop"
-SCHEMA_SERVICE_KVM_STOP = {}
+SCHEMA_SERVICE_KVM_STOP: dict[str, Any] = {}
 SERVICE_KVM_RESTART = "kvm_restart"
-SCHEMA_SERVICE_KVM_RESTART = {}
+SCHEMA_SERVICE_KVM_RESTART: dict[str, Any] = {}
 SERVICE_KVM_SNAPSHOT = "kvm_snapshot"
-SCHEMA_SERVICE_KVM_SNAPSHOT = {}
+SCHEMA_SERVICE_KVM_SNAPSHOT: dict[str, Any] = {}
 
 SERVICE_COMPOSE_START = "compose_start"
-SCHEMA_SERVICE_COMPOSE_START = {}
+SCHEMA_SERVICE_COMPOSE_START: dict[str, Any] = {}
 SERVICE_COMPOSE_STOP = "compose_stop"
-SCHEMA_SERVICE_COMPOSE_STOP = {}
+SCHEMA_SERVICE_COMPOSE_STOP: dict[str, Any] = {}
 SERVICE_COMPOSE_RESTART = "compose_restart"
-SCHEMA_SERVICE_COMPOSE_RESTART = {}
+SCHEMA_SERVICE_COMPOSE_RESTART: dict[str, Any] = {}
