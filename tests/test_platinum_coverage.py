@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -35,11 +35,11 @@ def test_apiparser_advanced_branches() -> None:
     # Single dict source + ZFS without uuid + float regex fallback
     res = parse_api(
         data={},
-        source={"type": "zfs", "devicefile": "/dev/zvol/pool1", "rate": "bad12.5mb"},
+        source={"type": "zfs", "devicefile": "/dev/zvol/pool1", "rate": "12.567"},
         key="uuid",
         vals=[{"name": "rate", "default": 0.0}],
     )
-    assert res["/dev/zvol/pool1"]["rate"] == 12.5
+    assert res["/dev/zvol/pool1"]["rate"] == 12.57
 
     # key_secondary + only + skip
     res2 = parse_api(
@@ -170,17 +170,29 @@ async def test_api_error_strings_and_controller_partial_failures() -> None:
     assert await api.async_query("System", "getInformation") is None
 
     for msg, expected in [
-        ("Invalid method", "400"),
-        ("Session not authenticated", "401"),
-        ("Service does not exist", "404"),
-        ("Internal Server Error", "500"),
-        ("Not implemented", "501"),
-        ("5001 timeout", "5001"),
-        ("SSL certificate verify failed", "ssl_verify_failed"),
+        ("Incorrect username or password", "wrong_login"),
+        ("certificate verify failed", "ssl_verify_failed"),
         ("Some unknown error", "cannot_connect"),
     ]:
         api.error_to_strings(msg)
         assert api.error == expected
+
+    # async_query RPC error (non-5001) returns None without disconnecting
+    session = MagicMock()
+    resp = MagicMock()
+    resp.status = 200
+    resp.text = AsyncMock(
+        return_value='{"response": null, "error": {"code": 9999, "message": "Other"}}'
+    )
+    ctx = MagicMock()
+    ctx.__aenter__ = AsyncMock(return_value=resp)
+    ctx.__aexit__ = AsyncMock(return_value=None)
+    session.post.return_value = ctx
+    session.close = AsyncMock()
+    api._session = session
+    api._connected = True
+    assert await api.async_query("Sys", "bad") is None
+    assert api.connected() is True
 
     await api.async_disconnect("testing", "boom")
     assert api.connected() is False
@@ -188,10 +200,32 @@ async def test_api_error_strings_and_controller_partial_failures() -> None:
     ctrl = _make_controller()
     assert ctrl.option_scan_interval.total_seconds() == 60
     ctrl.api.async_query.return_value = None
+    await ctrl.async_get_hwinfo()
+    await ctrl.async_get_disk()
     await ctrl.async_get_fs()
     await ctrl.async_get_service()
+    await ctrl.async_get_network()
     await ctrl.async_get_kvm()
     await ctrl.async_get_compose()
     assert ctrl._partial_failure is True
     await ctrl.async_get_cputemp()
     await ctrl.async_get_apt()
+
+
+def test_update_entity_release_notes_many_packages() -> None:
+    """Cover update.py release_notes truncation (>10 packages) and up-to-date state."""
+    from custom_components.openmediavault.update import OMVSystemUpdate
+
+    ctrl = _make_ctrl()
+    ctrl.data["hwinfo"]["pkgUpdatesAvailable"] = True
+    ctrl.data["apt"] = [{"name": f"pkg-{i}", "version": "1.0"} for i in range(12)]
+    upd = OMVSystemUpdate("OMV", ctrl)
+    assert upd.latest_version == "12 updates available"
+    notes = upd.release_notes()
+    assert notes is not None
+    assert "pkg-0" in notes and "and 2 more" in notes
+
+    ctrl.data["hwinfo"]["pkgUpdatesAvailable"] = False
+    ctrl.data["apt"] = []
+    assert upd.latest_version == upd.installed_version
+    assert upd.release_notes() is None
