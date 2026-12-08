@@ -343,3 +343,27 @@ async def test_init_device_listener_guards_and_config_flow_errors() -> None:
     cctrl.connected.return_value = False
     with pytest.raises(HomeAssistantError):
         await cbtn.async_press()
+
+    # Cover can_skip missing-key empty match and model_update_items skip_empty
+    skipped = parse_api(
+        data={},
+        source=[{"id": "1"}, {"id": "2", "opt": "x"}],
+        key="id",
+        skip=[{"name": "opt", "value": ""}],
+        vals=[{"name": "id"}],
+    )
+    assert list(skipped.keys()) == ["2"]
+
+    # Cover sensor.py KVM/Compose missing-name HomeAssistantError guards
+    from custom_components.openmediavault.sensor import OMVComposeSensor, OMVKVMSensor
+
+    sctrl = _make_ctrl()
+    sctrl.data["kvm"]["vm1"]["state"] = "running"
+    kvm_s = OMVKVMSensor("OMV", "vm1", sctrl, SENSOR_TYPES["kvm"])
+    with pytest.raises(HomeAssistantError):
+        await kvm_s.start()
+
+    sctrl.data["compose"]["portainer"]["name"] = ""
+    comp_s = OMVComposeSensor("OMV", "portainer", sctrl, SENSOR_TYPES["compose"])
+    with pytest.raises(HomeAssistantError):
+        await comp_s.start()
