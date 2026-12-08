@@ -117,7 +117,7 @@ class OMVSensorEntityDescription(SensorEntityDescription):
 SENSOR_TYPES = {
     "system_cpuUsage": OMVSensorEntityDescription(
         key="system_cpuUsage",
-        name="CPU load",
+        translation_key="cpu_load",
         icon="mdi:speedometer",
         native_unit_of_measurement=PERCENTAGE,
         suggested_display_precision=0,
@@ -134,7 +134,7 @@ SENSOR_TYPES = {
     ),
     "system_memUsage": OMVSensorEntityDescription(
         key="system_memUsage",
-        name="Memory",
+        translation_key="memory",
         icon="mdi:memory",
         native_unit_of_measurement=PERCENTAGE,
         suggested_display_precision=0,
@@ -150,7 +150,7 @@ SENSOR_TYPES = {
     ),
     "system_uptimeEpoch": OMVSensorEntityDescription(
         key="system_uptimeEpoch",
-        name="Uptime",
+        translation_key="uptime",
         icon="mdi:clock-outline",
         native_unit_of_measurement=None,
         device_class=SensorDeviceClass.TIMESTAMP,

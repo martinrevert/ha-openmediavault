@@ -31,6 +31,7 @@ def _install_ha_stubs() -> None:
     ha_diag = _mod("homeassistant.components.diagnostics")
     ha_sensor = _mod("homeassistant.components.sensor")
     ha_bin = _mod("homeassistant.components.binary_sensor")
+    ha_btn = _mod("homeassistant.components.button")
     ha_helpers = _mod("homeassistant.helpers")
     ha_disp = _mod("homeassistant.helpers.dispatcher")
     ha_event = _mod("homeassistant.helpers.event")
@@ -43,6 +44,7 @@ def _install_ha_stubs() -> None:
     class Platform(StrEnum):
         SENSOR = "sensor"
         BINARY_SENSOR = "binary_sensor"
+        BUTTON = "button"
 
     class EntityCategory(StrEnum):
         CONFIG = "config"
@@ -80,7 +82,11 @@ def _install_ha_stubs() -> None:
 
     # homeassistant.exceptions
     class HomeAssistantError(Exception):
-        pass
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            super().__init__(*args)
+            self.translation_domain = kwargs.get("translation_domain")
+            self.translation_key = kwargs.get("translation_key")
+            self.translation_placeholders = kwargs.get("translation_placeholders")
 
     class ConfigEntryNotReady(HomeAssistantError):
         pass
@@ -154,6 +160,7 @@ def _install_ha_stubs() -> None:
     class SensorEntityDescription:
         key: str = ""
         name: str | None = None
+        translation_key: str | None = None
         icon: str | None = None
         native_unit_of_measurement: str | None = None
         suggested_unit_of_measurement: str | None = None
@@ -164,6 +171,11 @@ def _install_ha_stubs() -> None:
 
     class SensorEntity:
         _attr_extra_state_attributes: dict[str, Any] = {}
+        _attr_name: str | None = None
+
+        @property
+        def name(self) -> str | None:
+            return self._attr_name
 
         @property
         def extra_state_attributes(self) -> dict[str, Any]:
@@ -182,11 +194,17 @@ def _install_ha_stubs() -> None:
     class BinarySensorEntityDescription:
         key: str = ""
         name: str | None = None
+        translation_key: str | None = None
         device_class: Any = None
         entity_category: Any = None
 
     class BinarySensorEntity:
         _attr_extra_state_attributes: dict[str, Any] = {}
+        _attr_name: str | None = None
+
+        @property
+        def name(self) -> str | None:
+            return self._attr_name
 
         @property
         def extra_state_attributes(self) -> dict[str, Any]:
@@ -196,6 +214,30 @@ def _install_ha_stubs() -> None:
     ha_bin.BinarySensorEntityDescription = BinarySensorEntityDescription
     ha_bin.BinarySensorEntity = BinarySensorEntity
 
+    # homeassistant.components.button
+    class ButtonDeviceClass(StrEnum):
+        RESTART = "restart"
+
+    @dataclass(frozen=True, kw_only=True)
+    class ButtonEntityDescription:
+        key: str = ""
+        name: str | None = None
+        translation_key: str | None = None
+        icon: str | None = None
+        device_class: Any = None
+        entity_category: Any = None
+
+    class ButtonEntity:
+        _attr_unique_id: str | None = None
+
+        @property
+        def unique_id(self) -> str | None:
+            return self._attr_unique_id
+
+    ha_btn.ButtonDeviceClass = ButtonDeviceClass
+    ha_btn.ButtonEntityDescription = ButtonEntityDescription
+    ha_btn.ButtonEntity = ButtonEntity
+
     # homeassistant.helpers.*
     ha_disp.async_dispatcher_send = MagicMock()
     ha_disp.async_dispatcher_connect = MagicMock(return_value=MagicMock())
@@ -204,7 +246,13 @@ def _install_ha_stubs() -> None:
     class DeviceInfo(dict):
         pass
 
+    class DeviceEntry:
+        def __init__(self, identifiers: set[tuple[str, str]]) -> None:
+            self.identifiers = identifiers
+
     ha_dev.DeviceInfo = DeviceInfo
+    ha_dev.DeviceEntry = DeviceEntry
+    ha_helpers.device_registry = ha_dev
     ha_ep.AddEntitiesCallback = Any
     ha_ep.async_get_current_platform = MagicMock()
 

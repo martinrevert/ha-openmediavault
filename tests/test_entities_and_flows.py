@@ -15,12 +15,25 @@ from homeassistant.const import (
     CONF_USERNAME,
     CONF_VERIFY_SSL,
 )
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.exceptions import (
+    ConfigEntryAuthFailed,
+    ConfigEntryNotReady,
+    HomeAssistantError,
+)
+from homeassistant.helpers.device_registry import DeviceEntry
 
-from custom_components.openmediavault import async_setup_entry, async_unload_entry
+from custom_components.openmediavault import (
+    async_remove_config_entry_device,
+    async_setup_entry,
+    async_unload_entry,
+)
 from custom_components.openmediavault.binary_sensor import OMVBinarySensor
 from custom_components.openmediavault.binary_sensor_types import (
     SENSOR_TYPES as BINARY_SENSOR_TYPES,
+)
+from custom_components.openmediavault.button import (
+    OMVSystemButton,
+    async_setup_entry as button_async_setup_entry,
 )
 from custom_components.openmediavault.config_flow import (
     OMVConfigFlow,
@@ -90,7 +103,8 @@ def test_sensor_and_disk_entities_and_device_info() -> None:
     """OMVSensor and OMVDiskSensor expose native_value, unique_id, and HTTPS device_info."""
     ctrl = _make_ctrl(use_ssl=True)
     cpu = OMVSensor("OMV", "", ctrl, SENSOR_TYPES["system_cpuUsage"])
-    assert cpu.name == "CPU load"
+    assert cpu.entity_description.translation_key == "cpu_load"
+    assert cpu.name is None
     assert cpu.unique_id == "omv-system_cpuUsage"
     assert cpu.native_value == 12.5
     assert cpu.available is True
@@ -159,6 +173,55 @@ async def test_uptime_and_kvm_sensor_actions() -> None:
 
     ctrl.api.query.return_value = {"data": [{"vmname": "vm1", "state": "shutoff"}]}
     await kvm.start()
+
+    # Translatable HomeAssistantError when VM is in wrong state
+    with pytest.raises(HomeAssistantError) as err_stop:
+        await kvm.stop()
+    assert err_stop.value.translation_key == "vm_not_running"
+
+    ctrl.api.query.return_value = {"data": [{"vmname": "vm1", "state": "running"}]}
+    with pytest.raises(HomeAssistantError) as err_start:
+        await kvm.start()
+    assert err_start.value.translation_key == "vm_not_powered_off"
+
+
+@pytest.mark.asyncio
+async def test_button_platform_and_stale_device_removal() -> None:
+    """Button platform exposes reboot/shutdown buttons and stale sub-devices can be removed."""
+    ctrl = _make_ctrl(use_ssl=True)
+    hass = MagicMock()
+
+    async def _run(func, *args):
+        return func(*args)
+
+    hass.async_add_executor_job.side_effect = _run
+
+    entry = ConfigEntry(data={CONF_NAME: "OMV", CONF_HOST: "192.168.1.10:90", CONF_SSL: True})
+    entry.runtime_data = ctrl
+
+    added: list[OMVSystemButton] = []
+    await button_async_setup_entry(hass, entry, added.extend)
+    assert len(added) == 2
+    assert {b.unique_id for b in added} == {"omv-system_reboot", "omv-system_shutdown"}
+
+    reboot_btn = added[0]
+    reboot_btn.hass = hass
+    assert reboot_btn.available is True
+    assert reboot_btn.device_info["configuration_url"] == "https://192.168.1.10:90"
+    await reboot_btn.async_press()
+    ctrl.api.query.assert_called_with("System", "reboot", {"delay": 0})
+
+    # Disconnected button raises translatable HomeAssistantError
+    ctrl.connected.return_value = False
+    with pytest.raises(HomeAssistantError) as err_btn:
+        await reboot_btn.async_press()
+    assert err_btn.value.translation_key == "not_connected"
+
+    # Stale sub-device removal allowed; active System device protected
+    sys_dev = DeviceEntry(identifiers={("openmediavault", "omv8")})
+    stale_dev = DeviceEntry(identifiers={("openmediavault", "old-disk")})
+    assert await async_remove_config_entry_device(hass, entry, sys_dev) is False
+    assert await async_remove_config_entry_device(hass, entry, stale_dev) is True
 
 
 def test_options_flow_does_not_set_readonly_config_entry() -> None:

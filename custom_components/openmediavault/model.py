@@ -142,19 +142,14 @@ class OMVEntity:
             self._data = omv_controller.data[self.entity_description.data_path][
                 self._uid
             ]
+            if self.entity_description.name:
+                self._attr_name = f"{self._data[self.entity_description.data_name]} {self.entity_description.name}"
+            else:
+                self._attr_name = f"{self._data[self.entity_description.data_name]}"
         else:
             self._data = omv_controller.data[self.entity_description.data_path]
-
-    @property
-    def name(self) -> str:
-        """Return the name for this entity"""
-        if not self._uid:
-            return f"{self.entity_description.name}"
-
-        if self.entity_description.name:
-            return f"{self._data[self.entity_description.data_name]} {self.entity_description.name}"
-
-        return f"{self._data[self.entity_description.data_name]}"
+            if not self.entity_description.translation_key and self.entity_description.name:
+                self._attr_name = f"{self.entity_description.name}"
 
     @property
     def unique_id(self) -> str:

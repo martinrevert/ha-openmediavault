@@ -2,8 +2,9 @@
 from homeassistant.const import Platform
 
 PLATFORMS = [
-    Platform.SENSOR,
     Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.SENSOR,
 ]
 
 DOMAIN = "openmediavault"

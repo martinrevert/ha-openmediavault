@@ -36,7 +36,7 @@ class OMVBinarySensorEntityDescription(BinarySensorEntityDescription):
 SENSOR_TYPES = {
     "system_pkgUpdatesAvailable": OMVBinarySensorEntityDescription(
         key="system_pkgUpdatesAvailable",
-        name="Update available",
+        translation_key="update_available",
         icon_enabled="",
         icon_disabled="",
         device_class=BinarySensorDeviceClass.UPDATE,
@@ -50,7 +50,7 @@ SENSOR_TYPES = {
     ),
     "system_rebootRequired": OMVBinarySensorEntityDescription(
         key="system_rebootRequired",
-        name="Reboot pending",
+        translation_key="reboot_pending",
         icon_enabled="",
         icon_disabled="",
         device_class=None,
@@ -64,7 +64,7 @@ SENSOR_TYPES = {
     ),
     "system_configDirty": OMVBinarySensorEntityDescription(
         key="system_configDirty",
-        name="Config dirty",
+        translation_key="config_dirty",
         icon_enabled="",
         icon_disabled="",
         device_class=None,

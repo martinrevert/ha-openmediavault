@@ -5,7 +5,9 @@ from collections.abc import Mapping
 from datetime import date, datetime
 from decimal import Decimal
 from homeassistant.components.sensor import SensorEntity
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.typing import StateType
+from .const import DOMAIN
 from .helper import format_attribute
 from .model import model_async_setup_entry, OMVEntity
 from .sensor_types import (
@@ -139,8 +141,11 @@ class OMVKVMSensor(OMVSensor):
                     break
 
         if state != "shutoff":
-            _LOGGER.warning("VM %s is not powered off", self._data["vmname"])
-            return
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="vm_not_powered_off",
+                translation_placeholders={"vm": self._data["vmname"]},
+            )
 
         await self.hass.async_add_executor_job(
             self._ctrl.api.query,
@@ -167,8 +172,11 @@ class OMVKVMSensor(OMVSensor):
                     break
 
         if state != "running":
-            _LOGGER.warning("VM %s is not running", self._data["vmname"])
-            return
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="vm_not_running",
+                translation_placeholders={"vm": self._data["vmname"]},
+            )
 
         await self.hass.async_add_executor_job(
             self._ctrl.api.query,
@@ -195,8 +203,11 @@ class OMVKVMSensor(OMVSensor):
                     break
 
         if state != "running":
-            _LOGGER.warning("VM %s is not running", self._data["vmname"])
-            return
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="vm_not_running",
+                translation_placeholders={"vm": self._data["vmname"]},
+            )
 
         await self.hass.async_add_executor_job(
             self._ctrl.api.query,

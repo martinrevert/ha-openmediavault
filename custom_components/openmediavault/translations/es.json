@@ -63,5 +63,74 @@
                 "description": "Configurar opciones de la integración"
             }
         }
+    },
+    "entity": {
+        "sensor": {
+            "cpu_load": {
+                "name": "Carga de CPU"
+            },
+            "memory": {
+                "name": "Memoria"
+            },
+            "uptime": {
+                "name": "Tiempo activo"
+            }
+        },
+        "binary_sensor": {
+            "update_available": {
+                "name": "Actualización disponible"
+            },
+            "reboot_pending": {
+                "name": "Reinicio pendiente"
+            },
+            "config_dirty": {
+                "name": "Cambios sin aplicar"
+            }
+        },
+        "button": {
+            "system_reboot": {
+                "name": "Reiniciar"
+            },
+            "system_shutdown": {
+                "name": "Apagar"
+            }
+        }
+    },
+    "services": {
+        "system_reboot": {
+            "name": "Reiniciar OpenMediaVault",
+            "description": "Reinicia el sistema OpenMediaVault (selecciona el sensor de tiempo activo)."
+        },
+        "system_shutdown": {
+            "name": "Apagar OpenMediaVault",
+            "description": "Apaga el sistema OpenMediaVault (selecciona el sensor de tiempo activo)."
+        },
+        "kvm_start": {
+            "name": "Iniciar máquina virtual KVM",
+            "description": "Inicia una máquina virtual KVM apagada."
+        },
+        "kvm_stop": {
+            "name": "Detener máquina virtual KVM",
+            "description": "Detiene una máquina virtual KVM en ejecución."
+        },
+        "kvm_restart": {
+            "name": "Reiniciar máquina virtual KVM",
+            "description": "Reinicia una máquina virtual KVM en ejecución."
+        },
+        "kvm_snapshot": {
+            "name": "Crear snapshot KVM",
+            "description": "Crea una instantánea (snapshot) de una máquina virtual KVM."
+        }
+    },
+    "exceptions": {
+        "not_connected": {
+            "message": "OpenMediaVault no está conectado en este momento."
+        },
+        "vm_not_powered_off": {
+            "message": "La máquina virtual {vm} no está apagada."
+        },
+        "vm_not_running": {
+            "message": "La máquina virtual {vm} no está en ejecución."
+        }
     }
 }

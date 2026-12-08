@@ -63,5 +63,74 @@
                 "description": "Configure integration"
             }
         }
+    },
+    "entity": {
+        "sensor": {
+            "cpu_load": {
+                "name": "CPU load"
+            },
+            "memory": {
+                "name": "Memory"
+            },
+            "uptime": {
+                "name": "Uptime"
+            }
+        },
+        "binary_sensor": {
+            "update_available": {
+                "name": "Update available"
+            },
+            "reboot_pending": {
+                "name": "Reboot pending"
+            },
+            "config_dirty": {
+                "name": "Config dirty"
+            }
+        },
+        "button": {
+            "system_reboot": {
+                "name": "Reboot"
+            },
+            "system_shutdown": {
+                "name": "Shutdown"
+            }
+        }
+    },
+    "services": {
+        "system_reboot": {
+            "name": "Reboot OpenMediaVault",
+            "description": "Reboot OpenMediaVault system (target the Uptime sensor)."
+        },
+        "system_shutdown": {
+            "name": "Shutdown OpenMediaVault",
+            "description": "Shutdown OpenMediaVault system (target the Uptime sensor)."
+        },
+        "kvm_start": {
+            "name": "Start KVM virtual machine",
+            "description": "Start a powered-off KVM virtual machine."
+        },
+        "kvm_stop": {
+            "name": "Stop KVM virtual machine",
+            "description": "Stop a running KVM virtual machine."
+        },
+        "kvm_restart": {
+            "name": "Restart KVM virtual machine",
+            "description": "Restart a running KVM virtual machine."
+        },
+        "kvm_snapshot": {
+            "name": "Create KVM snapshot",
+            "description": "Create a snapshot of a KVM virtual machine."
+        }
+    },
+    "exceptions": {
+        "not_connected": {
+            "message": "OpenMediaVault is currently not connected."
+        },
+        "vm_not_powered_off": {
+            "message": "Virtual machine {vm} is not powered off."
+        },
+        "vm_not_running": {
+            "message": "Virtual machine {vm} is not running."
+        }
     }
 }
