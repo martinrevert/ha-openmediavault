@@ -26,6 +26,7 @@ def utc_from_timestamp(timestamp: float) -> datetime:
 # ---------------------------
 def from_entry(entry: Any, param: str, default: Any = "") -> Any:
     """Validate and return str value an API dict"""
+    ret: Any
     if "/" in param:
         for tmp_param in param.split("/"):
             if isinstance(entry, dict) and tmp_param in entry:
@@ -185,9 +186,6 @@ def get_uid(
     uid: str | None = None
     if not key_search:
         key_primary_found = key is not None and key in entry
-        if key_primary_found and key not in entry and not entry[key]:
-            return None
-
         if key_primary_found and key is not None:
             uid = str(entry[key]) if entry[key] else None
         elif key_secondary:
