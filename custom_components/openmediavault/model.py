@@ -255,36 +255,6 @@ class OMVEntity(CoordinatorEntity[OMVControllerData]):
             dev_connection_value=dev_connection_value,
         )
 
-
-def build_subdevice_info(
-    ctrl: OMVControllerData,
-    inst: str,
-    dev_group: str,
-    dev_connection: str = DOMAIN,
-    dev_connection_value: str | None = None,
-) -> DeviceInfo:
-    """Build DeviceInfo for a child device linked to the System device."""
-    conn_val = dev_connection_value or f"{inst}_{dev_group}"
-    target_name = f"{ctrl.instance_name} {dev_group}"
-    ctrl.device_names[(dev_connection, conn_val)] = target_name
-    hostname = ctrl.data.get("hwinfo", {}).get("hostname", inst)
-
-    extra: dict[str, Any] = {}
-    sys_dev_id = getattr(ctrl, "system_device_id", None)
-    if _SUPPORTS_VIA_DEVICE_ID and isinstance(sys_dev_id, str) and sys_dev_id:
-        extra["via_device_id"] = sys_dev_id
-    else:
-        extra["via_device"] = (DOMAIN, f"{hostname}")
-
-    return DeviceInfo(
-        connections={(dev_connection, conn_val)},
-        name=target_name,
-        manufacturer="OpenMediaVault",
-        model=ctrl.omv_model,
-        sw_version=ctrl.omv_version,
-        **extra,
-    )
-
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return the state attributes."""
@@ -315,3 +285,33 @@ def build_subdevice_info(
     async def snapshot(self) -> None:
         """Dummy snapshot function."""
         raise NotImplementedError()
+
+
+def build_subdevice_info(
+    ctrl: OMVControllerData,
+    inst: str,
+    dev_group: str,
+    dev_connection: str = DOMAIN,
+    dev_connection_value: str | None = None,
+) -> DeviceInfo:
+    """Build DeviceInfo for a child device linked to the System device."""
+    conn_val = dev_connection_value or f"{inst}_{dev_group}"
+    target_name = f"{ctrl.instance_name} {dev_group}"
+    ctrl.device_names[(dev_connection, conn_val)] = target_name
+    hostname = ctrl.data.get("hwinfo", {}).get("hostname", inst)
+
+    extra: dict[str, Any] = {}
+    sys_dev_id = getattr(ctrl, "system_device_id", None)
+    if _SUPPORTS_VIA_DEVICE_ID and isinstance(sys_dev_id, str) and sys_dev_id:
+        extra["via_device_id"] = sys_dev_id
+    else:
+        extra["via_device"] = (DOMAIN, f"{hostname}")
+
+    return DeviceInfo(
+        connections={(dev_connection, conn_val)},
+        name=target_name,
+        manufacturer="OpenMediaVault",
+        model=ctrl.omv_model,
+        sw_version=ctrl.omv_version,
+        **extra,
+    )
