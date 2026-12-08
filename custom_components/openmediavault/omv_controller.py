@@ -779,6 +779,9 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 "OK",
                 "HEALTHY",
                 "UNKNOWN",
+                "N/A",
+                "SELF_ASSESSMENT_NOT_SUPPORTED",
+                "NOT_SUPPORTED",
             )
             try:
                 reallocated = int(disk.get("Reallocated_Sector_Ct", 0))

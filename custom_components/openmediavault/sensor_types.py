@@ -58,6 +58,7 @@ DEVICE_ATTRIBUTES_DISK = [
     "model",
     "description",
     "serialnumber",
+    "overallstatus",
     "israid",
     "isroot",
     "isreadonly",
