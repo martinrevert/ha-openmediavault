@@ -56,22 +56,24 @@ def _make_controller(smart_disable: bool = False) -> OMVControllerData:
 
 
 @pytest.mark.parametrize(
-    ("omv_version", "uptime_val"),
+    ("omv_version", "uptime_val", "cpu_field"),
     [
-        ("5.6.26-1", "1 days 02 hours 03 minutes 04 seconds"),
-        ("6.9.16-1", 3600),
-        ("7.7.24-7", 7200),
-        ("8.8.3-1", 10800),
+        ("5.6.26-1", "1 days 02 hours 03 minutes 04 seconds", "cpuUsage"),
+        ("6.9.16-1", 3600, "cpuUsage"),
+        ("7.7.24-7", 7200, "cpuUtilization"),
+        ("8.8.3-1", 10800, "cpuUtilization"),
     ],
 )
 @pytest.mark.asyncio
-async def test_get_hwinfo_versions(omv_version: str, uptime_val: str | int) -> None:
-    """System.getInformation parses cleanly for OMV 5, 6, 7, and 8."""
+async def test_get_hwinfo_versions(
+    omv_version: str, uptime_val: str | int, cpu_field: str
+) -> None:
+    """System.getInformation parses cpuUsage (OMV 5/6) and cpuUtilization (OMV 7/8)."""
     ctrl = _make_controller()
     ctrl.api.async_query.return_value = {
         "hostname": "omv-nas",
         "version": omv_version,
-        "cpuUsage": 23.4,
+        cpu_field: 23.4,
         "memTotal": 4000000000,
         "memUsed": 1000000000,
         "uptime": uptime_val,
@@ -85,6 +87,7 @@ async def test_get_hwinfo_versions(omv_version: str, uptime_val: str | int) -> N
     hw = ctrl.data["hwinfo"]
     assert hw["hostname"] == "omv-nas"
     assert hw["version"] == omv_version
+    assert hw["cpuUsage"] == 23.4
     assert hw["memUsage"] == 25.0
     assert hw["rebootRequired"] is True
     assert hw["pkgUpdatesAvailable"] is True
@@ -204,16 +207,26 @@ async def test_get_service_network_kvm_compose_and_none_safety() -> None:
 
     ctrl.api.async_query.return_value = [
         {
-            "uuid": "net-1",
-            "devicename": "eth0",
+            "uuid": "fa4b1c66-ef79-11e5-87a0-0002b3a176b4",
+            "devicename": "end0",
             "type": "ethernet",
             "link": True,
-            "stats": {"rx_packets": 1000.0, "tx_packets": 500.0},
+            "stats": {"rx_bytes": 1000.0, "tx_bytes": 500.0},
         },
+        {
+            "uuid": "fa4b1c66-ef79-11e5-87a0-0002b3a176b4",
+            "devicename": "wlan0",
+            "type": "wifi",
+            "link": False,
+            "stats": {"rx_bytes": 0.0, "tx_bytes": 0.0},
+        },
+        {"uuid": "fa4b1c66-ef79-11e5-87a0-0002b3a176b4", "devicename": "veth1", "type": "virtual"},
         {"uuid": "net-lo", "devicename": "lo", "type": "loopback"},
     ]
     await ctrl.async_get_network()
-    assert "net-1" in ctrl.data["network"]
+    assert "end0" in ctrl.data["network"]
+    assert "wlan0" in ctrl.data["network"]
+    assert "veth1" not in ctrl.data["network"]
     assert "net-lo" not in ctrl.data["network"]
 
     ctrl.api.async_query.return_value = {

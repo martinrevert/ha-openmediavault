@@ -171,13 +171,15 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
     # ---------------------------
     async def async_get_hwinfo(self) -> None:
         """Get hardware info from OMV."""
+        raw_hwinfo = await self.api.async_query("System", "getInformation")
         self.data["hwinfo"] = parse_api(
             data=self.data["hwinfo"],
-            source=await self.api.async_query("System", "getInformation"),
+            source=raw_hwinfo,
             vals=[
                 {"name": "hostname", "default": "unknown"},
                 {"name": "version", "default": "unknown"},
                 {"name": "cpuUsage", "default": 0.0},
+                {"name": "cpuUtilization", "default": 0.0},
                 {"name": "memTotal", "default": 0},
                 {"name": "memUsed", "default": 0},
                 {"name": "loadAverage_1", "source": "loadAverage/1min", "default": 0.0},
@@ -200,6 +202,10 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
 
         if not self.api.connected():
             return
+
+        # OMV 7/8 reports CPU load under 'cpuUtilization'; OMV 5/6 uses 'cpuUsage'.
+        if isinstance(raw_hwinfo, dict) and "cpuUtilization" in raw_hwinfo:
+            self.data["hwinfo"]["cpuUsage"] = self.data["hwinfo"]["cpuUtilization"]
 
         tmp_uptime = 0
         if int(self.data["hwinfo"]["version"].split(".")[0]) > 5:
@@ -442,9 +448,22 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
     # ---------------------------
     async def async_get_network(self) -> None:
         """Get OMV network interfaces status."""
+        raw_net = await self.api.async_query("Network", "enumerateDevices")
+        # OMV uses placeholder UUID fa4b1c66-ef79-11e5-87a0-0002b3a176b4 for
+        # unmanaged interfaces; replace it with devicename so interfaces do not
+        # overwrite each other (e.g., wlan0 overwriting end0).
+        if isinstance(raw_net, list):
+            for iface in raw_net:
+                if (
+                    isinstance(iface, dict)
+                    and iface.get("uuid") == "fa4b1c66-ef79-11e5-87a0-0002b3a176b4"
+                    and iface.get("devicename")
+                ):
+                    iface["uuid"] = iface["devicename"]
+
         self.data["network"] = parse_api(
             data=self.data["network"],
-            source=await self.api.async_query("Network", "enumerateDevices"),
+            source=raw_net,
             key="uuid",
             vals=[
                 {"name": "uuid"},
@@ -457,8 +476,8 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 {"name": "mtu", "default": 0},
                 {"name": "link", "type": "bool", "default": False},
                 {"name": "wol", "type": "bool", "default": False},
-                {"name": "rx-current", "source": "stats/rx_packets", "default": 0.0},
-                {"name": "tx-current", "source": "stats/tx_packets", "default": 0.0},
+                {"name": "rx-current", "source": "stats/rx_bytes", "default": 0.0},
+                {"name": "tx-current", "source": "stats/tx_bytes", "default": 0.0},
             ],
             ensure_vals=[
                 {"name": "rx-previous", "default": 0.0},
@@ -468,6 +487,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             ],
             skip=[
                 {"name": "type", "value": "loopback"},
+                {"name": "type", "value": "virtual"},
             ],
         )
 
