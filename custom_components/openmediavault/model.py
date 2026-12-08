@@ -123,7 +123,7 @@ def model_update_items(
             uid_data = omv_controller.data.get(uid_sensor.data_path, {})
             for uid in uid_data:
                 item_id = (
-                    f"{inst}-{sensor}-{str(uid_data[uid][uid_sensor.data_reference]).lower()}"
+                    f"{inst}-{sensor}-{str(uid_data[uid].get(uid_sensor.data_reference, uid)).lower()}"
                 )
                 if tmp := _register_entity(sensors, item_id, uid, uid_sensor):
                     sensors[item_id] = tmp
