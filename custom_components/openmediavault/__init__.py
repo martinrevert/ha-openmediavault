@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_HOST, CONF_SSL
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 
@@ -27,6 +28,26 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: OMVConfigEntry) -
     await controller.async_config_entry_first_refresh()
 
     config_entry.runtime_data = controller
+
+    hostname = controller.data.get("hwinfo", {}).get(
+        "hostname", controller.instance_name
+    )
+    protocol = "https" if config_entry.data.get(CONF_SSL, False) else "http"
+    system_name = f"{controller.instance_name} System"
+    controller.device_names[(DOMAIN, str(hostname))] = system_name
+    dev_reg = dr.async_get(hass)
+    system_device = dev_reg.async_get_or_create(
+        config_entry_id=config_entry.entry_id,
+        connections={(DOMAIN, str(hostname))},
+        identifiers={(DOMAIN, str(hostname))},
+        name=system_name,
+        manufacturer="OpenMediaVault",
+        model=controller.omv_model,
+        sw_version=controller.omv_version,
+        configuration_url=f"{protocol}://{config_entry.data[CONF_HOST]}",
+    )
+    sys_id = getattr(system_device, "id", None)
+    controller.system_device_id = sys_id if isinstance(sys_id, str) else None
 
     await hass.config_entries.async_forward_entry_setups(config_entry, PLATFORMS)
     # Adaptive cleanup: drop entities/devices that no longer exist on this

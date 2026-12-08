@@ -497,3 +497,22 @@ def test_i18n_translations_and_entity_keys() -> None:
     assert fs_avail._attr_translation_placeholders == {"name": "sdb1"}
     assert fs_avail.name is None
 
+
+def test_subdevice_uses_via_device_id_when_supported() -> None:
+    """Sub-devices use via_device_id on HA 2026+ and fall back to via_device."""
+    from custom_components.openmediavault import model as omv_model
+
+    ctrl = _make_ctrl()
+    ctrl.system_device_id = "sys-dev-uuid-123"
+    disk = OMVDiskSensor("OMV", "sda", ctrl, SENSOR_TYPES["disk"])
+
+    with patch.object(omv_model, "_SUPPORTS_VIA_DEVICE_ID", True):
+        info = disk.device_info
+    assert info["via_device_id"] == "sys-dev-uuid-123"
+    assert "via_device" not in info
+
+    with patch.object(omv_model, "_SUPPORTS_VIA_DEVICE_ID", False):
+        legacy_info = disk.device_info
+    assert legacy_info["via_device"] == ("openmediavault", "omv8")
+    assert "via_device_id" not in legacy_info
+

@@ -64,6 +64,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         self.name = self.instance_name
         self.active_unique_ids: set[str] = set()
         self.device_names: dict[tuple[str, str], str] = {}
+        self.system_device_id: str | None = None
         self._known_version: str | None = None
         self.host = config_entry.data[CONF_HOST]
         scan_interval = config_entry.options.get(

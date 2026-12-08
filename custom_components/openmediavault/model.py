@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import inspect
 from logging import getLogger
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_ATTRIBUTION, CONF_HOST, CONF_NAME, CONF_SSL
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import entity_platform
+from homeassistant.helpers import device_registry as dr, entity_platform
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -18,6 +19,20 @@ from .helper import format_attribute
 from .omv_controller import OMVControllerData
 
 _LOGGER = getLogger(__name__)
+
+
+def _supports_via_device_id() -> bool:
+    """Return True if HA's DeviceRegistry supports via_device_id (HA 2026+)."""
+    try:
+        return (
+            "via_device_id"
+            in inspect.signature(dr.DeviceRegistry.async_get_or_create).parameters
+        )
+    except (AttributeError, TypeError, ValueError):
+        return False
+
+
+_SUPPORTS_VIA_DEVICE_ID = _supports_via_device_id()
 
 
 # ---------------------------
@@ -232,14 +247,19 @@ class OMVEntity(CoordinatorEntity[OMVControllerData]):
                 configuration_url=f"{protocol}://{self._ctrl.config_entry.data[CONF_HOST]}",
             )
 
-        return DeviceInfo(
+        info = DeviceInfo(
             connections={(dev_connection, f"{dev_connection_value}")},
             name=target_name,
             manufacturer="OpenMediaVault",
             model=self._ctrl.omv_model,
             sw_version=self._ctrl.omv_version,
-            via_device=(DOMAIN, f"{hostname}"),
         )
+        sys_dev_id = getattr(self._ctrl, "system_device_id", None)
+        if _SUPPORTS_VIA_DEVICE_ID and isinstance(sys_dev_id, str) and sys_dev_id:
+            info["via_device_id"] = sys_dev_id
+        else:
+            info["via_device"] = (DOMAIN, f"{hostname}")
+        return info
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
