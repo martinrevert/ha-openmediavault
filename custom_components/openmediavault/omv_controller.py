@@ -139,7 +139,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 is_fixable=False,
                 severity=ir.IssueSeverity.WARNING,
                 translation_key="reboot_required",
-                translation_placeholders={"name": self.name},
+                translation_placeholders={"name": self.instance_name},
             )
         else:
             ir.async_delete_issue(self.hass, DOMAIN, reboot_id)
@@ -153,7 +153,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 is_fixable=False,
                 severity=ir.IssueSeverity.WARNING,
                 translation_key="config_dirty",
-                translation_placeholders={"name": self.name},
+                translation_placeholders={"name": self.instance_name},
             )
         else:
             ir.async_delete_issue(self.hass, DOMAIN, dirty_id)
@@ -168,7 +168,10 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                     is_fixable=False,
                     severity=ir.IssueSeverity.ERROR,
                     translation_key="disk_smart_problem",
-                    translation_placeholders={"name": self.name, "disk": str(uid)},
+                    translation_placeholders={
+                        "name": self.instance_name,
+                        "disk": str(uid),
+                    },
                 )
             else:
                 ir.async_delete_issue(self.hass, DOMAIN, smart_id)

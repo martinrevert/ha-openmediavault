@@ -143,7 +143,11 @@ class OMVEntity(CoordinatorEntity[OMVControllerData]):
 
         data = self._data
         if self._uid:
-            if self.entity_description.name:
+            if self.entity_description.translation_key:
+                self._attr_translation_placeholders = {
+                    "name": str(data[self.entity_description.data_name])
+                }
+            elif self.entity_description.name:
                 self._attr_name = (
                     f"{data[self.entity_description.data_name]} "
                     f"{self.entity_description.name}"

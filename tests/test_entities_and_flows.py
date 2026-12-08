@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -443,3 +445,50 @@ async def test_setup_entry_auth_failed_and_not_ready() -> None:
         assert entry.runtime_data is ctrl
         assert await async_unload_entry(hass, entry) is True
         ctrl.async_reset.assert_awaited_once()
+
+
+def test_i18n_translations_and_entity_keys() -> None:
+    """strings.json, en.json, and es.json stay in parity and cover all translation_keys."""
+    comp_dir = (
+        Path(__file__).resolve().parent.parent
+        / "custom_components"
+        / "openmediavault"
+    )
+    strings = json.loads((comp_dir / "strings.json").read_text(encoding="utf-8"))
+    en = json.loads(
+        (comp_dir / "translations" / "en.json").read_text(encoding="utf-8")
+    )
+    es = json.loads(
+        (comp_dir / "translations" / "es.json").read_text(encoding="utf-8")
+    )
+
+    assert strings == en
+
+    def _keys(obj: dict[str, object], prefix: str = "") -> set[str]:
+        out: set[str] = set()
+        for k, v in obj.items():
+            full = f"{prefix}.{k}" if prefix else k
+            if isinstance(v, dict):
+                out |= _keys(v, full)
+            else:
+                out.add(full)
+        return out
+
+    assert _keys(strings) == _keys(es)
+
+    for desc in SENSOR_TYPES.values():
+        if desc.translation_key:
+            assert desc.translation_key in strings["entity"]["sensor"]
+            assert desc.translation_key in es["entity"]["sensor"]
+
+    for desc in BINARY_SENSOR_TYPES.values():
+        if desc.translation_key:
+            assert desc.translation_key in strings["entity"]["binary_sensor"]
+            assert desc.translation_key in es["entity"]["binary_sensor"]
+
+    ctrl = _make_ctrl()
+    fs_avail = OMVSensor("OMV", "u1", ctrl, SENSOR_TYPES["fs_available"])
+    assert fs_avail.entity_description.translation_key == "fs_available"
+    assert fs_avail._attr_translation_placeholders == {"name": "sdb1"}
+    assert fs_avail.name is None
+

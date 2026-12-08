@@ -79,7 +79,7 @@ SENSOR_TYPES = {
     ),
     "disk_smart_problem": OMVBinarySensorEntityDescription(
         key="disk_smart_problem",
-        name="S.M.A.R.T. problem",
+        translation_key="disk_smart_problem",
         icon_enabled="mdi:harddisk-remove",
         icon_disabled="mdi:harddisk",
         device_class=BinarySensorDeviceClass.PROBLEM,
@@ -93,7 +93,7 @@ SENSOR_TYPES = {
     ),
     "service": OMVBinarySensorEntityDescription(
         key="service",
-        name="service",
+        translation_key="service",
         icon_enabled="mdi:cog",
         icon_disabled="mdi:cog-off",
         device_class=None,

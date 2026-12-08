@@ -206,7 +206,7 @@ SENSOR_TYPES = {
     ),
     "fs_available": OMVSensorEntityDescription(
         key="fs_available",
-        name="Available",
+        translation_key="fs_available",
         icon="mdi:harddisk",
         native_unit_of_measurement=UnitOfInformation.GIGABYTES,
         suggested_display_precision=1,
@@ -240,7 +240,7 @@ SENSOR_TYPES = {
     ),
     "network_tx": OMVSensorEntityDescription(
         key="network_tx",
-        name="TX",
+        translation_key="network_tx",
         icon="mdi:upload-network-outline",
         native_unit_of_measurement=UnitOfDataRate.BITS_PER_SECOND,
         suggested_unit_of_measurement=UnitOfDataRate.KILOBYTES_PER_SECOND,
@@ -258,7 +258,7 @@ SENSOR_TYPES = {
     ),
     "network_rx": OMVSensorEntityDescription(
         key="network_rx",
-        name="RX",
+        translation_key="network_rx",
         icon="mdi:download-network-outline",
         native_unit_of_measurement=UnitOfDataRate.BITS_PER_SECOND,
         suggested_unit_of_measurement=UnitOfDataRate.KILOBYTES_PER_SECOND,

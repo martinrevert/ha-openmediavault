@@ -90,6 +90,15 @@
             },
             "uptime": {
                 "name": "Tiempo activo"
+            },
+            "fs_available": {
+                "name": "{name} disponible"
+            },
+            "network_tx": {
+                "name": "{name} TX"
+            },
+            "network_rx": {
+                "name": "{name} RX"
             }
         },
         "binary_sensor": {
@@ -101,6 +110,12 @@
             },
             "config_dirty": {
                 "name": "Cambios sin aplicar"
+            },
+            "disk_smart_problem": {
+                "name": "{name} problema S.M.A.R.T."
+            },
+            "service": {
+                "name": "Servicio {name}"
             }
         },
         "button": {
