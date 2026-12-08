@@ -212,22 +212,28 @@ async def test_api_error_strings_and_controller_partial_failures() -> None:
 
 
 def test_update_entity_release_notes_many_packages() -> None:
-    """Cover update.py release_notes truncation (>10 packages) and up-to-date state."""
+    """Cover update.py release_summary truncation (>15 packages) and up-to-date state."""
     from custom_components.openmediavault.update import OMVSystemUpdate
 
     ctrl = _make_ctrl()
     ctrl.data["hwinfo"]["pkgUpdatesAvailable"] = True
-    ctrl.data["apt"] = [{"name": f"pkg-{i}", "version": "1.0"} for i in range(12)]
+    ctrl.data["apt"] = [{"name": f"pkg-{i}", "version": "1.0"} for i in range(17)]
     upd = OMVSystemUpdate("OMV", ctrl)
-    assert upd.latest_version == "8.8.3-1 (+12 pkg)"
-    notes = upd.release_notes()
-    assert notes is not None
-    assert "pkg-0" in notes and "and 2 more" in notes
+    assert upd.latest_version == "8.8.3-1 (+17 pkg)"
+    summary = upd.release_summary
+    assert summary is not None
+    assert "pkg-0" in summary and "and 2 more" in summary
+
+    ctrl.data["apt"] = []
+    ctrl.data["hwinfo"]["availablePkgUpdates"] = 3
+    assert upd.release_summary == "3 package update(s) available in OpenMediaVault."
 
     ctrl.data["hwinfo"]["pkgUpdatesAvailable"] = False
-    ctrl.data["apt"] = []
     assert upd.latest_version == upd.installed_version
-    assert upd.release_notes() is None
+    assert upd.release_summary is None
+
+    ctrl.data["hwinfo"] = {}
+    assert upd.latest_version is None
 
 
 @pytest.mark.asyncio
@@ -281,6 +287,8 @@ async def test_init_device_listener_guards_and_config_flow_errors() -> None:
     flow.hass = MagicMock()
     flow.hass.config_entries.async_entries.return_value = [entry]
     flow.async_show_form = MagicMock(return_value={"type": "form"})
+    flow.async_set_unique_id = AsyncMock()
+    flow._abort_if_unique_id_configured = MagicMock()
     res_dup = await flow.async_step_user(
         {CONF_NAME: "OMV", CONF_HOST: "h", CONF_USERNAME: "u", CONF_PASSWORD: "p", CONF_SSL: False, CONF_VERIFY_SSL: True}
     )
@@ -312,3 +320,26 @@ async def test_init_device_listener_guards_and_config_flow_errors() -> None:
     api._connected = True
     assert await api.async_query("Sys", "get") is None
     assert api.connected() is False
+
+    # JSONDecodeError in async_query
+    resp.status = 200
+    resp.text = AsyncMock(return_value="not-valid-json")
+    api._connected = True
+    assert await api.async_query("Sys", "get") is None
+
+    # OMVComposeButton error guards (disconnected & missing container)
+    from homeassistant.exceptions import HomeAssistantError
+    from custom_components.openmediavault.button import (
+        COMPOSE_BUTTON_DESCRIPTIONS,
+        OMVComposeButton,
+    )
+
+    cctrl = _make_ctrl()
+    cbtn = OMVComposeButton("OMV", "portainer", cctrl, COMPOSE_BUTTON_DESCRIPTIONS[0])
+    cctrl.data["compose"] = {}
+    assert cbtn.available is False
+    with pytest.raises(HomeAssistantError):
+        await cbtn.async_press()
+    cctrl.connected.return_value = False
+    with pytest.raises(HomeAssistantError):
+        await cbtn.async_press()
