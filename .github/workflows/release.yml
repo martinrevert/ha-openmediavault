@@ -110,14 +110,17 @@ jobs:
           python-version: "3.13"
 
       - name: Install dev dependencies
-        run: pip install ruff pytest pytest-cov pytest-asyncio aiohttp voluptuous
+        run: pip install ruff mypy pytest pytest-cov pytest-asyncio aiohttp voluptuous
 
       - name: Lint with ruff
         run: ruff check custom_components tests
 
-      - name: Enforce 100% test pass rate and >=80% coverage
+      - name: Type-check with mypy
+        run: mypy custom_components/openmediavault
+
+      - name: Enforce 100% test pass rate and >=85% coverage
         run: |
-          pytest -v --cov=custom_components/openmediavault --cov-report=term-missing --cov-fail-under=80 --junitxml=junit.xml
+          pytest -v --cov=custom_components/openmediavault --cov-report=term-missing --cov-fail-under=85 --junitxml=junit.xml
           python3 - <<'PY'
           import sys
           import xml.etree.ElementTree as ET

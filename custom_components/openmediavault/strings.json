@@ -1,5 +1,6 @@
 {
     "config": {
+        "flow_title": "{name} ({host})",
         "step": {
             "user": {
                 "title": "Set up OpenMediaVault",
@@ -7,6 +8,17 @@
                 "data": {
                     "name": "Name of the integration",
                     "host": "Host",
+                    "username": "Username",
+                    "password": "Password",
+                    "ssl": "Use SSL",
+                    "verify_ssl": "Verify SSL certificate"
+                }
+            },
+            "zeroconf_confirm": {
+                "title": "Discovered OpenMediaVault server",
+                "description": "Enter credentials to connect to OpenMediaVault at {host}.",
+                "data": {
+                    "name": "Name of the integration",
                     "username": "Username",
                     "password": "Password",
                     "ssl": "Use SSL",
@@ -69,6 +81,9 @@
             "cpu_load": {
                 "name": "CPU load"
             },
+            "cpu_temperature": {
+                "name": "CPU temperature"
+            },
             "memory": {
                 "name": "Memory"
             },
@@ -93,6 +108,11 @@
             },
             "system_shutdown": {
                 "name": "Shutdown"
+            }
+        },
+        "update": {
+            "system_updates": {
+                "name": "System updates"
             }
         }
     },
@@ -120,6 +140,18 @@
         "kvm_snapshot": {
             "name": "Create KVM snapshot",
             "description": "Create a snapshot of a KVM virtual machine."
+        },
+        "compose_start": {
+            "name": "Start Docker container",
+            "description": "Start an OpenMediaVault Compose Docker container."
+        },
+        "compose_stop": {
+            "name": "Stop Docker container",
+            "description": "Stop an OpenMediaVault Compose Docker container."
+        },
+        "compose_restart": {
+            "name": "Restart Docker container",
+            "description": "Restart an OpenMediaVault Compose Docker container."
         }
     },
     "exceptions": {
@@ -131,6 +163,20 @@
         },
         "vm_not_running": {
             "message": "Virtual machine {vm} is not running."
+        }
+    },
+    "issues": {
+        "reboot_required": {
+            "title": "Reboot required on {name}",
+            "description": "OpenMediaVault server **{name}** requires a reboot to complete pending system updates."
+        },
+        "config_dirty": {
+            "title": "Pending configuration changes on {name}",
+            "description": "OpenMediaVault server **{name}** has unapplied configuration changes in its Web UI."
+        },
+        "disk_smart_problem": {
+            "title": "S.M.A.R.T. health issue on {name} ({disk})",
+            "description": "Disk **{disk}** on OpenMediaVault server **{name}** reported a S.M.A.R.T. warning or reallocated sectors. Check disk health and backups."
         }
     }
 }

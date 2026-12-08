@@ -21,6 +21,7 @@ from homeassistant.exceptions import (
     HomeAssistantError,
 )
 from homeassistant.helpers.device_registry import DeviceEntry
+from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from custom_components.openmediavault import (
     async_remove_config_entry_device,
@@ -45,12 +46,17 @@ from custom_components.openmediavault.const import (
 )
 from custom_components.openmediavault.model import model_update_items
 from custom_components.openmediavault.sensor import (
+    OMVComposeSensor,
     OMVDiskSensor,
     OMVKVMSensor,
     OMVSensor,
     OMVUptimeSensor,
 )
 from custom_components.openmediavault.sensor_types import SENSOR_TYPES
+from custom_components.openmediavault.update import (
+    OMVSystemUpdate,
+    async_setup_entry as update_async_setup_entry,
+)
 
 
 def _make_ctrl(use_ssl: bool = False) -> MagicMock:
@@ -95,9 +101,19 @@ def _make_ctrl(use_ssl: bool = False) -> MagicMock:
         "kvm": {
             "vm1": {"vmname": "vm1", "type": "qemu", "state": "running"},
         },
-        "fs": {},
+        "fs": {
+            "u1": {
+                "uuid": "u1",
+                "devicename": "sdb1",
+                "percentage": 3,
+                "available": 895.2,
+                "size": 915.8,
+            }
+        },
         "network": {},
+        "apt": [],
     }
+    ctrl.async_request_refresh = AsyncMock()
     return ctrl
 
 
@@ -143,9 +159,11 @@ def test_model_update_items_registers_compose_and_system_entities() -> None:
         "OMVDiskSensor": OMVDiskSensor,
         "OMVUptimeSensor": OMVUptimeSensor,
         "OMVKVMSensor": OMVKVMSensor,
+        "OMVComposeSensor": OMVComposeSensor,
     }
     model_update_items("OMV", ctrl, added.extend, sensors, SENSOR_TYPES, dispatcher)
     assert any(e.unique_id == "omv-compose-portainer" for e in added)
+    assert any(e.unique_id == "omv-fs_available-u1" for e in added)
     assert any(e.unique_id == "omv-system_cpuUsage" for e in added)
 
 
@@ -176,6 +194,84 @@ async def test_uptime_and_kvm_sensor_actions() -> None:
     with pytest.raises(HomeAssistantError) as err_start:
         await kvm.start()
     assert err_start.value.translation_key == "vm_not_powered_off"
+
+    # Compose container control actions
+    comp = OMVComposeSensor("OMV", "portainer", ctrl, SENSOR_TYPES["compose"])
+    await comp.restart()
+    await comp.stop()
+    await comp.start()
+    ctrl.api.async_query.assert_awaited_with(
+        "compose",
+        "doContainerCommand",
+        {"id": "portainer", "command": "start", "command2": ""},
+    )
+    assert ctrl.async_request_refresh.await_count == 3
+
+    ctrl.connected.return_value = False
+    with pytest.raises(HomeAssistantError) as err_comp:
+        await comp.restart()
+    assert err_comp.value.translation_key == "not_connected"
+
+
+@pytest.mark.asyncio
+async def test_update_entity_and_zeroconf_discovery() -> None:
+    """UpdateEntity exposes OMV version/packages and Zeroconf discovers OMV hosts."""
+    ctrl = _make_ctrl(use_ssl=True)
+    hass = MagicMock()
+    entry = ConfigEntry(
+        data={CONF_NAME: "OMV", CONF_HOST: "192.168.1.10:90", CONF_SSL: True}
+    )
+    entry.runtime_data = ctrl
+
+    added: list[OMVSystemUpdate] = []
+    await update_async_setup_entry(hass, entry, added.extend)
+    assert len(added) == 1
+    upd = added[0]
+    assert upd.available is True
+    assert upd.installed_version == "8.8.3-1"
+    assert upd.latest_version == "8.8.3-1"
+    assert upd.release_summary is None
+    assert upd.device_info["configuration_url"] == "https://192.168.1.10:90"
+
+    # With pending packages
+    ctrl.data["hwinfo"]["pkgUpdatesAvailable"] = True
+    ctrl.data["hwinfo"]["availablePkgUpdates"] = 2
+    ctrl.data["apt"] = [
+        {"name": "openmediavault", "version": "8.8.4-1"},
+        {"name": "docker-ce", "version": "29.10.2"},
+    ]
+    assert upd.latest_version == "8.8.3-1 (+2 pkg)"
+    assert "openmediavault (8.8.4-1)" in (upd.release_summary or "")
+
+    # Zeroconf discovery flow
+    flow = OMVConfigFlow()
+    flow.hass = hass
+    flow.context = {}
+    flow.async_set_unique_id = AsyncMock()
+    flow._abort_if_unique_id_configured = MagicMock()
+    flow.async_show_form = MagicMock(return_value={"type": "form"})
+    flow.async_create_entry = MagicMock(
+        side_effect=lambda title, data: {"type": "create_entry", "title": title, "data": data}
+    )
+
+    info = ZeroconfServiceInfo(
+        host="192.168.1.50", port=90, hostname="openmediavault.local."
+    )
+    assert (await flow.async_step_zeroconf(info))["type"] == "form"
+    with patch("custom_components.openmediavault.config_flow.OpenMediaVaultAPI") as mock_api:
+        mock_api.return_value.async_connect = AsyncMock(return_value=True)
+        mock_api.return_value.async_close = AsyncMock()
+        res = await flow.async_step_zeroconf_confirm(
+            {
+                CONF_NAME: "OMV",
+                CONF_USERNAME: "admin",
+                CONF_PASSWORD: "secret",
+                CONF_SSL: False,
+                CONF_VERIFY_SSL: True,
+            }
+        )
+        assert res["type"] == "create_entry"
+        assert res["data"][CONF_HOST] == "192.168.1.50:90"
 
 
 @pytest.mark.asyncio

@@ -311,6 +311,42 @@ async def test_coordinator_auto_recovers_after_omv_reboot() -> None:
     assert data["compose"]["portainer"]["state"] == "running"
 
 
+@pytest.mark.asyncio
+async def test_cputemp_apt_smart_problem_and_repairs() -> None:
+    """Test CpuTemp, Apt pending packages, SMART health alert, and Repair Issues."""
+    ctrl = _make_controller()
+    ctrl.api.async_query.return_value = {"cputemp": 57.939}
+    await ctrl.async_get_cputemp()
+    assert ctrl.data["hwinfo"]["cpuTemp"] == 57.9
+
+    ctrl.api.async_query.return_value = [
+        {"name": "openmediavault", "version": "8.8.4-1", "oldversion": "8.8.3-1", "summary": "OMV"}
+    ]
+    await ctrl.async_get_apt()
+    assert len(ctrl.data["apt"]) == 1
+    assert ctrl.data["apt"][0]["name"] == "openmediavault"
+
+    # SMART problem detection & repair issues
+    ctrl.data["hwinfo"]["rebootRequired"] = True
+    ctrl.data["hwinfo"]["configDirty"] = True
+    ctrl.data["disk"] = {
+        "sda": {
+            "devicename": "sda",
+            "canonicaldevicefile": "/dev/sda",
+            "wwn": "0x1",
+            "overallstatus": "BAD_SECTOR",
+            "smart_problem": True,
+        }
+    }
+    ctrl._sync_repairs()
+
+    # Clear all issues when healthy
+    ctrl.data["hwinfo"]["rebootRequired"] = False
+    ctrl.data["hwinfo"]["configDirty"] = False
+    ctrl.data["disk"]["sda"]["smart_problem"] = False
+    ctrl._sync_repairs()
+
+
 def test_utc_from_timestamp() -> None:
     """utc_from_timestamp returns timezone-aware UTC datetime without pytz."""
     dt = utc_from_timestamp(1700000000)

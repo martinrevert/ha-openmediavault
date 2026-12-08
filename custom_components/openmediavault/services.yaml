@@ -46,3 +46,27 @@ kvm_snapshot:
     entity:
       integration: openmediavault
       domain: sensor
+
+compose_start:
+  name: Start Docker container
+  description: Start an OpenMediaVault Compose container
+  target:
+    entity:
+      integration: openmediavault
+      domain: sensor
+
+compose_stop:
+  name: Stop Docker container
+  description: Stop an OpenMediaVault Compose container
+  target:
+    entity:
+      integration: openmediavault
+      domain: sensor
+
+compose_restart:
+  name: Restart Docker container
+  description: Restart an OpenMediaVault Compose container
+  target:
+    entity:
+      integration: openmediavault
+      domain: sensor

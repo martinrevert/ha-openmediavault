@@ -15,26 +15,50 @@
 
 ---
 
+## Why `ha-openmediavault`? (Comparison vs Original Integration)
+
+| Capability | Original (`tomaae`) | `ha-openmediavault` (this fork) |
+| :--- | :---: | :---: |
+| **OpenMediaVault 5 / 6** | ✅ | ✅ (Full backwards compatibility) |
+| **OpenMediaVault 7 / 8 (`Synchrony`)** | ❌ Broken login, `401`, CPU `0%`, NIC collision | ✅ Native support (`status: authenticated`, `401`, `cpuUtilization`, NIC UUID fix) |
+| **Home Assistant 2025.12+** | ❌ Options `500` crash & deprecated APIs | ✅ `ConfigEntry.runtime_data`, `OptionsFlow`, `Reconfigure`, `Reauth` |
+| **I/O Architecture** | Sync `requests` + executor threads + `pickle` | ✅ **100% Native Async** (`aiohttp`, `asyncio.gather`, `Store`) |
+| **Auto-recovery after OMV reboot** | ❌ Requires manual Reload | ✅ **`DataUpdateCoordinator`** auto-recovers on next poll |
+| **Native `UpdateEntity` (`Updates` panel)** | ❌ Only binary sensor | ✅ Native `UpdateEntity` with pending APT package list |
+| **Docker Compose Control** | ❌ Read-only sensor | ✅ **`compose_start` / `compose_stop` / `compose_restart`** actions |
+| **CPU Temperature (`openmediavault-cputemp`)** | ❌ | ✅ Native `°C` temperature sensor with Long-Term Statistics |
+| **Filesystem Free Space in GB** | ❌ Attribute only | ✅ Native `GB` `DATA_SIZE` sensor per filesystem |
+| **Disk S.M.A.R.T. Health Alert** | ❌ | ✅ `BinarySensorDeviceClass.PROBLEM` + automatic **Repair Issue** |
+| **Home Assistant Repairs** | ❌ | ✅ Auto-creates & clears Repairs for Reboot, Dirty Config, SMART |
+| **System Control Buttons** | ❌ Hidden entity services only | ✅ Native **Reboot** & **Shutdown** `ButtonEntity` controls |
+| **Zero-Config LAN Discovery** | ❌ | ✅ **Zeroconf (mDNS)** auto-discovery |
+| **Stale Device Cleanup** | ❌ Orphaned devices stuck forever | ✅ `async_remove_config_entry_device` |
+| **CI Quality Gates** | Legacy 2021 tooling | ✅ `ruff`, `mypy`, `hassfest`, 100% test pass rate, >=85% coverage |
+
+---
+
 ## What Changed in This Fork
 
-### OpenMediaVault 8 (`Synchrony`) Compatibility
-* **New OMV 8 login response format:** OMV 8 changed `Session.login` to return `"status": "authenticated"` (to support 2FA) instead of `"authenticated": true`. The client now supports both OMV 5/6/7 and OMV 8+.
-* **HTTP `401` session renewal:** OMV 8 returns HTTP `401` when a session expires instead of HTTP `200` with RPC code `5001`. The client now automatically re-authenticates and retries cleanly without deadlocking.
+### OpenMediaVault 8 (`Synchrony`) Compatibility (with OMV 5/6/7 Backwards Compatibility)
+* **Dual login response format:** Supports both `"status": "authenticated"` (OMV 8+) and `"authenticated": true` (OMV 5/6/7).
+* **CPU load on OMV 7/8:** Reads `"cpuUtilization"` on OMV 7/8 while preserving `"cpuUsage"` on OMV 5/6.
+* **Unmanaged NIC UUID collision & real byte rates:** Prevents unmanaged OMV 8 interfaces sharing placeholder UUID `fa4b1c66-ef79-11e5-87a0-0002b3a176b4` from overwriting active NICs (e.g., `wlan0` overwriting `end0`), filters out Docker `virtual` (`veth*`) interfaces, and computes real `rx_bytes`/`tx_bytes` throughput.
+* **HTTP `401` & RPC `5001`/`5002` session renewal:** Automatically re-authenticates and retries cleanly across all OMV versions.
 * **Resilient RPC handling:** A single failing RPC call (e.g., `Smart.getAttributes` returning HTTP `500` on USB drives without SMART passthrough) no longer drops the entire connection or marks all other sensors/containers `unavailable`.
-* **Safe JSON cookie storage:** Replaced unsafe `pickle` serialization on `.omv_cookies.json` with standard JSON, gracefully ignoring legacy binary cookie files.
+* **Safe async cookie storage:** Replaced unsafe `pickle` serialization with Home Assistant's atomic async `Store` under `.storage/`, persisting only `X-OPENMEDIAVAULT-LOGIN-*` cookies (never stale `X-OPENMEDIAVAULT-SESSIONID`).
 
-### Home Assistant 2025.12+ & Gold / Platinum Async Modernization
-* **100% Native Async I/O (`aiohttp` + `Store` + `asyncio.gather`):** Replaced synchronous `requests` + executor thread-pool calls and synchronous disk `open()` cookie files with native **`aiohttp.ClientSession`**, **`asyncio.Lock`**, parallel RPC queries (`asyncio.gather`), and Home Assistant's atomic async **`Store`** (per-host storage under `.storage/`, never blocking the event loop).
-* **Automatic recovery after OMV reboots or downtime (no manual reload needed):** In the original integration, rebooting or temporarily stopping OpenMediaVault frequently left entities stuck as `unavailable`, forcing you to manually **Reload** the integration in Home Assistant to get data back. With the new **`DataUpdateCoordinator` + `CoordinatorEntity`** architecture (`PARALLEL_UPDATES = 0`), entities cleanly go `unavailable` while OMV is down and **automatically reconnect and restore all sensors, disks, services, and Docker Compose containers** on the very next poll once OMV comes back online—no manual reload ever required.
-* **System control buttons (`button` platform):** Added native **Reboot** and **Shutdown** `ButtonEntity` controls directly on the OpenMediaVault System device (while keeping existing services for backwards compatibility).
-* **Stale device cleanup (`async_remove_config_entry_device`):** Deleted Docker containers, KVM VMs, or disconnected disks can now be removed cleanly from the Home Assistant UI while protecting the active System device.
-* **Native translations (`translation_key`):** Full entity, service, and translatable `HomeAssistantError` exception support in English and Spanish (alongside Dutch, Portuguese BR, and Swedish).
-* **Fixed Options Flow crash (`500 Internal Server Error`):** Removed the deprecated `self.config_entry = config_entry` assignment in `OMVOptionsFlowHandler`.
-* **Reconfigure & Reauthentication flows:** Added `async_step_reconfigure` and `async_step_reauth` / `async_step_reauth_confirm` with automatic `ConfigEntryAuthFailed` detection during both setup and polling.
-* **`ConfigEntry.runtime_data`:** Migrated from legacy `hass.data[DOMAIN]` to typed `OMVConfigEntry = ConfigEntry[OMVControllerData]`.
-* **Removed deprecated APIs & memory leaks:** Replaced `pytz`/`datetime.utcfromtimestamp`, deprecated `DeviceInfo`/`EntityCategory` imports, `CONN_CLASS_LOCAL_POLL`, and non-frozen dataclasses (`@dataclass(frozen=True, kw_only=True)`), and ensured HTTP sessions close cleanly on unload.
-* **Long-Term Statistics:** Added `SensorStateClass.MEASUREMENT` to CPU load, Memory usage, and Filesystem usage sensors.
-* **HTTP timeouts & null safety:** Added explicit `15s` request timeouts and null-safe guards across all controller/KVM/Compose RPC queries.
+### Home Assistant Gold / Platinum Features & Modernization
+* **100% Native Async I/O (`aiohttp` + `Store` + `asyncio.gather`):** Zero synchronous `requests` calls or executor thread-pool blocking; independent RPC queries run in parallel.
+* **Automatic recovery after OMV reboots or downtime (no manual reload needed):** In the original integration, rebooting or temporarily stopping OpenMediaVault frequently left entities stuck as `unavailable`, forcing you to manually **Reload** the integration. With **`DataUpdateCoordinator` + `CoordinatorEntity`** (`PARALLEL_UPDATES = 0`), entities cleanly go `unavailable` while OMV is down and **automatically reconnect and restore all sensors, disks, services, and Docker Compose containers** on the very next poll once OMV comes back online.
+* **Native `UpdateEntity` (`update.py`):** Pending OMV/Debian APT updates appear directly in **Settings → System → Updates** with version info and a list of pending packages (`Apt.enumerateUpgraded`).
+* **Docker Compose container control (`OMVComposeSensor`):** Control any container via `openmediavault.compose_start`, `openmediavault.compose_stop`, and `openmediavault.compose_restart` (ideal for auto-restarting exited containers in automations!).
+* **CPU Temperature, Free GB, and S.M.A.R.T. Health:** Automatic CPU temperature sensor when `openmediavault-cputemp` is installed, native `GB` available-space sensor per filesystem, and `BinarySensorDeviceClass.PROBLEM` S.M.A.R.T. health sensors per disk.
+* **Automatic Home Assistant Repairs (`issue_registry`):** Creates and auto-clears Repairs for pending OMV reboots, unapplied config changes (`configDirty`), and disk S.M.A.R.T. problems.
+* **Zeroconf mDNS auto-discovery:** Automatically detects OpenMediaVault servers on your local network.
+* **System control buttons (`button` platform):** Native **Reboot** and **Shutdown** `ButtonEntity` controls on the System device.
+* **Stale device cleanup (`async_remove_config_entry_device`):** Deleted Docker containers, KVM VMs, or disconnected disks can be removed cleanly from the UI.
+* **Native translations (`translation_key`):** Full entity, service, Repair issue, and `HomeAssistantError` translations in English and Spanish (alongside Dutch, Portuguese BR, and Swedish).
+* **Reconfigure & Reauthentication flows:** Full `async_step_reconfigure` and `async_step_reauth` support with automatic `ConfigEntryAuthFailed` detection during both setup and polling.
 
 ---
 

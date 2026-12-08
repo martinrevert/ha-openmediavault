@@ -31,6 +31,7 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
         "OMVDiskSensor": OMVDiskSensor,
         "OMVUptimeSensor": OMVUptimeSensor,
         "OMVKVMSensor": OMVKVMSensor,
+        "OMVComposeSensor": OMVComposeSensor,
     }
     await model_async_setup_entry(
         hass,
@@ -219,3 +220,46 @@ class OMVKVMSensor(OMVSensor):
                 "vmname": f"{self._data['vmname']}",
             },
         )
+
+
+# ---------------------------
+#   OMVComposeSensor
+# ---------------------------
+class OMVComposeSensor(OMVSensor):
+    """Define an OpenMediaVault Docker Compose container sensor with control actions."""
+
+    async def _async_container_command(self, command: str) -> None:
+        """Execute a Docker container lifecycle command via openmediavault-compose."""
+        if not self._ctrl.connected():
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="not_connected",
+            )
+        container_name = self._data.get("name")
+        if not container_name:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="not_connected",
+            )
+        await self._ctrl.api.async_query(
+            "compose",
+            "doContainerCommand",
+            {
+                "id": container_name,
+                "command": command,
+                "command2": "",
+            },
+        )
+        await self.coordinator.async_request_refresh()
+
+    async def start(self) -> None:
+        """Start the Docker container."""
+        await self._async_container_command("start")
+
+    async def stop(self) -> None:
+        """Stop the Docker container."""
+        await self._async_container_command("stop")
+
+    async def restart(self) -> None:
+        """Restart the Docker container."""
+        await self._async_container_command("restart")

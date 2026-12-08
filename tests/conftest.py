@@ -32,6 +32,7 @@ def _install_ha_stubs() -> None:
     ha_sensor = _mod("homeassistant.components.sensor")
     ha_bin = _mod("homeassistant.components.binary_sensor")
     ha_btn = _mod("homeassistant.components.button")
+    ha_upd = _mod("homeassistant.components.update")
     ha_helpers = _mod("homeassistant.helpers")
     ha_disp = _mod("homeassistant.helpers.dispatcher")
     ha_event = _mod("homeassistant.helpers.event")
@@ -41,12 +42,16 @@ def _install_ha_stubs() -> None:
     ha_typ = _mod("homeassistant.helpers.typing")
     ha_uc = _mod("homeassistant.helpers.update_coordinator")
     ha_storage = _mod("homeassistant.helpers.storage")
+    ha_ir = _mod("homeassistant.helpers.issue_registry")
+    ha_si = _mod("homeassistant.helpers.service_info")
+    ha_zc = _mod("homeassistant.helpers.service_info.zeroconf")
 
     # homeassistant.const
     class Platform(StrEnum):
         SENSOR = "sensor"
         BINARY_SENSOR = "binary_sensor"
         BUTTON = "button"
+        UPDATE = "update"
 
     class EntityCategory(StrEnum):
         CONFIG = "config"
@@ -59,10 +64,14 @@ def _install_ha_stubs() -> None:
         BITS_PER_SECOND = "bit/s"
         KILOBYTES_PER_SECOND = "kB/s"
 
+    class UnitOfInformation(StrEnum):
+        GIGABYTES = "GB"
+
     ha_const.Platform = Platform
     ha_const.EntityCategory = EntityCategory
     ha_const.UnitOfTemperature = UnitOfTemperature
     ha_const.UnitOfDataRate = UnitOfDataRate
+    ha_const.UnitOfInformation = UnitOfInformation
     ha_const.PERCENTAGE = "%"
     ha_const.ATTR_ATTRIBUTION = "attribution"
     ha_const.CONF_HOST = "host"
@@ -154,6 +163,7 @@ def _install_ha_stubs() -> None:
         TIMESTAMP = "timestamp"
         TEMPERATURE = "temperature"
         DATA_RATE = "data_rate"
+        DATA_SIZE = "data_size"
 
     class SensorStateClass(StrEnum):
         MEASUREMENT = "measurement"
@@ -191,6 +201,7 @@ def _install_ha_stubs() -> None:
     # homeassistant.components.binary_sensor
     class BinarySensorDeviceClass(StrEnum):
         UPDATE = "update"
+        PROBLEM = "problem"
 
     @dataclass(frozen=True, kw_only=True)
     class BinarySensorEntityDescription:
@@ -239,6 +250,16 @@ def _install_ha_stubs() -> None:
     ha_btn.ButtonDeviceClass = ButtonDeviceClass
     ha_btn.ButtonEntityDescription = ButtonEntityDescription
     ha_btn.ButtonEntity = ButtonEntity
+
+    # homeassistant.components.update
+    class UpdateEntity:
+        _attr_unique_id: str | None = None
+
+        @property
+        def unique_id(self) -> str | None:
+            return self._attr_unique_id
+
+    ha_upd.UpdateEntity = UpdateEntity
 
     # homeassistant.helpers.*
     ha_disp.async_dispatcher_send = MagicMock()
@@ -376,6 +397,27 @@ def _install_ha_stubs() -> None:
 
     ha_storage.Store = Store
     ha_helpers.storage = ha_storage
+
+    # homeassistant.helpers.issue_registry
+    class IssueSeverity(StrEnum):
+        WARNING = "warning"
+        ERROR = "error"
+
+    ha_ir.IssueSeverity = IssueSeverity
+    ha_ir.async_create_issue = MagicMock()
+    ha_ir.async_delete_issue = MagicMock()
+    ha_helpers.issue_registry = ha_ir
+
+    # homeassistant.helpers.service_info.zeroconf
+    @dataclass
+    class ZeroconfServiceInfo:
+        host: str = ""
+        port: int | None = None
+        hostname: str = ""
+
+    ha_zc.ZeroconfServiceInfo = ZeroconfServiceInfo
+    ha_si.zeroconf = ha_zc
+    ha_helpers.service_info = ha_si
 
     # Link parent attributes
     ha.const = ha_const

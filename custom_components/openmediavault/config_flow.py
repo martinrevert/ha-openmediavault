@@ -31,6 +31,7 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
     TextSelectorType,
 )
+from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from .const import (
     CONF_SCAN_INTERVAL,
@@ -63,6 +64,11 @@ class OMVConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for OpenMediaVault."""
 
     VERSION = 1
+
+    def __init__(self) -> None:
+        """Initialize the config flow."""
+        self._discovered_host: str = ""
+        self._discovered_name: str = DEFAULT_DEVICE_NAME
 
     @staticmethod
     @callback
@@ -120,6 +126,65 @@ class OMVConfigFlow(ConfigFlow, domain=DOMAIN):
                 CONF_SSL: DEFAULT_SSL,
                 CONF_VERIFY_SSL: DEFAULT_SSL_VERIFY,
             },
+            errors=errors,
+        )
+
+    async def async_step_zeroconf(
+        self, discovery_info: ZeroconfServiceInfo
+    ) -> ConfigFlowResult:
+        """Handle Zeroconf mDNS discovery of an OpenMediaVault server."""
+        host = discovery_info.host
+        port = discovery_info.port
+        full_host = f"{host}:{port}" if port and port not in (80, 443) else host
+        await self.async_set_unique_id(full_host.strip().lower())
+        self._abort_if_unique_id_configured()
+
+        self._discovered_host = full_host
+        self._discovered_name = (
+            discovery_info.hostname.removesuffix(".local.").strip()
+            or DEFAULT_DEVICE_NAME
+        )
+        self.context["title_placeholders"] = {
+            "name": self._discovered_name,
+            "host": full_host,
+        }
+        return await self.async_step_zeroconf_confirm()
+
+    async def async_step_zeroconf_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Confirm Zeroconf discovery and prompt for credentials."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            data = {
+                CONF_NAME: user_input[CONF_NAME],
+                CONF_HOST: self._discovered_host,
+                CONF_USERNAME: user_input[CONF_USERNAME],
+                CONF_PASSWORD: user_input[CONF_PASSWORD],
+                CONF_SSL: user_input[CONF_SSL],
+                CONF_VERIFY_SSL: user_input[CONF_VERIFY_SSL],
+            }
+            if error := await self._async_test_connection(data):
+                errors["base"] = error
+            else:
+                return self.async_create_entry(title=data[CONF_NAME], data=data)
+
+        return self.async_show_form(
+            step_id="zeroconf_confirm",
+            description_placeholders={"host": self._discovered_host},
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_NAME, default=self._discovered_name): str,
+                    vol.Required(CONF_USERNAME, default=DEFAULT_USERNAME): str,
+                    vol.Required(CONF_PASSWORD, default=""): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    ),
+                    vol.Optional(CONF_SSL, default=DEFAULT_SSL): bool,
+                    vol.Optional(
+                        CONF_VERIFY_SSL, default=DEFAULT_SSL_VERIFY
+                    ): bool,
+                }
+            ),
             errors=errors,
         )
 

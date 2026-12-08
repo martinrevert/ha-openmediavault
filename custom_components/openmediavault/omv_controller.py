@@ -19,6 +19,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .apiparser import parse_api
@@ -72,6 +73,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             "network": {},
             "kvm": {},
             "compose": {},
+            "apt": [],
         }
 
         self.api = OpenMediaVaultAPI(
@@ -100,9 +102,62 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         )
 
     async def async_reset(self) -> bool:
-        """Close the underlying API session on unload."""
+        """Close the underlying API session and clear repair issues on unload."""
+        entry_id = self.config_entry.entry_id
+        ir.async_delete_issue(self.hass, DOMAIN, f"{entry_id}_reboot_required")
+        ir.async_delete_issue(self.hass, DOMAIN, f"{entry_id}_config_dirty")
+        for uid in self.data.get("disk", {}):
+            ir.async_delete_issue(self.hass, DOMAIN, f"{entry_id}_smart_{uid}")
         await self.api.async_close()
         return True
+
+    def _sync_repairs(self) -> None:
+        """Create or clear Home Assistant Repair Issues based on OMV health."""
+        entry_id = self.config_entry.entry_id
+        hwinfo = self.data.get("hwinfo", {})
+
+        reboot_id = f"{entry_id}_reboot_required"
+        if hwinfo.get("rebootRequired"):
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                reboot_id,
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="reboot_required",
+                translation_placeholders={"name": self.name},
+            )
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, reboot_id)
+
+        dirty_id = f"{entry_id}_config_dirty"
+        if hwinfo.get("configDirty"):
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                dirty_id,
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="config_dirty",
+                translation_placeholders={"name": self.name},
+            )
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, dirty_id)
+
+        for uid, disk in self.data.get("disk", {}).items():
+            smart_id = f"{entry_id}_smart_{uid}"
+            if disk.get("smart_problem"):
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    smart_id,
+                    is_fixable=False,
+                    severity=ir.IssueSeverity.ERROR,
+                    translation_key="disk_smart_problem",
+                    translation_placeholders={"name": self.name, "disk": str(uid)},
+                )
+            else:
+                ir.async_delete_issue(self.hass, DOMAIN, smart_id)
 
     def connected(self) -> bool:
         """Return connected state."""
@@ -156,6 +211,15 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 and self.data["plugin"]["openmediavault-compose"]["installed"]
             ):
                 tasks.append(self.async_get_compose())
+            if (
+                "openmediavault-cputemp" in self.data["plugin"]
+                and self.data["plugin"]["openmediavault-cputemp"]["installed"]
+            ):
+                tasks.append(self.async_get_cputemp())
+            if self.data["hwinfo"].get("pkgUpdatesAvailable"):
+                tasks.append(self.async_get_apt())
+            else:
+                self.data["apt"] = []
 
             await asyncio.gather(*tasks)
 
@@ -164,6 +228,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 raise ConfigEntryAuthFailed("Invalid OpenMediaVault credentials")
             raise UpdateFailed(f"Lost connection to OpenMediaVault at {self.host}")
 
+        self._sync_repairs()
         return self.data
 
     # ---------------------------
@@ -274,6 +339,8 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             ],
             ensure_vals=[
                 {"name": "temperature", "default": 0},
+                {"name": "overallstatus", "default": ""},
+                {"name": "smart_problem", "default": False},
                 {"name": "Raw_Read_Error_Rate", "default": "unknown"},
                 {"name": "Spin_Up_Time", "default": "unknown"},
                 {"name": "Start_Stop_Count", "default": "unknown"},
@@ -304,6 +371,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             key="devicename",
             vals=[
                 {"name": "temperature", "default": 0},
+                {"name": "overallstatus", "default": ""},
             ],
         )
 
@@ -362,6 +430,15 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                         ].split(" ")[0]
 
                     self.data["disk"][uid][tmp_val] = tmp_data[tmp_val]["rawvalue"]
+
+        for uid, disk in self.data["disk"].items():
+            status = str(disk.get("overallstatus", "")).upper()
+            bad_status = bool(status) and status not in ("GOOD", "UNKNOWN")
+            try:
+                reallocated = int(disk.get("Reallocated_Sector_Ct", 0))
+            except (TypeError, ValueError):
+                reallocated = 0
+            disk["smart_problem"] = bad_status or reallocated > 0
 
     # ---------------------------
     #   async_get_fs
@@ -566,3 +643,33 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 {"name": "state", "default": "unknown"},
             ],
         )
+
+    # ---------------------------
+    #   async_get_cputemp
+    # ---------------------------
+    async def async_get_cputemp(self) -> None:
+        """Get CPU temperature from openmediavault-cputemp plugin."""
+        tmp = await self.api.async_query("CpuTemp", "get")
+        if isinstance(tmp, dict) and "cputemp" in tmp:
+            try:
+                self.data["hwinfo"]["cpuTemp"] = round(float(tmp["cputemp"]), 1)
+            except (TypeError, ValueError):
+                pass
+
+    # ---------------------------
+    #   async_get_apt
+    # ---------------------------
+    async def async_get_apt(self) -> None:
+        """Get list of upgradeable APT packages."""
+        tmp = await self.api.async_query("Apt", "enumerateUpgraded")
+        if isinstance(tmp, list):
+            self.data["apt"] = [
+                {
+                    "name": pkg.get("name", "unknown"),
+                    "version": pkg.get("version", ""),
+                    "oldversion": pkg.get("oldversion", ""),
+                    "summary": pkg.get("summary", ""),
+                }
+                for pkg in tmp
+                if isinstance(pkg, dict)
+            ]

@@ -1,5 +1,6 @@
 {
     "config": {
+        "flow_title": "{name} ({host})",
         "step": {
             "user": {
                 "title": "Configurar OpenMediaVault",
@@ -7,6 +8,17 @@
                 "data": {
                     "name": "Nombre de la integración",
                     "host": "Host (IP o dominio, con puerto si aplica)",
+                    "username": "Usuario",
+                    "password": "Contraseña",
+                    "ssl": "Usar SSL",
+                    "verify_ssl": "Verificar certificado SSL"
+                }
+            },
+            "zeroconf_confirm": {
+                "title": "Servidor OpenMediaVault descubierto",
+                "description": "Ingresa tus credenciales para conectar a OpenMediaVault en {host}.",
+                "data": {
+                    "name": "Nombre de la integración",
                     "username": "Usuario",
                     "password": "Contraseña",
                     "ssl": "Usar SSL",
@@ -69,6 +81,9 @@
             "cpu_load": {
                 "name": "Carga de CPU"
             },
+            "cpu_temperature": {
+                "name": "Temperatura de CPU"
+            },
             "memory": {
                 "name": "Memoria"
             },
@@ -93,6 +108,11 @@
             },
             "system_shutdown": {
                 "name": "Apagar"
+            }
+        },
+        "update": {
+            "system_updates": {
+                "name": "Actualizaciones del sistema"
             }
         }
     },
@@ -120,6 +140,18 @@
         "kvm_snapshot": {
             "name": "Crear snapshot KVM",
             "description": "Crea una instantánea (snapshot) de una máquina virtual KVM."
+        },
+        "compose_start": {
+            "name": "Iniciar contenedor Docker",
+            "description": "Inicia un contenedor de OpenMediaVault Compose."
+        },
+        "compose_stop": {
+            "name": "Detener contenedor Docker",
+            "description": "Detiene un contenedor de OpenMediaVault Compose."
+        },
+        "compose_restart": {
+            "name": "Reiniciar contenedor Docker",
+            "description": "Reinicia un contenedor de OpenMediaVault Compose."
         }
     },
     "exceptions": {
@@ -131,6 +163,20 @@
         },
         "vm_not_running": {
             "message": "La máquina virtual {vm} no está en ejecución."
+        }
+    },
+    "issues": {
+        "reboot_required": {
+            "title": "Reinicio requerido en {name}",
+            "description": "El servidor OpenMediaVault **{name}** requiere un reinicio para completar las actualizaciones pendientes."
+        },
+        "config_dirty": {
+            "title": "Cambios de configuración sin aplicar en {name}",
+            "description": "El servidor OpenMediaVault **{name}** tiene cambios pendientes de aplicar en su interfaz web."
+        },
+        "disk_smart_problem": {
+            "title": "Problema de salud S.M.A.R.T. en {name} ({disk})",
+            "description": "El disco **{disk}** en el servidor OpenMediaVault **{name}** reportó una alerta S.M.A.R.T. o sectores reasignados. Revisa el disco y tus copias de seguridad."
         }
     }
 }
