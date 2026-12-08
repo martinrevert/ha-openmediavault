@@ -1,0 +1,199 @@
+name: Auto Release
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Force SemVer bump (auto evaluates commits)"
+        required: false
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: write
+
+jobs:
+  evaluate:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    outputs:
+      should_release: ${{ steps.eval.outputs.should_release }}
+      bump: ${{ steps.eval.outputs.bump }}
+      next_version: ${{ steps.eval.outputs.next_version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Evaluate commits and compute next SemVer
+        id: eval
+        env:
+          FORCED_BUMP: ${{ inputs.bump || 'auto' }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          def run(cmd):
+              return subprocess.check_output(cmd, text=True).strip()
+
+          manifest_path = Path("custom_components/openmediavault/manifest.json")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          current_version = manifest.get("version", "2.0.0")
+
+          try:
+              last_tag = run(["git", "describe", "--tags", "--abbrev=0", "--match", "v*"])
+          except subprocess.CalledProcessError:
+              last_tag = ""
+
+          rev_range = f"{last_tag}..HEAD" if last_tag else "HEAD"
+          commit_msgs = run(["git", "log", rev_range, "--pretty=format:%s%n%b%n---END---"])
+          changed_files = run(["git", "diff", "--name-only", rev_range]).splitlines() if last_tag else []
+
+          forced = os.environ.get("FORCED_BUMP", "auto")
+          bump = "none"
+
+          if forced in ("major", "minor", "patch"):
+              bump = forced
+          else:
+              # Analyze Conventional Commits & changed paths
+              if re.search(r"(^|\n)(BREAKING CHANGE:|breaking:|(feat|fix|refactor|perf)(\([^)]+\))?!:)", commit_msgs):
+                  bump = "major"
+              elif re.search(r"(^|\n)feat(\([^)]+\))?:", commit_msgs):
+                  bump = "minor"
+              elif re.search(r"(^|\n)(fix|perf|refactor)(\([^)]+\))?:", commit_msgs):
+                  bump = "patch"
+              elif any(f.startswith("custom_components/openmediavault/") for f in changed_files):
+                  # Fallback: code changed inside the integration without a conventional prefix
+                  bump = "patch"
+
+          major, minor, patch = (int(x) for x in current_version.split(".")[:3])
+          if bump == "major":
+              next_version = f"{major + 1}.0.0"
+          elif bump == "minor":
+              next_version = f"{major}.{minor + 1}.0"
+          elif bump == "patch":
+              next_version = f"{major}.{minor}.{patch + 1}"
+          else:
+              next_version = current_version
+
+          should_release = "true" if bump != "none" else "false"
+          print(f"Last tag: {last_tag or '(none)'}")
+          print(f"Current version: {current_version}")
+          print(f"Detected bump: {bump} -> next_version={next_version} (should_release={should_release})")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"should_release={should_release}\n")
+              out.write(f"bump={bump}\n")
+              out.write(f"next_version={next_version}\n")
+          PY
+
+  verify:
+    needs: evaluate
+    if: needs.evaluate.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dev dependencies
+        run: pip install ruff pytest pytest-cov pytest-asyncio requests voluptuous
+
+      - name: Lint with ruff
+        run: ruff check custom_components tests
+
+      - name: Enforce 100% test pass rate and >=60% coverage
+        run: |
+          pytest -v --cov=custom_components/openmediavault --cov-report=term-missing --cov-fail-under=60 --junitxml=junit.xml
+          python3 - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          root = ET.parse("junit.xml").getroot()
+          suite = root if root.tag == "testsuite" else root.find("testsuite")
+          tests = int(suite.attrib.get("tests", 0))
+          failures = int(suite.attrib.get("failures", 0))
+          errors = int(suite.attrib.get("errors", 0))
+          skipped = int(suite.attrib.get("skipped", 0))
+          passed = tests - failures - errors - skipped
+          rate = (passed / tests * 100.0) if tests > 0 else 0.0
+
+          print(f"Release test gate: {passed}/{tests} passed ({rate:.2f}%) | failures={failures}, errors={errors}, skipped={skipped}")
+          if tests == 0 or rate < 100.0:
+              sys.exit("RELEASE ABORTED: 100% of tests must pass (0 failures, 0 errors, 0 skipped).")
+          PY
+
+      - name: Validate with hassfest
+        uses: home-assistant/actions/hassfest@master
+
+      # -----------------------------------------------------------------------
+      # HACS validation gate (disabled for now — uncomment for HACS releases)
+      # -----------------------------------------------------------------------
+      # - name: Validate with HACS
+      #   uses: hacs/action@main
+      #   with:
+      #     category: integration
+
+  release:
+    needs: [evaluate, verify]
+    if: needs.evaluate.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Bump manifest.json version and create GitHub Release
+        env:
+          NEXT_VERSION: ${{ needs.evaluate.outputs.next_version }}
+          BUMP_TYPE: ${{ needs.evaluate.outputs.bump }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          p = Path("custom_components/openmediavault/manifest.json")
+          data = json.loads(p.read_text(encoding="utf-8"))
+          data["version"] = os.environ["NEXT_VERSION"]
+          p.write_text(json.dumps(data, indent=4) + "\n", encoding="utf-8")
+          PY
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add custom_components/openmediavault/manifest.json
+          git commit -m "chore(release): v${NEXT_VERSION} [skip ci]"
+          git tag -a "v${NEXT_VERSION}" -m "Release v${NEXT_VERSION}"
+          git push origin master
+          git push origin "v${NEXT_VERSION}"
+
+          gh release create "v${NEXT_VERSION}" \
+            --title "v${NEXT_VERSION}" \
+            --generate-notes
+
+      # -----------------------------------------------------------------------
+      # HACS zip asset upload (disabled for now — uncomment if enabling zip_release in hacs.json)
+      # -----------------------------------------------------------------------
+      # - name: Build and attach HACS zip asset
+      #   env:
+      #     NEXT_VERSION: ${{ needs.evaluate.outputs.next_version }}
+      #     GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      #   run: |
+      #     cd custom_components/openmediavault
+      #     zip -r ../../openmediavault.zip .
+      #     cd ../..
+      #     gh release upload "v${NEXT_VERSION}" openmediavault.zip --clobber

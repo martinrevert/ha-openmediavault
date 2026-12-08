@@ -22,8 +22,23 @@ jobs:
       - name: Lint with ruff
         run: ruff check custom_components tests
 
-      - name: Run unit tests with coverage (>=60%)
-        run: pytest -v --cov=custom_components/openmediavault --cov-report=term-missing --cov-fail-under=60
+      - name: Run unit tests (100% pass rate & >=60% coverage)
+        run: |
+          pytest -v --cov=custom_components/openmediavault --cov-report=term-missing --cov-fail-under=60 --junitxml=junit.xml
+          python -c "
+          import sys, xml.etree.ElementTree as ET
+          root = ET.parse('junit.xml').getroot()
+          suite = root if root.tag == 'testsuite' else root.find('testsuite')
+          tests = int(suite.attrib.get('tests', 0))
+          failures = int(suite.attrib.get('failures', 0))
+          errors = int(suite.attrib.get('errors', 0))
+          skipped = int(suite.attrib.get('skipped', 0))
+          passed = tests - failures - errors - skipped
+          rate = (passed / tests * 100.0) if tests > 0 else 0.0
+          print(f'Test pass rate: {passed}/{tests} ({rate:.1f}%) | failures={failures} errors={errors} skipped={skipped}')
+          if tests == 0 or rate < 100.0:
+              sys.exit('ABORT: 100% test pass rate required.')
+          "
 
   hassfest:
     runs-on: ubuntu-latest
@@ -31,10 +46,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: home-assistant/actions/hassfest@master
 
-  hacs:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: hacs/action@main
-        with:
-          category: integration
+  # ---------------------------------------------------------------------------
+  # HACS validation (disabled for now — uncomment when publishing to HACS)
+  # ---------------------------------------------------------------------------
+  # hacs:
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: hacs/action@main
+  #       with:
+  #         category: integration
