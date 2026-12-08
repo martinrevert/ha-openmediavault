@@ -67,7 +67,7 @@ def from_entry(entry: Any, param: str, default: Any = "") -> Any:
 
             ret = round(ret, 2)
 
-    return bool(ret)[:255] if isinstance(ret, str) and len(ret) > 255 else ret
+    return ret[:255] if isinstance(ret, str) and len(ret) > 255 else ret
 
 
 # ---------------------------
