@@ -280,3 +280,42 @@ async def test_device_rename_propagates_to_config_entry_title() -> None:
     hass.config_entries.async_update_entry.assert_called_once_with(
         entry, title="ServidorCasa"
     )
+
+
+def test_cleanup_second_rename_uses_previous_device_names() -> None:
+    """Second consecutive rename (OMV6 -> OMV8 -> MiNAS) renames omv8_* entity_ids."""
+    ctrl = _make_controller()
+    ctrl.config_entry.data["name"] = "OMV6"
+    ctrl.config_entry.title = "MiNAS"
+    ctrl.instance_name = "MiNAS"
+    ctrl.data["hwinfo"] = {"hostname": "omv", "version": "8.8.3-1 (Synchrony)"}
+    ctrl.active_unique_ids = {"omv6-system_cpuUsage"}
+    ctrl.device_names = {("openmediavault", "omv"): "MiNAS System"}
+    ctrl.previous_device_names = {"OMV8 System"}
+    ent = _ent("omv6-system_cpuUsage", "sensor.omv8_system_cpu", "sys")
+    sys_dev = _dev("sys", "8.8.3-1 (Synchrony)")
+    sys_dev.name = "MiNAS System"
+    ent_reg = MagicMock()
+    ent_reg.async_get.return_value = None
+    with (
+        patch.object(oc.er, "async_get", return_value=ent_reg),
+        patch.object(oc.dr, "async_get", return_value=MagicMock()),
+        patch.object(oc.er, "async_entries_for_config_entry", return_value=[ent]),
+        patch.object(oc.dr, "async_entries_for_config_entry", return_value=[sys_dev]),
+    ):
+        ctrl.async_cleanup_registries()
+    ent_reg.async_update_entity.assert_called_once_with(
+        "sensor.omv8_system_cpu", new_entity_id="sensor.minas_system_cpu"
+    )
+
+
+def test_cleanup_skips_when_partial_failure_occurred() -> None:
+    """Partial RPC failure during startup blocks orphan deletion."""
+    ctrl = _make_controller()
+    ctrl.data["hwinfo"] = {"hostname": "omv", "version": "8.8.3-1"}
+    ctrl.active_unique_ids = {"x"}
+    ctrl._partial_failure = True
+    with patch.object(oc.er, "async_get") as get:
+        assert ctrl.async_cleanup_registries() == (0, 0)
+        get.assert_not_called()
+

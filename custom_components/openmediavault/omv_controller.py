@@ -64,8 +64,10 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         self.name = self.instance_name
         self.active_unique_ids: set[str] = set()
         self.device_names: dict[tuple[str, str], str] = {}
+        self.previous_device_names: set[str] = set()
         self.system_device_id: str | None = None
         self._known_version: str | None = None
+        self._partial_failure: bool = False
         self.host = config_entry.data[CONF_HOST]
         scan_interval = config_entry.options.get(
             CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
@@ -193,6 +195,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 )
 
         now = monotonic()
+        self._partial_failure = False
         need_hwinfo_refresh = (
             self.api.has_reconnected()
             or not self.data["plugin"]
@@ -297,6 +300,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         if (
             self.config_entry is None
             or not self.api.connected()
+            or self._partial_failure
             or not self.data.get("hwinfo", {}).get("hostname")
             or not self.active_unique_ids
         ):
@@ -333,6 +337,17 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 None,
             )
 
+        known_suffixes = {
+            target[len(self.instance_name) :]
+            for target in self.device_names.values()
+            if target.startswith(f"{self.instance_name} ")
+        }
+        for prev_name in self.previous_device_names:
+            for suffix in known_suffixes:
+                if prev_name.endswith(suffix) and len(prev_name) > len(suffix):
+                    old_base = prev_name[: -len(suffix)]
+                    if old_base != self.instance_name:
+                        old_base_names.add(old_base)
         for device in devices:
             if device.id not in used_devices:
                 continue
@@ -350,6 +365,17 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                         old_base_names.add(old_base)
 
         removed_devices = 0
+        known_suffixes = {
+            target[len(self.instance_name) :]
+            for target in self.device_names.values()
+            if target.startswith(f"{self.instance_name} ")
+        }
+        for prev_name in self.previous_device_names:
+            for suffix in known_suffixes:
+                if prev_name.endswith(suffix) and len(prev_name) > len(suffix):
+                    old_base = prev_name[: -len(suffix)]
+                    if old_base != self.instance_name:
+                        old_base_names.add(old_base)
         for device in devices:
             if device.id in used_devices:
                 changes: dict[str, Any] = {}
@@ -629,9 +655,13 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
     # ---------------------------
     async def async_get_fs(self) -> None:
         """Get all filesystems from OMV."""
+        raw_fs = await self.api.async_query("FileSystemMgmt", "enumerateFilesystems")
+        if raw_fs is None:
+            self._partial_failure = True
+            return
         self.data["fs"] = parse_api(
             data=self.data["fs"],
-            source=await self.api.async_query("FileSystemMgmt", "enumerateFilesystems"),
+            source=raw_fs,
             key="uuid",
             vals=[
                 {"name": "uuid"},
@@ -672,6 +702,9 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
     async def async_get_service(self) -> None:
         """Get OMV services status."""
         tmp = await self.api.async_query("Services", "getStatus")
+        if tmp is None:
+            self._partial_failure = True
+            return
         if not tmp:
             return
         if isinstance(tmp, dict) and "data" in tmp:
@@ -781,6 +814,9 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
     async def async_get_kvm(self) -> None:
         """Get OMV KVM virtual machines."""
         tmp = await self.api.async_query("Kvm", "getVmList", {"start": 0, "limit": 999})
+        if tmp is None:
+            self._partial_failure = True
+            return
         if not tmp or "data" not in tmp:
             return
 
@@ -811,6 +847,9 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         tmp = await self.api.async_query(
             "compose", "getContainerList", {"start": 0, "limit": 999}
         )
+        if tmp is None:
+            self._partial_failure = True
+            return
         if not tmp or "data" not in tmp:
             return
 

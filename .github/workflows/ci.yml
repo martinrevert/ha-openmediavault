@@ -25,9 +25,9 @@ jobs:
       - name: Type-check with mypy
         run: mypy custom_components/openmediavault
 
-      - name: Run unit tests (100% pass rate & >=85% coverage)
+      - name: Run unit tests (100% pass rate & >=95% coverage)
         run: |
-          pytest -v --cov=custom_components/openmediavault --cov-report=term-missing --cov-fail-under=85 --junitxml=junit.xml
+          pytest -v --cov=custom_components/openmediavault --cov-report=term-missing --cov-fail-under=95 --junitxml=junit.xml
           python -c "
           import sys, xml.etree.ElementTree as ET
           root = ET.parse('junit.xml').getroot()

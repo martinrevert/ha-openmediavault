@@ -412,6 +412,21 @@ async def test_config_flow_user_reconfigure_and_reauth() -> None:
         )
         assert res_rec["type"] == "abort"
 
+        # Failed reconfigure preserves user-typed CONF_NAME without mutating input
+        flow._async_test_connection = AsyncMock(return_value="cannot_connect")
+        bad_input = {
+            CONF_NAME: "NewNAS",
+            CONF_HOST: "192.168.1.99",
+            CONF_USERNAME: "admin",
+            CONF_PASSWORD: "bad",
+            CONF_SSL: False,
+            CONF_VERIFY_SSL: True,
+        }
+        res_rec_err = await flow.async_step_reconfigure(bad_input)
+        assert res_rec_err["type"] == "form"
+        assert bad_input[CONF_NAME] == "NewNAS"
+        flow._async_test_connection = AsyncMock(return_value=None)
+
         flow._get_reauth_entry = MagicMock(return_value=entry)
         assert (await flow.async_step_reauth(entry.data))["type"] == "form"
         res_reauth = await flow.async_step_reauth_confirm(

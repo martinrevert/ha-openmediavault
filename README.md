@@ -36,7 +36,7 @@
 | **Adaptive OMV upgrade / downgrade** | ❌ Ghost devices & entities from old versions stay forever | ✅ **Automatic orphan cleanup**: entities that no longer exist on the live OMV (e.g. `flashmemory` service, removed disks/NICs/filesystems/containers) and empty devices are pruned automatically; a version change triggers a reload |
 | **User-defined rename propagation** | ❌ Renaming the entry or System device leaves old prefixes on devices, entities & Repairs | ✅ Renaming via **Integration → Rename**, **Reconfigure**, or **Devices (System) → Edit** automatically propagates to every device, `entity_id`, custom entity name, and Repair issue (preserving `unique_id`s & history) |
 | **Manual Stale Device Removal** | ❌ Orphaned devices stuck forever | ✅ `async_remove_config_entry_device` (System device protected) |
-| **CI Quality Gates** | Legacy 2021 tooling | ✅ `ruff`, `mypy`, `hassfest`, 100% test pass rate, >=85% coverage |
+| **CI Quality Gates** | Legacy 2021 tooling | ✅ `ruff`, `mypy --strict`, `hassfest`, 100% test pass rate, >=95% coverage |
 
 ---
 

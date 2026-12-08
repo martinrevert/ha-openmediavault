@@ -36,6 +36,11 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: OMVConfigEntry) -
     system_name = f"{controller.instance_name} System"
     controller.device_names[(DOMAIN, str(hostname))] = system_name
     dev_reg = dr.async_get(hass)
+    controller.previous_device_names = {
+        dev.name
+        for dev in dr.async_entries_for_config_entry(dev_reg, config_entry.entry_id)
+        if isinstance(getattr(dev, "name", None), str) and dev.name
+    }
     system_device = dev_reg.async_get_or_create(
         config_entry_id=config_entry.entry_id,
         connections={(DOMAIN, str(hostname))},

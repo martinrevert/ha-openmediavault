@@ -3,14 +3,14 @@ pythonpath = ["."]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-addopts = "--cov=custom_components/openmediavault --cov-report=term-missing --cov-fail-under=85"
+addopts = "--cov=custom_components/openmediavault --cov-report=term-missing --cov-fail-under=95"
 
 [tool.coverage.run]
 source = ["custom_components/openmediavault"]
 omit = ["tests/*"]
 
 [tool.coverage.report]
-fail_under = 85
+fail_under = 95
 show_missing = true
 skip_empty = true
 
@@ -23,7 +23,7 @@ ignore = ["E501", "UP031"]
 
 [tool.mypy]
 python_version = "3.13"
+strict = true
 ignore_missing_imports = true
-check_untyped_defs = true
 warn_unused_ignores = true
 warn_redundant_casts = true

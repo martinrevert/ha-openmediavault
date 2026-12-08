@@ -196,8 +196,9 @@ class OMVConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            new_name = user_input.pop(CONF_NAME, None)
-            merged = {**entry.data, **user_input}
+            new_name = user_input.get(CONF_NAME)
+            data_updates = {k: v for k, v in user_input.items() if k != CONF_NAME}
+            merged = {**entry.data, **data_updates}
             if error := await self._async_test_connection(merged):
                 errors[CONF_HOST] = error
             else:
@@ -205,7 +206,7 @@ class OMVConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]
                     self.hass.config_entries.async_update_entry(entry, title=new_name)
                 return self.async_update_reload_and_abort(
                     entry,
-                    data_updates=user_input,
+                    data_updates=data_updates,
                 )
 
         defaults = user_input or entry.data

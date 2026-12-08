@@ -34,6 +34,7 @@ def _install_ha_stubs() -> None:
     ha_btn = _mod("homeassistant.components.button")
     ha_upd = _mod("homeassistant.components.update")
     ha_helpers = _mod("homeassistant.helpers")
+    ha_aiohttp = _mod("homeassistant.helpers.aiohttp_client")
     ha_disp = _mod("homeassistant.helpers.dispatcher")
     ha_event = _mod("homeassistant.helpers.event")
     ha_dev = _mod("homeassistant.helpers.device_registry")
@@ -404,6 +405,13 @@ def _install_ha_stubs() -> None:
             self._data = data
 
     ha_storage.Store = Store
+    def _create_session(hass: Any, verify_ssl: bool = True, **kwargs: Any) -> Any:
+        import aiohttp as _aiohttp
+
+        return _aiohttp.ClientSession(**kwargs)
+
+    ha_aiohttp.async_create_clientsession = _create_session
+    ha_helpers.aiohttp_client = ha_aiohttp
     ha_helpers.storage = ha_storage
 
     # homeassistant.helpers.issue_registry

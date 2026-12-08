@@ -11,6 +11,7 @@ from typing import Any
 import aiohttp
 from yarl import URL
 
+from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
@@ -127,8 +128,11 @@ class OpenMediaVaultAPI:
             if stored_cookies:
                 jar.update_cookies(stored_cookies, response_url=URL(self._resource))
 
-            self._session = aiohttp.ClientSession(
-                cookie_jar=jar, timeout=REQUEST_TIMEOUT
+            self._session = async_create_clientsession(
+                self._hass,
+                verify_ssl=self._ssl_param,
+                cookie_jar=jar,
+                timeout=REQUEST_TIMEOUT,
             )
 
             error = False
