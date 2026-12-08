@@ -1,0 +1,18 @@
+# Local AI agent instructions (NEVER commit or push)
+AGENTS.md
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Local runtime / secrets
+.omv_cookies.json
+.env
+*.local
