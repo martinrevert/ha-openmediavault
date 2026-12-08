@@ -10,7 +10,7 @@ from time import time
 from typing import Any
 
 import requests
-from requests.utils import cookiejar_from_dict, dict_from_cookiejar
+from requests.utils import dict_from_cookiejar
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -18,14 +18,18 @@ REQUEST_TIMEOUT = 15
 
 
 def load_cookies(filename: str) -> dict[str, str] | None:
-    """Load cookies from a JSON file."""
+    """Load persisted login cookies from a JSON file (excluding session IDs)."""
     if not path.isfile(filename):
         return None
     try:
         with open(filename, encoding="utf-8") as file_handle:
             data = json.load(file_handle)
         if isinstance(data, dict):
-            return {str(k): str(v) for k, v in data.items()}
+            return {
+                str(k): str(v)
+                for k, v in data.items()
+                if str(k).startswith("X-OPENMEDIAVAULT-LOGIN")
+            }
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         _LOGGER.debug(
             "Ignoring unreadable or legacy cookie file %s; will recreate on login",
@@ -35,10 +39,15 @@ def load_cookies(filename: str) -> dict[str, str] | None:
 
 
 def save_cookies(filename: str, data: dict[str, str]) -> None:
-    """Save cookies to a JSON file."""
+    """Persist only OMV login-remember cookies to a JSON file (never session IDs)."""
+    login_cookies = {
+        str(k): str(v)
+        for k, v in data.items()
+        if str(k).startswith("X-OPENMEDIAVAULT-LOGIN")
+    }
     try:
         with open(filename, "w", encoding="utf-8") as file_handle:
-            json.dump(data, file_handle)
+            json.dump(login_cookies, file_handle)
     except OSError as err:
         _LOGGER.debug("Failed to save cookies to %s: %s", filename, err)
 
@@ -129,8 +138,10 @@ class OpenMediaVaultAPI:
         self._connection_epoch = time()
 
         session = requests.Session()
+        host_only = self._host.split(":", 1)[0]
         if cookies := load_cookies(self._cookie_jar_file):
-            session.cookies.update(cookiejar_from_dict(cookies))
+            for cookie_name, cookie_val in cookies.items():
+                session.cookies.set(cookie_name, cookie_val, domain=host_only, path="/")
 
         self.lock.acquire()
         if self._connection is not None:

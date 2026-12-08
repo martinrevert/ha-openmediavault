@@ -85,6 +85,7 @@ def test_connect_supported_omv_versions(
     mock_session = MagicMock()
     mock_session.cookies = requests.cookies.RequestsCookieJar()
     mock_session.cookies.set("X-OPENMEDIAVAULT-SESSIONID", f"sess-{omv_version}")
+    mock_session.cookies.set("X-OPENMEDIAVAULT-LOGIN-abcd", "remember-me")
     mock_session.post.return_value = _make_response(200, login_payload)
 
     with patch("requests.Session", return_value=mock_session):
@@ -95,7 +96,7 @@ def test_connect_supported_omv_versions(
         assert api.error is None
 
     saved = load_cookies(str(tmp_path / ".omv_cookies.json"))
-    assert saved == {"X-OPENMEDIAVAULT-SESSIONID": f"sess-{omv_version}"}
+    assert saved == {"X-OPENMEDIAVAULT-LOGIN-abcd": "remember-me"}
     api.close()
     assert api.connected() is False
 
@@ -285,10 +286,16 @@ def test_query_network_exception_disconnects(tmp_path: Path) -> None:
 
 
 def test_legacy_binary_cookie_file_ignored(tmp_path: Path) -> None:
-    """Legacy binary pickle cookie files are safely ignored instead of crashing."""
+    """Legacy binary pickle cookie files are safely ignored and session IDs are never persisted."""
     cookie_file = tmp_path / ".omv_cookies.json"
     cookie_file.write_bytes(b"\x80\x04\x95\x10\x00\x00\x00\x00\x00\x00\x00")
     assert load_cookies(str(cookie_file)) is None
 
-    save_cookies(str(cookie_file), {"session": "ok"})
-    assert load_cookies(str(cookie_file)) == {"session": "ok"}
+    save_cookies(
+        str(cookie_file),
+        {
+            "X-OPENMEDIAVAULT-SESSIONID": "must-not-persist",
+            "X-OPENMEDIAVAULT-LOGIN-1234": "ok",
+        },
+    )
+    assert load_cookies(str(cookie_file)) == {"X-OPENMEDIAVAULT-LOGIN-1234": "ok"}
