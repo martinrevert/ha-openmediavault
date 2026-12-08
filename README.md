@@ -1,4 +1,4 @@
-# ha-openmediavault — OpenMediaVault 8+ Integration for Home Assistant
+# ha-openmediavault — OpenMediaVault Integration for Home Assistant
 
 [![GitHub release](https://img.shields.io/github/v/release/martinrevert/ha-openmediavault?style=flat-square)](https://github.com/martinrevert/ha-openmediavault/releases)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg?style=flat-square)](https://hacs.xyz/)
@@ -6,12 +6,12 @@
 
 ![OpenMediaVault Logo](docs/assets/images/ui/header.png)
 
-> **Origin & Attribution**
+> **Origin & Compatibility**
 >
 > This repository is a maintained fork of [`tomaae/homeassistant-openmediavault`](https://github.com/tomaae/homeassistant-openmediavault) (originally built for OpenMediaVault 5/6).
 > All original credit belongs to **@tomaae** and its contributors.
 >
-> This fork (`ha-openmediavault`) was created to add full **OpenMediaVault 8 (Synchrony)** compatibility, fix breaking **Home Assistant 2025.12+** deprecations, and modernize the codebase toward the **Home Assistant Gold Quality Scale**.
+> While this fork (`ha-openmediavault`) was created to add full **OpenMediaVault 8 (Synchrony)** support, fix breaking **Home Assistant 2025.12+** deprecations, and modernize the codebase toward the **Home Assistant Gold Quality Scale**, **full backwards compatibility with OpenMediaVault 5, 6, and 7 is preserved** (both legacy and OMV 8+ authentication and session-renewal flows are supported).
 
 ---
 
