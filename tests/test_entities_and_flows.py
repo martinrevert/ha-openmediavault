@@ -172,37 +172,55 @@ def test_model_update_items_registers_compose_and_system_entities() -> None:
 
 @pytest.mark.asyncio
 async def test_uptime_and_kvm_sensor_actions() -> None:
-    """OMVUptimeSensor and OMVKVMSensor invoke OMV RPC actions asynchronously."""
+    """OMVUptimeSensor, OMVKVMSensor, and OMVComposeSensor use isolated action methods."""
     ctrl = _make_ctrl()
 
     uptime = OMVUptimeSensor("OMV", "", ctrl, SENSOR_TYPES["system_uptimeEpoch"])
-    await uptime.restart()
-    await uptime.stop()
+    await uptime.system_reboot()
+    await uptime.system_shutdown()
     assert ctrl.api.async_query.await_count == 2
 
+    # Calling Compose or KVM actions on Uptime (e.g. entity_id: all or area target)
+    # must NEVER shut down or reboot the NAS.
+    ctrl.api.async_query.reset_mock()
+    await uptime.compose_stop()
+    await uptime.compose_restart()
+    await uptime.kvm_stop()
+    ctrl.api.async_query.assert_not_awaited()
+
     kvm = OMVKVMSensor("OMV", "vm1", ctrl, SENSOR_TYPES["kvm"])
+    # Calling Compose or System actions on KVM must be ignored too.
+    await kvm.compose_stop()
+    await kvm.system_shutdown()
+    ctrl.api.async_query.assert_not_awaited()
+
     ctrl.api.async_query.return_value = {"data": [{"vmname": "vm1", "state": "running"}]}
-    await kvm.stop()
-    await kvm.restart()
-    await kvm.snapshot()
+    await kvm.kvm_stop()
+    await kvm.kvm_restart()
+    await kvm.kvm_snapshot()
 
     ctrl.api.async_query.return_value = {"data": [{"vmname": "vm1", "state": "shutoff"}]}
-    await kvm.start()
+    await kvm.kvm_start()
 
     with pytest.raises(HomeAssistantError) as err_stop:
-        await kvm.stop()
+        await kvm.kvm_stop()
     assert err_stop.value.translation_key == "vm_not_running"
 
     ctrl.api.async_query.return_value = {"data": [{"vmname": "vm1", "state": "running"}]}
     with pytest.raises(HomeAssistantError) as err_start:
-        await kvm.start()
+        await kvm.kvm_start()
     assert err_start.value.translation_key == "vm_not_powered_off"
 
     # Compose container control actions
     comp = OMVComposeSensor("OMV", "portainer", ctrl, SENSOR_TYPES["compose"])
-    await comp.restart()
-    await comp.stop()
-    await comp.start()
+    ctrl.api.async_query.reset_mock()
+    await comp.system_shutdown()
+    await comp.kvm_stop()
+    ctrl.api.async_query.assert_not_awaited()
+
+    await comp.compose_restart()
+    await comp.compose_stop()
+    await comp.compose_start()
     ctrl.api.async_query.assert_awaited_with(
         "compose",
         "doContainerCommand",
@@ -212,7 +230,7 @@ async def test_uptime_and_kvm_sensor_actions() -> None:
 
     ctrl.connected.return_value = False
     with pytest.raises(HomeAssistantError) as err_comp:
-        await comp.restart()
+        await comp.compose_restart()
     assert err_comp.value.translation_key == "not_connected"
 
 

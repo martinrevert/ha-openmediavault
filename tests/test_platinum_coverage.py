@@ -118,11 +118,20 @@ async def test_platform_setup_and_model_branches() -> None:
     )
     assert len(added_m) == 1
 
-    # OMVEntity base async methods raise NotImplementedError
+    # OMVEntity base async methods safely ignore actions on unsupported entities
     ent = OMVEntity("OMV", "", ctrl, SENSOR_TYPES["system_cpuUsage"])
-    for meth in (ent.start, ent.stop, ent.restart, ent.reload, ent.snapshot):
-        with pytest.raises(NotImplementedError):
-            await meth()
+    for meth in (
+        ent.system_reboot,
+        ent.system_shutdown,
+        ent.kvm_start,
+        ent.kvm_stop,
+        ent.kvm_restart,
+        ent.kvm_snapshot,
+        ent.compose_start,
+        ent.compose_stop,
+        ent.compose_restart,
+    ):
+        await meth()
 
     # Dynamic ha_group="data__..." & ha_connection_value="data__..." & available False
     dyn_desc = OMVBinarySensorEntityDescription(
@@ -165,9 +174,19 @@ async def test_platform_setup_and_model_branches() -> None:
 @pytest.mark.asyncio
 async def test_api_error_strings_and_controller_partial_failures() -> None:
     """Cover error_to_strings branches, async_disconnect, and controller None RPCs."""
+    from unittest.mock import patch as _patch
+
     hass = MagicMock()
     api = OpenMediaVaultAPI(hass, "192.168.1.10", "admin", "pw")
-    assert await api.async_query("System", "getInformation") is None
+    dead_sess = MagicMock()
+    dead_sess.post.side_effect = OSError("unreachable")
+    dead_sess.detach = MagicMock()
+    with _patch(
+        "custom_components.openmediavault.omv_api.async_create_clientsession",
+        return_value=dead_sess,
+    ):
+        assert await api.async_query("System", "getInformation") is None
+    dead_sess.detach.assert_called_once()
 
     for msg, expected in [
         ("Incorrect username or password", "wrong_login"),
@@ -188,7 +207,7 @@ async def test_api_error_strings_and_controller_partial_failures() -> None:
     ctx.__aenter__ = AsyncMock(return_value=resp)
     ctx.__aexit__ = AsyncMock(return_value=None)
     session.post.return_value = ctx
-    session.close = AsyncMock()
+    session.detach = MagicMock()
     api._session = session
     api._connected = True
     assert await api.async_query("Sys", "bad") is None
@@ -196,6 +215,7 @@ async def test_api_error_strings_and_controller_partial_failures() -> None:
 
     await api.async_disconnect("testing", "boom")
     assert api.connected() is False
+    session.detach.assert_called_once()
 
     ctrl = _make_controller()
     assert ctrl.option_scan_interval.total_seconds() == 60
@@ -315,7 +335,7 @@ async def test_init_device_listener_guards_and_config_flow_errors() -> None:
     ctx.__aenter__ = AsyncMock(return_value=resp)
     ctx.__aexit__ = AsyncMock(return_value=None)
     session.post.return_value = ctx
-    session.close = AsyncMock()
+    session.detach = MagicMock()
     api._session = session
     api._connected = True
     assert await api.async_query("Sys", "get") is None
@@ -361,12 +381,12 @@ async def test_init_device_listener_guards_and_config_flow_errors() -> None:
     sctrl.data["kvm"]["vm1"]["state"] = "running"
     kvm_s = OMVKVMSensor("OMV", "vm1", sctrl, SENSOR_TYPES["kvm"])
     with pytest.raises(HomeAssistantError):
-        await kvm_s.start()
+        await kvm_s.kvm_start()
 
     sctrl.data["compose"]["portainer"]["name"] = ""
     comp_s = OMVComposeSensor("OMV", "portainer", sctrl, SENSOR_TYPES["compose"])
     with pytest.raises(HomeAssistantError):
-        await comp_s.start()
+        await comp_s.compose_start()
 
     # Verify async_create_clientsession receives verify_ssl and post() does not override ssl
     from unittest.mock import patch
@@ -376,7 +396,7 @@ async def test_init_device_listener_guards_and_config_flow_errors() -> None:
     )
     fake_sess = MagicMock()
     fake_sess.post.return_value = ctx
-    fake_sess.close = AsyncMock()
+    fake_sess.detach = MagicMock()
     fake_sess.cookie_jar = []
     resp.status = 200
     resp.text = AsyncMock(return_value='{"response": {"authenticated": true}}')

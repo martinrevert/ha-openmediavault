@@ -110,11 +110,11 @@ class OMVDiskSensor(OMVSensor):
 class OMVUptimeSensor(OMVSensor):
     """Define an OpenMediaVault Uptime sensor."""
 
-    async def restart(self) -> None:
+    async def system_reboot(self) -> None:
         """Restart OpenMediaVault system."""
         await self._ctrl.api.async_query("System", "reboot", {"delay": 0})
 
-    async def stop(self) -> None:
+    async def system_shutdown(self) -> None:
         """Shutdown OpenMediaVault system."""
         await self._ctrl.api.async_query("System", "shutdown", {"delay": 0})
 
@@ -125,7 +125,7 @@ class OMVUptimeSensor(OMVSensor):
 class OMVKVMSensor(OMVSensor):
     """Define an OpenMediaVault VM sensor."""
 
-    async def start(self) -> None:
+    async def kvm_start(self) -> None:
         """Start an OpenMediaVault KVM virtual machine."""
         tmp = await self._ctrl.api.async_query(
             "Kvm", "getVmList", {"start": 0, "limit": 999}
@@ -155,7 +155,7 @@ class OMVKVMSensor(OMVSensor):
             },
         )
 
-    async def stop(self) -> None:
+    async def kvm_stop(self) -> None:
         """Stop an OpenMediaVault KVM virtual machine."""
         tmp = await self._ctrl.api.async_query(
             "Kvm", "getVmList", {"start": 0, "limit": 999}
@@ -185,7 +185,7 @@ class OMVKVMSensor(OMVSensor):
             },
         )
 
-    async def restart(self) -> None:
+    async def kvm_restart(self) -> None:
         """Restart an OpenMediaVault KVM virtual machine."""
         tmp = await self._ctrl.api.async_query(
             "Kvm", "getVmList", {"start": 0, "limit": 999}
@@ -215,7 +215,7 @@ class OMVKVMSensor(OMVSensor):
             },
         )
 
-    async def snapshot(self) -> None:
+    async def kvm_snapshot(self) -> None:
         """Create a snapshot of an OpenMediaVault KVM virtual machine."""
         await self._ctrl.api.async_query(
             "Kvm",
@@ -257,14 +257,14 @@ class OMVComposeSensor(OMVSensor):
         )
         await self.coordinator.async_request_refresh()
 
-    async def start(self) -> None:
+    async def compose_start(self) -> None:
         """Start the Docker container."""
         await self._async_container_command("start")
 
-    async def stop(self) -> None:
+    async def compose_stop(self) -> None:
         """Stop the Docker container."""
         await self._async_container_command("stop")
 
-    async def restart(self) -> None:
+    async def compose_restart(self) -> None:
         """Restart the Docker container."""
         await self._async_container_command("restart")

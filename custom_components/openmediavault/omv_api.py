@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 import json
 import logging
 import re
@@ -11,6 +12,8 @@ from typing import Any
 import aiohttp
 from yarl import URL
 
+from homeassistant.const import EVENT_HOMEASSISTANT_CLOSE
+from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.storage import Store
 
@@ -63,6 +66,7 @@ class OpenMediaVaultAPI:
 
         self._lock = asyncio.Lock()
         self._session: aiohttp.ClientSession | None = None
+        self._unsub_close: Callable[[], None] | None = None
         self._store: Store[dict[str, str]] = Store(
             hass, STORAGE_VERSION, _host_storage_key(host)
         )
@@ -72,12 +76,25 @@ class OpenMediaVaultAPI:
         self.error: str | int | None = None
         self.connection_error_reported = False
 
+    def _detach_session(self) -> None:
+        """Detach the active session and remove its shutdown listener."""
+        if self._unsub_close is not None:
+            self._unsub_close()
+            self._unsub_close = None
+        if self._session is not None:
+            self._session.detach()
+            self._session = None
+
+    @callback
+    def _on_hass_close(self, _event: Any) -> None:
+        """Detach the active session when Home Assistant shuts down."""
+        self._unsub_close = None
+        self._detach_session()
+
     async def async_close(self) -> None:
-        """Close the underlying aiohttp ClientSession."""
+        """Detach the underlying aiohttp ClientSession."""
         async with self._lock:
-            if self._session is not None:
-                await self._session.close()
-                self._session = None
+            self._detach_session()
             self._connected = False
 
     def has_reconnected(self) -> bool:
@@ -109,9 +126,7 @@ class OpenMediaVaultAPI:
 
         self._reconnected = False
         self._connected = False
-        if self._session is not None:
-            await self._session.close()
-            self._session = None
+        self._detach_session()
 
     async def async_connect(self) -> bool:
         """Authenticate against OpenMediaVault RPC API asynchronously."""
@@ -119,9 +134,7 @@ class OpenMediaVaultAPI:
             self.error = None
             self._connected = False
 
-            if self._session is not None:
-                await self._session.close()
-                self._session = None
+            self._detach_session()
 
             jar = aiohttp.CookieJar(unsafe=True)
             stored_cookies = _filter_login_cookies(await self._store.async_load())
@@ -131,9 +144,17 @@ class OpenMediaVaultAPI:
             self._session = async_create_clientsession(
                 self._hass,
                 verify_ssl=self._ssl_param,
+                auto_cleanup=False,
                 cookie_jar=jar,
                 timeout=REQUEST_TIMEOUT,
             )
+            bus = getattr(self._hass, "bus", None)
+            if bus is not None and hasattr(bus, "async_listen_once"):
+                unsub = bus.async_listen_once(
+                    EVENT_HOMEASSISTANT_CLOSE, self._on_hass_close
+                )
+                if callable(unsub):
+                    self._unsub_close = unsub
 
             error = False
             status_code: int | None = None
@@ -175,8 +196,7 @@ class OpenMediaVaultAPI:
                             self.connection_error_reported = True
 
                         self.error_to_strings(err_msg)
-                        await self._session.close()
-                        self._session = None
+                        self._detach_session()
                         return False
 
                     resp_obj = data.get("response") or {}
@@ -191,8 +211,7 @@ class OpenMediaVaultAPI:
                             "OpenMediaVault %s authentication failed", self._host
                         )
                         self.error_to_strings("Incorrect username or password")
-                        await self._session.close()
-                        self._session = None
+                        self._detach_session()
                         return False
 
             except (aiohttp.ClientError, TimeoutError) as api_error:

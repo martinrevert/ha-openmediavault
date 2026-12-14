@@ -320,6 +320,60 @@ def test_cleanup_skips_when_partial_failure_occurred() -> None:
         get.assert_not_called()
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failing_service", ["Plugin", "CpuTemp", "Kvm", "compose"])
+async def test_startup_single_rpc_failure_preserves_plugin_and_cputemp_entities(
+    failing_service: str,
+) -> None:
+    """A single failed Plugin, CpuTemp, Kvm, or compose call blocks orphan cleanup."""
+    ctrl = _make_controller(smart_disable=True)
+    ctrl.active_unique_ids = {"omv-system_cpuUsage"}
+
+    async def _query(service: str, method: str, params=None):
+        if service == failing_service:
+            return {} if service in ("Kvm", "compose") else None
+        if service == "System" and method == "getInformation":
+            return {
+                "hostname": "omv8",
+                "version": "8.8.3-1 (Synchrony)",
+                "cpuUtilization": 10.0,
+                "memTotal": 4000000000,
+                "memUsed": 1000000000,
+                "uptime": 120,
+                "configDirty": False,
+                "rebootRequired": False,
+                "availablePkgUpdates": 0,
+            }
+        if service == "Plugin":
+            return [
+                {"name": "openmediavault-compose", "installed": True},
+                {"name": "openmediavault-kvm", "installed": True},
+                {"name": "openmediavault-cputemp", "installed": True},
+                {"name": "openmediavault-md", "installed": True},
+            ]
+        if service in ("DiskMgmt", "FileSystemMgmt", "Network"):
+            return []
+        if service == "Services":
+            return {"data": []}
+        if service == "Kvm":
+            return {"data": [{"vmname": "vm1", "state": "running"}]}
+        if service == "compose":
+            return {"data": [{"name": "portainer", "state": "running"}]}
+        if service == "MdMgmt":
+            return {"data": []}
+        if service == "CpuTemp":
+            return {"cputemp": 45.0}
+        return None
+
+    ctrl.api.async_query.side_effect = _query
+    await ctrl._async_update_data()
+    assert ctrl._partial_failure is True
+
+    with patch.object(oc.er, "async_get") as get_er:
+        assert ctrl.async_cleanup_registries() == (0, 0)
+        get_er.assert_not_called()
+
+
 def test_disk_stable_id_and_legacy_unique_id_migration() -> None:
     """Disks keep persistent WWN/serial IDs across sdX swaps and migrate legacy unique_ids."""
     assert oc._disk_stable_id({"wwn": "0x5000C500", "serialnumber": "S1", "devicename": "sda"}) == "0x5000c500"

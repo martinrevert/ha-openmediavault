@@ -173,7 +173,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             config_entry.data[CONF_SSL],
             config_entry.data[CONF_VERIFY_SSL],
         )
-        self._last_hwinfo_refresh: float = 0.0
+        self._last_hwinfo_refresh: float | None = None
 
     @property
     def option_scan_interval(self) -> timedelta:
@@ -294,6 +294,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         need_hwinfo_refresh = (
             self.api.has_reconnected()
             or not self.data["plugin"]
+            or self._last_hwinfo_refresh is None
             or (now - self._last_hwinfo_refresh) >= HWINFO_REFRESH_INTERVAL
         )
 
@@ -304,7 +305,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                     self.async_get_plugin(),
                     self.async_get_disk(),
                 )
-            if self.api.connected():
+            if self.api.connected() and not self._partial_failure:
                 self._last_hwinfo_refresh = now
         else:
             await self.async_get_hwinfo()
@@ -568,6 +569,9 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
     async def async_get_hwinfo(self) -> None:
         """Get hardware info from OMV."""
         raw_hwinfo = await self.api.async_query("System", "getInformation")
+        if not isinstance(raw_hwinfo, dict) or not raw_hwinfo:
+            self._partial_failure = True
+            return
         self.data["hwinfo"] = parse_api(
             data=self.data["hwinfo"],
             source=raw_hwinfo,
@@ -652,13 +656,12 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
     async def async_get_disk(self) -> None:
         """Get all disks from OMV keyed by persistent physical ID."""
         raw_disks = await self.api.async_query("DiskMgmt", "enumerateDevices")
-        if raw_disks is None:
+        if not isinstance(raw_disks, list):
             self._partial_failure = True
             return
-        if isinstance(raw_disks, list):
-            for entry in raw_disks:
-                if isinstance(entry, dict):
-                    entry["stable_id"] = _disk_stable_id(entry)
+        for entry in raw_disks:
+            if isinstance(entry, dict):
+                entry["stable_id"] = _disk_stable_id(entry)
         self.data["disk"] = parse_api(
             data={},
             source=raw_disks,
@@ -700,10 +703,13 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         tmp_smart_get_list = await self.api.async_query(
             "Smart", "getList", {"start": 0, "limit": -1}
         )
+        if isinstance(tmp_smart_get_list, dict):
+            tmp_smart_get_list = tmp_smart_get_list.get("data")
+        if not isinstance(tmp_smart_get_list, list):
+            self._partial_failure = True
+            return
         if not tmp_smart_get_list:
             return
-        if isinstance(tmp_smart_get_list, dict) and "data" in tmp_smart_get_list:
-            tmp_smart_get_list = tmp_smart_get_list["data"]
 
         self.data["disk"] = parse_api(
             data=self.data["disk"],
@@ -795,11 +801,11 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
     async def async_get_fs(self) -> None:
         """Get all filesystems from OMV."""
         raw_fs = await self.api.async_query("FileSystemMgmt", "enumerateFilesystems")
-        if raw_fs is None:
+        if not isinstance(raw_fs, list):
             self._partial_failure = True
             return
         self.data["fs"] = parse_api(
-            data=self.data["fs"],
+            data={},
             source=raw_fs,
             key="uuid",
             vals=[
@@ -841,16 +847,14 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
     async def async_get_service(self) -> None:
         """Get OMV services status."""
         tmp = await self.api.async_query("Services", "getStatus")
-        if tmp is None:
+        if isinstance(tmp, dict):
+            tmp = tmp.get("data")
+        if not isinstance(tmp, list):
             self._partial_failure = True
             return
-        if not tmp:
-            return
-        if isinstance(tmp, dict) and "data" in tmp:
-            tmp = tmp["data"]
 
         self.data["service"] = parse_api(
-            data=self.data["service"],
+            data={},
             source=tmp,
             key="name",
             vals=[
@@ -866,9 +870,13 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
     # ---------------------------
     async def async_get_plugin(self) -> None:
         """Get OMV plugin status."""
+        raw_plugins = await self.api.async_query("Plugin", "enumeratePlugins")
+        if not isinstance(raw_plugins, list) or not raw_plugins:
+            self._partial_failure = True
+            return
         self.data["plugin"] = parse_api(
-            data=self.data["plugin"],
-            source=await self.api.async_query("Plugin", "enumeratePlugins"),
+            data={},
+            source=raw_plugins,
             key="name",
             vals=[
                 {"name": "name"},
@@ -882,20 +890,23 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
     async def async_get_network(self) -> None:
         """Get OMV network interfaces status."""
         raw_net = await self.api.async_query("Network", "enumerateDevices")
+        if not isinstance(raw_net, list):
+            self._partial_failure = True
+            return
         # OMV uses placeholder UUID fa4b1c66-ef79-11e5-87a0-0002b3a176b4 for
         # unmanaged interfaces; replace it with devicename so interfaces do not
         # overwrite each other (e.g., wlan0 overwriting end0).
-        if isinstance(raw_net, list):
-            for iface in raw_net:
-                if (
-                    isinstance(iface, dict)
-                    and iface.get("uuid") == "fa4b1c66-ef79-11e5-87a0-0002b3a176b4"
-                    and iface.get("devicename")
-                ):
-                    iface["uuid"] = iface["devicename"]
+        for iface in raw_net:
+            if (
+                isinstance(iface, dict)
+                and iface.get("uuid") == "fa4b1c66-ef79-11e5-87a0-0002b3a176b4"
+                and iface.get("devicename")
+            ):
+                iface["uuid"] = iface["devicename"]
 
+        prev_network = self.data["network"]
         self.data["network"] = parse_api(
-            data=self.data["network"],
+            data={},
             source=raw_net,
             key="uuid",
             vals=[
@@ -925,6 +936,10 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         )
 
         for uid, vals in self.data["network"].items():
+            prev = prev_network.get(uid)
+            if prev:
+                vals["tx-previous"] = prev.get("tx-previous", 0.0)
+                vals["rx-previous"] = prev.get("rx-previous", 0.0)
             current_tx = vals["tx-current"]
             previous_tx = vals["tx-previous"]
             if not previous_tx:
@@ -953,10 +968,8 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
     async def async_get_kvm(self) -> None:
         """Get OMV KVM virtual machines."""
         tmp = await self.api.async_query("Kvm", "getVmList", {"start": 0, "limit": 999})
-        if tmp is None:
+        if not isinstance(tmp, dict) or not isinstance(tmp.get("data"), list):
             self._partial_failure = True
-            return
-        if not tmp or "data" not in tmp:
             return
 
         self.data["kvm"] = parse_api(
@@ -986,10 +999,8 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         tmp = await self.api.async_query(
             "compose", "getContainerList", {"start": 0, "limit": 999}
         )
-        if tmp is None:
+        if not isinstance(tmp, dict) or not isinstance(tmp.get("data"), list):
             self._partial_failure = True
-            return
-        if not tmp or "data" not in tmp:
             return
 
         self.data["compose"] = parse_api(
@@ -1023,11 +1034,9 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         tmp = await self.api.async_query(
             rpc_service, "getList", {"start": 0, "limit": 999}
         )
-        if tmp is None:
-            self._partial_failure = True
-            return
-        source = tmp.get("data", []) if isinstance(tmp, dict) else tmp
+        source = tmp.get("data") if isinstance(tmp, dict) else tmp
         if not isinstance(source, list):
+            self._partial_failure = True
             return
 
         self.data["raid"] = parse_api(
@@ -1085,11 +1094,13 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
     async def async_get_cputemp(self) -> None:
         """Get CPU temperature from openmediavault-cputemp plugin."""
         tmp = await self.api.async_query("CpuTemp", "get")
-        if isinstance(tmp, dict) and "cputemp" in tmp:
-            try:
-                self.data["hwinfo"]["cpuTemp"] = round(float(tmp["cputemp"]), 1)
-            except (TypeError, ValueError):
-                pass
+        if not isinstance(tmp, dict) or "cputemp" not in tmp:
+            self._partial_failure = True
+            return
+        try:
+            self.data["hwinfo"]["cpuTemp"] = round(float(tmp["cputemp"]), 1)
+        except (TypeError, ValueError):
+            self._partial_failure = True
 
     # ---------------------------
     #   async_get_apt
@@ -1097,14 +1108,16 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
     async def async_get_apt(self) -> None:
         """Get list of upgradeable APT packages."""
         tmp = await self.api.async_query("Apt", "enumerateUpgraded")
-        if isinstance(tmp, list):
-            self.data["apt"] = [
-                {
-                    "name": pkg.get("name", "unknown"),
-                    "version": pkg.get("version", ""),
-                    "oldversion": pkg.get("oldversion", ""),
-                    "summary": pkg.get("summary", ""),
-                }
-                for pkg in tmp
-                if isinstance(pkg, dict)
-            ]
+        if not isinstance(tmp, list):
+            self._partial_failure = True
+            return
+        self.data["apt"] = [
+            {
+                "name": pkg.get("name", "unknown"),
+                "version": pkg.get("version", ""),
+                "oldversion": pkg.get("oldversion", ""),
+                "summary": pkg.get("summary", ""),
+            }
+            for pkg in tmp
+            if isinstance(pkg, dict)
+        ]

@@ -75,6 +75,7 @@ def _install_ha_stubs() -> None:
     ha_const.UnitOfInformation = UnitOfInformation
     ha_const.PERCENTAGE = "%"
     ha_const.ATTR_ATTRIBUTION = "attribution"
+    ha_const.EVENT_HOMEASSISTANT_CLOSE = "homeassistant_close"
     ha_const.CONF_HOST = "host"
     ha_const.CONF_NAME = "name"
     ha_const.CONF_PASSWORD = "password"
@@ -405,7 +406,12 @@ def _install_ha_stubs() -> None:
             self._data = data
 
     ha_storage.Store = Store
-    def _create_session(hass: Any, verify_ssl: bool = True, **kwargs: Any) -> Any:
+    def _create_session(
+        hass: Any,
+        verify_ssl: bool = True,
+        auto_cleanup: bool = True,
+        **kwargs: Any,
+    ) -> Any:
         import aiohttp as _aiohttp
 
         return _aiohttp.ClientSession(**kwargs)

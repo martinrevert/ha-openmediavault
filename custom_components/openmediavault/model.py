@@ -266,25 +266,49 @@ class OMVEntity(CoordinatorEntity[OMVControllerData]):
 
         return attributes
 
-    async def start(self) -> None:
-        """Dummy start function."""
-        raise NotImplementedError()
+    def _ignore_unsupported_action(self, action: str) -> None:
+        """Ignore an entity action invoked on an incompatible sensor kind."""
+        _LOGGER.warning(
+            "Ignoring unsupported action %s on %s",
+            action,
+            getattr(self, "entity_id", None) or self._attr_unique_id,
+        )
 
-    async def stop(self) -> None:
-        """Dummy stop function."""
-        raise NotImplementedError()
+    async def system_reboot(self) -> None:
+        """Ignore system_reboot on non-system entities."""
+        self._ignore_unsupported_action("system_reboot")
 
-    async def restart(self) -> None:
-        """Dummy restart function."""
-        raise NotImplementedError()
+    async def system_shutdown(self) -> None:
+        """Ignore system_shutdown on non-system entities."""
+        self._ignore_unsupported_action("system_shutdown")
 
-    async def reload(self) -> None:
-        """Dummy reload function."""
-        raise NotImplementedError()
+    async def kvm_start(self) -> None:
+        """Ignore kvm_start on non-KVM entities."""
+        self._ignore_unsupported_action("kvm_start")
 
-    async def snapshot(self) -> None:
-        """Dummy snapshot function."""
-        raise NotImplementedError()
+    async def kvm_stop(self) -> None:
+        """Ignore kvm_stop on non-KVM entities."""
+        self._ignore_unsupported_action("kvm_stop")
+
+    async def kvm_restart(self) -> None:
+        """Ignore kvm_restart on non-KVM entities."""
+        self._ignore_unsupported_action("kvm_restart")
+
+    async def kvm_snapshot(self) -> None:
+        """Ignore kvm_snapshot on non-KVM entities."""
+        self._ignore_unsupported_action("kvm_snapshot")
+
+    async def compose_start(self) -> None:
+        """Ignore compose_start on non-Compose entities."""
+        self._ignore_unsupported_action("compose_start")
+
+    async def compose_stop(self) -> None:
+        """Ignore compose_stop on non-Compose entities."""
+        self._ignore_unsupported_action("compose_stop")
+
+    async def compose_restart(self) -> None:
+        """Ignore compose_restart on non-Compose entities."""
+        self._ignore_unsupported_action("compose_restart")
 
 
 def build_subdevice_info(

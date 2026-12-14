@@ -42,7 +42,7 @@ class _FakeSession:
             SimpleNamespace(key="X-OPENMEDIAVAULT-SESSIONID", value="sess-1"),
             SimpleNamespace(key="X-OPENMEDIAVAULT-LOGIN-abcd", value="remember"),
         ]
-        self.closed = False
+        self.detached = False
 
     def post(self, *args, **kwargs):
         item = self._responses.pop(0)
@@ -50,8 +50,11 @@ class _FakeSession:
             raise item
         return item
 
+    def detach(self) -> None:
+        self.detached = True
+
     async def close(self) -> None:
-        self.closed = True
+        raise AssertionError("ClientSession.close() must not be called on HA sessions")
 
 
 @pytest.mark.parametrize(
@@ -118,7 +121,7 @@ async def test_connect_supported_omv_versions(
 
     await api.async_close()
     assert api.connected() is False
-    assert fake_session.closed is True
+    assert fake_session.detached is True
 
 
 @pytest.mark.asyncio
@@ -140,6 +143,7 @@ async def test_connect_omv8_challenge_required_rejected() -> None:
     with patch("aiohttp.ClientSession", return_value=fake_session):
         assert await api.async_connect() is False
         assert api.error == "wrong_login"
+        assert fake_session.detached is True
 
 
 @pytest.mark.asyncio
@@ -155,6 +159,7 @@ async def test_connect_wrong_password_omv8_and_omv6() -> None:
         with patch("aiohttp.ClientSession", return_value=fake_session):
             assert await api.async_connect() is False
             assert api.error == "wrong_login"
+            assert fake_session.detached is True
 
 
 @pytest.mark.asyncio
@@ -194,6 +199,8 @@ async def test_query_reconnects_on_omv8_http_401() -> None:
         result = await api.async_query("System", "getInformation")
         assert result == {"hostname": "omv8", "version": "8.8.3-1"}
         assert api.connected() is True
+        assert sessions[0].detached is True
+        assert sessions[1].detached is False
 
 
 @pytest.mark.parametrize(
@@ -267,6 +274,54 @@ async def test_query_network_error_disconnects() -> None:
         assert await api.async_connect() is True
         assert await api.async_query("System", "getInformation") is None
         assert api.connected() is False
+        assert fake_session.detached is True
+
+
+@pytest.mark.asyncio
+async def test_offline_polls_detach_sessions_and_unsub_close_listeners() -> None:
+    """Repeated failed reconnects detach every session and leave no bus listeners."""
+    active_listeners: list = []
+
+    def _listen_once(_event: str, cb):
+        active_listeners.append(cb)
+
+        def _unsub() -> None:
+            if cb in active_listeners:
+                active_listeners.remove(cb)
+
+        return _unsub
+
+    hass = MagicMock()
+    hass.bus.async_listen_once.side_effect = _listen_once
+    api = OpenMediaVaultAPI(hass, "192.168.1.10", "admin", "secret")
+
+    s1 = _FakeSession([aiohttp.ClientError("offline 1")])
+    s2 = _FakeSession([aiohttp.ClientError("offline 2")])
+    s3 = _FakeSession(
+        [
+            _FakeResponse(
+                200,
+                {"response": {"status": "authenticated"}, "error": None},
+            )
+        ]
+    )
+    with patch("aiohttp.ClientSession", side_effect=[s1, s2, s3]):
+        assert await api.async_connect() is False
+        assert s1.detached is True
+        assert len(active_listeners) == 0
+
+        assert await api.async_connect() is False
+        assert s2.detached is True
+        assert len(active_listeners) == 0
+
+        assert await api.async_connect() is True
+        assert s3.detached is False
+        assert len(active_listeners) == 1
+
+        # Simulate EVENT_HOMEASSISTANT_CLOSE firing on shutdown
+        close_cb = active_listeners.pop()
+        close_cb(None)
+        assert s3.detached is True
 
 
 def test_cookie_filtering_and_storage_key() -> None:

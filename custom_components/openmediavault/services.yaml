@@ -6,6 +6,7 @@ system_reboot:
     entity:
       integration: openmediavault
       domain: sensor
+      device_class: timestamp
 
 system_shutdown:
   name: Shutdown OpenMediaVault
@@ -14,6 +15,7 @@ system_shutdown:
     entity:
       integration: openmediavault
       domain: sensor
+      device_class: timestamp
 
 kvm_start:
   name: Start KVM Virtual Machine

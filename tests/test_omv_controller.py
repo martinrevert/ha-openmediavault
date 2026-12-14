@@ -190,6 +190,12 @@ async def test_get_fs_converts_gb_and_skips_swap() -> None:
     assert ctrl.data["fs"]["uuid-1"]["size"] == 10.0
     assert ctrl.data["fs"]["uuid-1"]["available"] == 5.0
 
+    # When a removable USB filesystem disappears, it must be removed from data
+    # (becoming unavailable) instead of being divided again to 0.0 GB.
+    ctrl.api.async_query.return_value = []
+    await ctrl.async_get_fs()
+    assert "uuid-1" not in ctrl.data["fs"]
+
 
 @pytest.mark.asyncio
 async def test_get_service_network_kvm_compose_and_none_safety() -> None:
@@ -372,3 +378,46 @@ async def test_smart_healthy_statuses_do_not_false_positive() -> None:
         }
         await ctrl.async_get_smart()
         assert ctrl.data["disk"]["w1"]["smart_problem"] is False
+
+
+@pytest.mark.asyncio
+async def test_partial_failure_flag_set_on_all_failed_or_malformed_rpcs() -> None:
+    """Every failed or malformed RPC sets _partial_failure so orphan cleanup is skipped."""
+    # 1. Plugin.enumeratePlugins returning None or empty list
+    for bad_plugins in (None, []):
+        ctrl = _make_controller()
+        ctrl.api.async_query.return_value = bad_plugins
+        await ctrl.async_get_plugin()
+        assert ctrl._partial_failure is True
+
+    # 2. CpuTemp.get returning None, missing key, or non-numeric value
+    for bad_cputemp in (None, {}, {"cputemp": "invalid"}):
+        ctrl = _make_controller()
+        ctrl.api.async_query.return_value = bad_cputemp
+        await ctrl.async_get_cputemp()
+        assert ctrl._partial_failure is True
+
+    # 3. Kvm.getVmList and compose.getContainerList returning dict without 'data'
+    for bad_payload in (None, {}, {"total": 0}, {"data": "not-a-list"}):
+        ctrl_kvm = _make_controller()
+        ctrl_kvm.api.async_query.return_value = bad_payload
+        await ctrl_kvm.async_get_kvm()
+        assert ctrl_kvm._partial_failure is True
+
+        ctrl_comp = _make_controller()
+        ctrl_comp.api.async_query.return_value = bad_payload
+        await ctrl_comp.async_get_compose()
+        assert ctrl_comp._partial_failure is True
+
+    # 4. hwinfo, network, service, smart, raid, apt returning None / malformed
+    for method_name in (
+        "async_get_hwinfo",
+        "async_get_network",
+        "async_get_service",
+        "async_get_smart",
+        "async_get_apt",
+    ):
+        ctrl = _make_controller()
+        ctrl.api.async_query.return_value = None
+        await getattr(ctrl, method_name)()
+        assert ctrl._partial_failure is True, f"{method_name} did not set _partial_failure"
