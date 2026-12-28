@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -18,6 +18,7 @@ from homeassistant.const import (
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
+from custom_components.openmediavault import omv_controller as oc
 from custom_components.openmediavault.const import (
     CONF_SCAN_INTERVAL,
     CONF_SMART_DISABLE,
@@ -263,6 +264,48 @@ async def test_async_reset_closes_api() -> None:
 
 
 @pytest.mark.asyncio
+async def test_async_reset_preserves_repair_issues() -> None:
+    """Unloading must not delete repair issues or discard ignored state."""
+    ctrl = _make_controller()
+    ctrl.data["hwinfo"] = {"rebootRequired": True, "configDirty": True}
+    ctrl.data["disk"] = {
+        "drive-scsi0": {"devicename": "sda", "smart_problem": True}
+    }
+    ctrl.data["raid"] = {"md0": {"devicename": "md0", "raid_problem": True}}
+    with patch.object(oc.ir, "async_delete_issue") as delete_issue:
+        assert await ctrl.async_reset() is True
+    delete_issue.assert_not_called()
+    ctrl.api.async_close.assert_awaited_once()
+
+
+def test_sync_repairs_creates_and_clears_issues() -> None:
+    """Repairs are created while active and cleared when conditions resolve."""
+    ctrl = _make_controller()
+    ctrl.data["hwinfo"] = {"rebootRequired": True, "configDirty": True}
+    ctrl.data["disk"] = {"sda": {"devicename": "sda", "smart_problem": True}}
+    ctrl.data["raid"] = {"md0": {"devicename": "md0", "raid_problem": True}}
+    issue_ids = {
+        "entry-1_reboot_required",
+        "entry-1_config_dirty",
+        "entry-1_smart_sda",
+        "entry-1_raid_md0",
+    }
+    with (
+        patch.object(oc.ir, "async_create_issue") as create_issue,
+        patch.object(oc.ir, "async_delete_issue") as delete_issue,
+    ):
+        ctrl._sync_repairs()
+        assert {c.args[2] for c in create_issue.call_args_list} == issue_ids
+        delete_issue.assert_not_called()
+
+        ctrl.data["hwinfo"] = {"rebootRequired": False, "configDirty": False}
+        ctrl.data["disk"]["sda"]["smart_problem"] = False
+        ctrl.data["raid"]["md0"]["raid_problem"] = False
+        ctrl._sync_repairs()
+        assert {c.args[2] for c in delete_issue.call_args_list} == issue_ids
+
+
+@pytest.mark.asyncio
 async def test_coordinator_auto_recovers_after_omv_reboot() -> None:
     """OMV going offline during reboot raises UpdateFailed and auto-recovers on next poll."""
     ctrl = _make_controller(smart_disable=True)
@@ -378,6 +421,85 @@ async def test_smart_healthy_statuses_do_not_false_positive() -> None:
         }
         await ctrl.async_get_smart()
         assert ctrl.data["disk"]["w1"]["smart_problem"] is False
+
+
+@pytest.mark.asyncio
+async def test_smart_respects_per_device_monitor_flag() -> None:
+    """monitor=false suppresses SMART problems while physical disks still alert."""
+    ctrl = _make_controller()
+    ctrl.data["disk"] = {
+        "drive-scsi0": {
+            "devicename": "sda",
+            "canonicaldevicefile": "/dev/sda",
+            "wwn": "",
+        },
+        "0x5000": {
+            "devicename": "sdb",
+            "canonicaldevicefile": "/dev/sdb",
+            "wwn": "0x5000",
+        },
+        "0x6000": {
+            "devicename": "sdc",
+            "canonicaldevicefile": "/dev/sdc",
+            "wwn": "",
+        },
+        "0x7000": {
+            "devicename": "sdd",
+            "canonicaldevicefile": "/dev/sdd",
+            "wwn": "0x7000",
+        },
+    }
+
+    async def _smart_query(service: str, method: str, params=None):
+        if method == "getList":
+            return {
+                "data": [
+                    {
+                        "devicename": "sda",
+                        "temperature": 0,
+                        "overallstatus": "BAD_STATUS",
+                        "monitor": False,
+                    },
+                    {
+                        "devicename": "sdb",
+                        "temperature": 33,
+                        "overallstatus": "BAD_SECTOR",
+                        "monitor": True,
+                    },
+                    {
+                        "devicename": "sdc",
+                        "temperature": 0,
+                        "overallstatus": "BAD_STATUS",
+                    },
+                    {
+                        "devicename": "sdd",
+                        "temperature": 34,
+                        "overallstatus": "GOOD",
+                        "monitor": False,
+                    },
+                ]
+            }
+        if method == "getAttributes":
+            return [
+                {
+                    "attrname": "Reallocated_Sector_Ct",
+                    "threshold": 10,
+                    "rawvalue": "5",
+                }
+            ]
+        return None
+
+    ctrl.api.async_query.side_effect = _smart_query
+    await ctrl.async_get_smart()
+
+    assert ctrl.data["disk"]["drive-scsi0"]["monitor"] is False
+    assert ctrl.data["disk"]["drive-scsi0"]["smart_problem"] is False
+    assert ctrl.data["disk"]["0x5000"]["monitor"] is True
+    assert ctrl.data["disk"]["0x5000"]["smart_problem"] is True
+    assert ctrl.data["disk"]["0x6000"]["monitor"] is True
+    assert ctrl.data["disk"]["0x6000"]["smart_problem"] is True
+    assert ctrl.data["disk"]["0x7000"]["monitor"] is False
+    assert ctrl.data["disk"]["0x7000"]["smart_problem"] is False
 
 
 @pytest.mark.asyncio

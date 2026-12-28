@@ -191,14 +191,10 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         )
 
     async def async_reset(self) -> bool:
-        """Close the underlying API session and clear repair issues on unload."""
-        entry_id = self.config_entry.entry_id
-        ir.async_delete_issue(self.hass, DOMAIN, f"{entry_id}_reboot_required")
-        ir.async_delete_issue(self.hass, DOMAIN, f"{entry_id}_config_dirty")
-        for uid in self.data.get("disk", {}):
-            ir.async_delete_issue(self.hass, DOMAIN, f"{entry_id}_smart_{uid}")
-        for uid in self.data.get("raid", {}):
-            ir.async_delete_issue(self.hass, DOMAIN, f"{entry_id}_raid_{uid}")
+        """Close the underlying API session without discarding repair state."""
+        # Keep existing issues in the registry across reloads so Home Assistant
+        # preserves user dismissals; resolved conditions are cleaned up by
+        # _sync_repairs() and entry removal by async_remove_entry().
         await self.api.async_close()
         return True
 
@@ -683,6 +679,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             ensure_vals=[
                 {"name": "temperature", "default": 0},
                 {"name": "overallstatus", "default": ""},
+                {"name": "monitor", "default": True},
                 {"name": "smart_problem", "default": False},
                 {"name": "Raw_Read_Error_Rate", "default": "unknown"},
                 {"name": "Spin_Up_Time", "default": "unknown"},
@@ -718,6 +715,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             vals=[
                 {"name": "temperature", "default": 0},
                 {"name": "overallstatus", "default": ""},
+                {"name": "monitor", "type": "bool", "default": True},
             ],
         )
 
@@ -778,6 +776,12 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                     self.data["disk"][uid][tmp_val] = tmp_data[tmp_val]["rawvalue"]
 
         for uid, disk in self.data["disk"].items():
+            # OMV explicitly marks virtual/unmonitored devices with monitor=false;
+            # keep them visible for telemetry but do not raise a SMART problem.
+            if not disk.get("monitor", True):
+                disk["smart_problem"] = False
+                continue
+
             status = str(disk.get("overallstatus", "")).upper()
             bad_status = bool(status) and status not in (
                 "GOOD",

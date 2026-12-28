@@ -7,7 +7,7 @@ import re
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_SSL
 from homeassistant.core import Event, HomeAssistant, callback
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import device_registry as dr, issue_registry as ir
 
 from .const import DOMAIN, PLATFORMS
 from .omv_controller import OMVControllerData
@@ -107,6 +107,15 @@ async def async_unload_entry(hass: HomeAssistant, config_entry: OMVConfigEntry) 
         await config_entry.runtime_data.async_reset()
 
     return unload_ok
+
+
+async def async_remove_entry(hass: HomeAssistant, config_entry: OMVConfigEntry) -> None:
+    """Delete repair issues when the config entry is permanently removed."""
+    entry_id = config_entry.entry_id
+    issue_registry = ir.async_get(hass)
+    for domain, issue_id in list(issue_registry.issues):
+        if domain == DOMAIN and issue_id.startswith(f"{entry_id}_"):
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
 
 
 async def async_remove_config_entry_device(

@@ -27,6 +27,7 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from custom_components.openmediavault import (
     async_remove_config_entry_device,
+    async_remove_entry,
     async_setup_entry,
     async_unload_entry,
 )
@@ -293,6 +294,32 @@ async def test_update_entity_and_zeroconf_discovery() -> None:
         )
         assert res["type"] == "create_entry"
         assert res["data"][CONF_HOST] == "192.168.1.50:90"
+
+
+@pytest.mark.asyncio
+async def test_remove_entry_clears_only_entry_repairs() -> None:
+    """Permanent config-entry removal deletes only that entry's repair issues."""
+    hass = MagicMock()
+    entry = ConfigEntry(entry_id="entry-1")
+    issue_registry = MagicMock()
+    issue_registry.issues = {
+        ("openmediavault", "entry-1_reboot_required"): object(),
+        ("openmediavault", "entry-1_smart_drive-scsi0"): object(),
+        ("openmediavault", "other-entry_cleanup"): object(),
+        ("other", "entry-1_other"): object(),
+    }
+    with (
+        patch(
+            "custom_components.openmediavault.ir.async_get",
+            return_value=issue_registry,
+        ),
+        patch("custom_components.openmediavault.ir.async_delete_issue") as delete_issue,
+    ):
+        await async_remove_entry(hass, entry)
+    assert {c.args[2] for c in delete_issue.call_args_list} == {
+        "entry-1_reboot_required",
+        "entry-1_smart_drive-scsi0",
+    }
 
 
 @pytest.mark.asyncio

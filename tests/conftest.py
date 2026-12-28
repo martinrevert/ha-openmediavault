@@ -428,6 +428,7 @@ def _install_ha_stubs() -> None:
     ha_ir.IssueSeverity = IssueSeverity
     ha_ir.async_create_issue = MagicMock()
     ha_ir.async_delete_issue = MagicMock()
+    ha_ir.async_get = MagicMock()
     ha_helpers.issue_registry = ha_ir
 
     # homeassistant.helpers.service_info.zeroconf
