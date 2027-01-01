@@ -105,7 +105,18 @@ async def test_diagnostics_redacts_credentials() -> None:
 
     class _DummyCtrl:
         def __init__(self) -> None:
-            self.data = {"hwinfo": {"hostname": "omv8", "password": "leak"}}
+            self.data = {
+                "hwinfo": {"hostname": "omv8", "password": "leak"},
+                "disk": {"d1": {"serialnumber": "SN123456"}},
+                "network": {
+                    "eth0": {
+                        "address": "192.168.1.10",
+                        "netmask": "255.255.255.0",
+                        "gateway": "192.168.1.1",
+                        "macaddress": "aa:bb:cc:dd:ee:ff",
+                    }
+                },
+            }
 
     entry.runtime_data = _DummyCtrl()
     diag = await async_get_config_entry_diagnostics(None, entry)
@@ -113,3 +124,8 @@ async def test_diagnostics_redacts_credentials() -> None:
     assert diag["entry"]["data"]["password"] == "**REDACTED**"
     assert diag["data"]["hwinfo"]["password"] == "**REDACTED**"
     assert diag["data"]["hwinfo"]["hostname"] == "omv8"
+    assert diag["data"]["disk"]["d1"]["serialnumber"] == "**REDACTED**"
+    assert diag["data"]["network"]["eth0"]["address"] == "**REDACTED**"
+    assert diag["data"]["network"]["eth0"]["netmask"] == "**REDACTED**"
+    assert diag["data"]["network"]["eth0"]["gateway"] == "**REDACTED**"
+    assert diag["data"]["network"]["eth0"]["macaddress"] == "**REDACTED**"

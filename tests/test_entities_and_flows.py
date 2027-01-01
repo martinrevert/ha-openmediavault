@@ -776,3 +776,24 @@ def test_subdevice_uses_via_device_id_when_supported() -> None:
     assert legacy_info["via_device"] == ("openmediavault", "omv8")
     assert "via_device_id" not in legacy_info
 
+
+def test_icons_json_matches_strings_and_services() -> None:
+    """icons.json is valid JSON and covers all entity translation_keys and services."""
+    comp_dir = (
+        Path(__file__).resolve().parent.parent
+        / "custom_components"
+        / "openmediavault"
+    )
+    strings = json.loads((comp_dir / "strings.json").read_text(encoding="utf-8"))
+    icons = json.loads((comp_dir / "icons.json").read_text(encoding="utf-8"))
+
+    for platform, keys in strings["entity"].items():
+        assert platform in icons["entity"]
+        for key in keys:
+            assert key in icons["entity"][platform], (
+                f"Missing icon for {platform}.{key}"
+            )
+
+    for svc in strings["services"]:
+        assert svc in icons["services"], f"Missing icon for service {svc}"
+

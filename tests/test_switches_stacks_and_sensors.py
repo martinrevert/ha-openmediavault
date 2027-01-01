@@ -363,3 +363,126 @@ async def test_multi_nas_services_and_duplicate_hostname_isolation() -> None:
         assert create_kwargs["identifiers"] == {(DOMAIN, "openmediavault_NAS2")}
         assert create_kwargs["connections"] == {(DOMAIN, "openmediavault_NAS2")}
 
+
+@pytest.mark.asyncio
+async def test_mem_utilization_compose_health_summary_prune_and_wol() -> None:
+    """Test memUtilization preference, Compose health/summary/prune, and Wake-on-LAN."""
+    from unittest.mock import patch
+
+    from custom_components.openmediavault.button import (
+        OMVComposePruneButton,
+        OMVWakeOnLANButton,
+        _send_wol_packet,
+    )
+    from custom_components.openmediavault.omv_controller import _parse_compose_health
+
+    entry = _make_entry()
+    ctrl = OMVControllerData(MagicMock(), entry)
+    ctrl.api.connected = MagicMock(return_value=True)
+
+    ctrl.api.async_query = AsyncMock(
+        return_value={
+            "hostname": "omv8",
+            "version": "8.11.0-3 (Synchrony)",
+            "cpuUtilization": 10.0,
+            "memTotal": 16 * 1073741824,
+            "memUsed": 4 * 1073741824,
+            "memUtilization": 0.375,
+            "uptime": 3600,
+            "configDirty": False,
+            "rebootRequired": False,
+            "availablePkgUpdates": 0,
+        }
+    )
+    await ctrl.async_get_hwinfo()
+    assert ctrl.data["hwinfo"]["memUsage"] == 37.5
+
+    assert _parse_compose_health("Up 2 days (healthy)") == "healthy"
+    assert _parse_compose_health("Up 10 minutes (unhealthy)") == "unhealthy"
+    assert _parse_compose_health("Up 5 seconds (health: starting)") == "starting"
+    assert _parse_compose_health("Exited (0) 3 hours ago") == "none"
+
+    ctrl.api.async_query = AsyncMock(
+        return_value={
+            "data": [
+                {
+                    "name": "nginx",
+                    "state": "running",
+                    "status": "Up 3 days (healthy)",
+                },
+                {
+                    "name": "db",
+                    "state": "exited",
+                    "status": "Exited (0) 1 hour ago",
+                },
+            ]
+        }
+    )
+    await ctrl.async_get_compose()
+    assert ctrl.data["compose"]["nginx"]["health"] == "healthy"
+    assert ctrl.data["compose_summary"] == {"total": 2, "running": 1, "stopped": 1}
+
+    ctrl.api.async_query = AsyncMock(
+        return_value=[
+            {
+                "uuid": "u1",
+                "devicename": "eth0",
+                "type": "ethernet",
+                "macaddress": "aa:bb:cc:dd:ee:01",
+                "wol": False,
+                "stats": {"rx_bytes": 0, "tx_bytes": 0},
+            },
+            {
+                "uuid": "u2",
+                "devicename": "eth1",
+                "type": "ethernet",
+                "macaddress": "aa:bb:cc:dd:ee:02",
+                "wol": True,
+                "stats": {"rx_bytes": 0, "tx_bytes": 0},
+            },
+        ]
+    )
+    await ctrl.async_get_network()
+    assert ctrl.wol_mac == "aa:bb:cc:dd:ee:02"
+
+    ctrl.data["plugin"] = {"openmediavault-compose": {"installed": True}}
+    entry.runtime_data = ctrl
+    ctrl.async_request_refresh = AsyncMock()
+    ctrl.async_wait_bg_task = AsyncMock()
+
+    added: list[Any] = []
+    await async_setup_buttons(MagicMock(), entry, added.extend)
+
+    wol_btns = [b for b in added if isinstance(b, OMVWakeOnLANButton)]
+    prune_btns = [b for b in added if isinstance(b, OMVComposePruneButton)]
+    assert len(wol_btns) == 1
+    assert len(prune_btns) == 2
+
+    wol_btn = wol_btns[0]
+    ctrl.api.connected = MagicMock(return_value=False)
+    assert wol_btn.available is True
+    assert wol_btn.device_info["name"] == "OMV System"
+    wol_btn.hass = MagicMock()
+    wol_btn.hass.async_add_executor_job = AsyncMock(
+        side_effect=lambda fn, *args: fn(*args)
+    )
+    with patch("custom_components.openmediavault.button.socket.socket") as mock_sock:
+        await wol_btn.async_press()
+        sent_payload, sent_addr = (
+            mock_sock.return_value.__enter__.return_value.sendto.call_args.args
+        )
+        assert len(sent_payload) == 102
+        assert sent_addr == ("255.255.255.255", 9)
+
+    with pytest.raises(ValueError):
+        _send_wol_packet("invalid-mac")
+
+    ctrl.api.connected = MagicMock(return_value=True)
+    ctrl.api.async_query = AsyncMock(return_value="/tmp/bgstatus_prune")
+    for pbtn in prune_btns:
+        assert pbtn.available is True
+        assert pbtn.device_info["name"] == "OMV Compose"
+        await pbtn.async_press()
+    prune_cmds = [c.args[2]["command"] for c in ctrl.api.async_query.await_args_list]
+    assert prune_cmds == ["image prune", "container prune"]
+

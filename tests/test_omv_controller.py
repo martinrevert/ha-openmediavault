@@ -596,3 +596,137 @@ async def test_apply_config_changes_and_bg_task_wait() -> None:
     with pytest.raises(HomeAssistantError) as err_disc:
         await ctrl.async_apply_config_changes()
     assert err_disc.value.translation_key == "not_connected"
+
+
+@pytest.mark.asyncio
+async def test_background_path_sanitization_and_fast_fail_on_command_error() -> None:
+    """Background task paths reject traversal and fast-fail on real command errors."""
+    from homeassistant.exceptions import HomeAssistantError
+
+    from custom_components.openmediavault.omv_controller import _sanitize_background_path
+
+    assert _sanitize_background_path("/tmp/bgstatus123") == "/tmp/bgstatus123"
+    for bad in ("", "   ", "/tmp/../etc/shadow", "..\\secret"):
+        with pytest.raises(HomeAssistantError):
+            _sanitize_background_path(bad)
+
+    ctrl = _make_controller()
+    ctrl.api.async_query = AsyncMock(return_value=None)
+    ctrl.api.last_error_body = (
+        '{"error": {"message": "Failed to execute command apt-get"}}'
+    )
+
+    with (
+        patch(
+            "custom_components.openmediavault.omv_controller.BG_TASK_POLL_INTERVAL", 0.0
+        ),
+        pytest.raises(HomeAssistantError),
+    ):
+        await ctrl.async_wait_bg_task("/tmp/bgstatus_apt")
+
+    assert ctrl.api.async_query.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_storage_scan_interval_spindown_throttling() -> None:
+    """storage_scan_interval throttles FS and SMART queries while still running first poll."""
+    from custom_components.openmediavault.const import CONF_STORAGE_SCAN_INTERVAL
+
+    ctrl = _make_controller()
+    ctrl.config_entry.options[CONF_STORAGE_SCAN_INTERVAL] = 3600
+    ctrl.api.connected = MagicMock(return_value=True)
+    ctrl.api.has_reconnected = MagicMock(return_value=False)
+    ctrl.data["plugin"] = {"openmediavault-compose": {"installed": False}}
+    ctrl._last_hwinfo_refresh = 999999999.0
+
+    ctrl.async_get_hwinfo = AsyncMock()
+    ctrl.async_get_network = AsyncMock()
+    ctrl.async_get_service = AsyncMock()
+    ctrl.async_get_fs = AsyncMock(
+        side_effect=lambda: ctrl.data["fs"].setdefault("fs1", {"uuid": "fs1"})
+    )
+    ctrl.async_get_smart = AsyncMock()
+
+    await ctrl._async_update_data()
+    assert ctrl.async_get_fs.await_count == 1
+    assert ctrl.async_get_smart.await_count == 1
+
+    # Second poll immediately after -> FS & SMART skipped to allow HDD spindown
+    await ctrl._async_update_data()
+    assert ctrl.async_get_fs.await_count == 1
+    assert ctrl.async_get_smart.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_smart_numeric_id_fallback_wear_and_unsupported_skip() -> None:
+    """Numeric SMART IDs match vendor names, detect pending sectors, and skip mmcblk/sr/bcache."""
+    from custom_components.openmediavault.binary_sensor import OMVBinarySensor
+    from custom_components.openmediavault.binary_sensor_types import (
+        SENSOR_TYPES as BINARY_SENSOR_TYPES,
+    )
+    from custom_components.openmediavault.model import model_update_items
+
+    ctrl = _make_controller()
+    ctrl.api.connected = MagicMock(return_value=True)
+
+    ctrl.api.async_query = AsyncMock(
+        return_value=[
+            {
+                "devicename": "sda",
+                "canonicaldevicefile": "/dev/sda",
+                "wwn": "0x5000c50012345678",
+                "serialnumber": "S1",
+            },
+            {
+                "devicename": "mmcblk0",
+                "canonicaldevicefile": "/dev/mmcblk0",
+                "wwn": "",
+                "serialnumber": "SD1",
+            },
+        ]
+    )
+    await ctrl.async_get_disk()
+    assert ctrl.data["disk"]["0x5000c50012345678"]["smart_supported"] is True
+    assert ctrl.data["disk"]["sd1"]["smart_supported"] is False
+
+    added: list = []
+    model_update_items(
+        "OMV",
+        ctrl,
+        added.extend,
+        {},
+        {"disk_smart_problem": BINARY_SENSOR_TYPES["disk_smart_problem"]},
+        {"OMVBinarySensor": OMVBinarySensor},
+    )
+    assert len(added) == 1
+    assert added[0]._uid == "0x5000c50012345678"
+
+    async def _smart_query(service: str, method: str, params=None):
+        if method == "getList":
+            return {
+                "data": [
+                    {
+                        "devicename": "sda",
+                        "temperature": 35,
+                        "overallstatus": "GOOD",
+                        "monitor": True,
+                    }
+                ]
+            }
+        if method == "getAttributes":
+            return [
+                {"id": 199, "attrname": "SATA_CRC_Error", "rawvalue": "3"},
+                {"id": 197, "attrname": "Vendor_Pending", "rawvalue": "2 (0 0)"},
+                {"id": 233, "attrname": "Vendor_Wear", "rawvalue": "94"},
+                {"id": 9, "attrname": "Power_On_Hours", "rawvalue": "1234"},
+            ]
+        return None
+
+    ctrl.api.async_query = AsyncMock(side_effect=_smart_query)
+    await ctrl.async_get_smart()
+    disk = ctrl.data["disk"]["0x5000c50012345678"]
+    assert disk["UDMA_CRC_Error_Count"] == "3"
+    assert disk["Current_Pending_Sector"] == "2"
+    assert disk["Media_Wearout_Indicator"] == "94"
+    assert disk["Power_On_Hours"] == "1234"
+    assert disk["smart_problem"] is True
