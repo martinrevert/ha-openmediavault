@@ -620,11 +620,23 @@ async def test_background_path_sanitization_and_fast_fail_on_command_error() -> 
         patch(
             "custom_components.openmediavault.omv_controller.BG_TASK_POLL_INTERVAL", 0.0
         ),
-        pytest.raises(HomeAssistantError),
+        pytest.raises(HomeAssistantError) as err_cmd,
     ):
         await ctrl.async_wait_bg_task("/tmp/bgstatus_apt")
 
+    assert err_cmd.value.translation_key == "command_failed"
     assert ctrl.api.async_query.await_count == 1
+
+    # async_apply_config_changes re-raises command_failed without masking it
+    ctrl.api.async_query = AsyncMock(side_effect=["/tmp/bgapply_cmd", None])
+    with (
+        patch(
+            "custom_components.openmediavault.omv_controller.BG_TASK_POLL_INTERVAL", 0.0
+        ),
+        pytest.raises(HomeAssistantError) as err_apply_cmd,
+    ):
+        await ctrl.async_apply_config_changes()
+    assert err_apply_cmd.value.translation_key == "command_failed"
 
 
 @pytest.mark.asyncio
@@ -730,3 +742,70 @@ async def test_smart_numeric_id_fallback_wear_and_unsupported_skip() -> None:
     assert disk["Media_Wearout_Indicator"] == "94"
     assert disk["Power_On_Hours"] == "1234"
     assert disk["smart_problem"] is True
+
+
+@pytest.mark.asyncio
+async def test_resource_selection_filters_preserve_full_inventory() -> None:
+    """OptionsFlow allowlists filter exposed data while keeping full_inventory intact."""
+    from custom_components.openmediavault.const import (
+        CONF_SELECTED_COMPOSE,
+        CONF_SELECTED_DISKS,
+        CONF_SELECTED_FILESYSTEMS,
+        CONF_SELECTED_KVM,
+    )
+
+    ctrl = _make_controller()
+    ctrl.api.connected = MagicMock(return_value=True)
+    ctrl.config_entry.options.update(
+        {
+            CONF_SELECTED_DISKS: ["sda"],  # devicename fallback match
+            CONF_SELECTED_FILESYSTEMS: ["fs-1"],
+            CONF_SELECTED_COMPOSE: ["nginx"],
+            CONF_SELECTED_KVM: ["debian12"],
+        }
+    )
+
+    ctrl.api.async_query = AsyncMock(
+        return_value=[
+            {"devicename": "sda", "canonicaldevicefile": "/dev/sda", "wwn": "0x1111"},
+            {"devicename": "sdb", "canonicaldevicefile": "/dev/sdb", "wwn": "0x2222"},
+        ]
+    )
+    await ctrl.async_get_disk()
+    assert set(ctrl.full_inventory["disk"]) == {"0x1111", "0x2222"}
+    assert set(ctrl.data["disk"]) == {"0x1111"}
+
+    ctrl.api.async_query = AsyncMock(
+        return_value=[
+            {"uuid": "fs-1", "devicename": "sda1", "type": "ext4", "size": 1073741824, "available": 536870912},
+            {"uuid": "fs-2", "devicename": "sdb1", "type": "ext4", "size": 1073741824, "available": 536870912},
+        ]
+    )
+    await ctrl.async_get_fs()
+    assert set(ctrl.full_inventory["fs"]) == {"fs-1", "fs-2"}
+    assert set(ctrl.data["fs"]) == {"fs-1"}
+
+    ctrl.api.async_query = AsyncMock(
+        return_value={
+            "data": [
+                {"name": "nginx", "state": "running", "status": "Up 1 day (healthy)"},
+                {"name": "redis", "state": "exited", "status": "Exited (0)"},
+            ]
+        }
+    )
+    await ctrl.async_get_compose()
+    assert set(ctrl.full_inventory["compose"]) == {"nginx", "redis"}
+    assert set(ctrl.data["compose"]) == {"nginx"}
+    assert ctrl.data["compose_summary"] == {"total": 1, "running": 1, "stopped": 0}
+
+    ctrl.api.async_query = AsyncMock(
+        return_value={
+            "data": [
+                {"vmname": "debian12", "virttype": "qemu", "state": "running"},
+                {"vmname": "win11", "virttype": "qemu", "state": "shutoff"},
+            ]
+        }
+    )
+    await ctrl.async_get_kvm()
+    assert set(ctrl.full_inventory["kvm"]) == {"debian12", "win11"}
+    assert set(ctrl.data["kvm"]) == {"debian12"}

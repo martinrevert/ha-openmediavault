@@ -1,307 +1,351 @@
 {
-    "config": {
-        "flow_title": "{name} ({host})",
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "OpenMediaVault 설정",
+        "description": "OpenMediaVault 통합 구성요소를 설정합니다.",
+        "data": {
+          "name": "통합 이름",
+          "host": "호스트",
+          "username": "사용자 이름",
+          "password": "비밀번호",
+          "ssl": "SSL 사용",
+          "verify_ssl": "SSL 인증서 확인"
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "OpenMediaVault 서버 발견",
+        "description": "{host}의 OpenMediaVault에 연결할 자격 증명을 입력하세요.",
+        "data": {
+          "name": "통합 이름",
+          "username": "사용자 이름",
+          "password": "비밀번호",
+          "ssl": "SSL 사용",
+          "verify_ssl": "SSL 인증서 확인"
+        }
+      },
+      "reconfigure": {
+        "title": "OpenMediaVault 재구성",
+        "description": "OpenMediaVault 서버의 연결 정보를 업데이트합니다.",
+        "data": {
+          "name": "이름",
+          "host": "호스트",
+          "username": "사용자 이름",
+          "password": "비밀번호",
+          "ssl": "SSL 사용",
+          "verify_ssl": "SSL 인증서 확인"
+        }
+      },
+      "reauth_confirm": {
+        "title": "OpenMediaVault 재인증",
+        "description": "OpenMediaVault 자격 증명이 더 이상 유효하지 않습니다. 업데이트된 자격 증명을 입력하세요.",
+        "data": {
+          "username": "사용자 이름",
+          "password": "비밀번호"
+        }
+      }
+    },
+    "error": {
+      "name_exists": "이름이 이미 존재합니다.",
+      "cannot_connect": "OpenMediaVault에 연결할 수 없습니다.",
+      "wrong_login": "사용자 이름 또는 비밀번호가 잘못되었습니다.",
+      "ssl_verify_failed": "SSL 인증서 확인에 실패했습니다.",
+      "no_respose": "호스트에서 응답이 없습니다.",
+      "400": "잘못된 요청입니다.",
+      "401": "이 엔드포인트에 대한 권한이 없습니다.",
+      "404": "이 호스트에서 API를 찾을 수 없습니다.",
+      "500": "내부 오류입니다.",
+      "501": "서버가 이 기능을 지원하지 않습니다.",
+      "5001": "OpenMediaVault 연결 시간이 초과되었습니다."
+    },
+    "abort": {
+      "already_configured": "이 OpenMediaVault 호스트는 이미 구성되어 있습니다.",
+      "reauth_successful": "재인증에 성공했습니다.",
+      "reconfigure_successful": "재구성에 성공했습니다."
+    }
+  },
+  "options": {
+    "step": {
+      "basic_options": {
+        "data": {
+          "scan_interval": "스캔 간격",
+          "smart_disable": "S.M.A.R.T. 비활성화",
+          "storage_scan_interval": "스토리지 및 S.M.A.R.T. 스캔 간격 (0 = 기본 스캔 간격과 동일)",
+          "selected_disks": "모니터링할 디스크 (비워두면 모두 표시)",
+          "selected_filesystems": "모니터링할 파일 시스템 (비워두면 모두 표시)",
+          "selected_compose": "모니터링할 Compose 컨테이너 (비워두면 모두 표시)",
+          "selected_kvm": "모니터링할 KVM 가상 머신 (비워두면 모두 표시)",
+          "selected_k8s": "모니터링할 Kubernetes 워크로드 (비워두면 모두 표시)"
+        },
+        "title": "OpenMediaVault 옵션",
+        "description": "통합 구성"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "cpu_load": {
+        "name": "CPU 사용률"
+      },
+      "cpu_temperature": {
+        "name": "CPU 온도"
+      },
+      "memory": {
+        "name": "메모리"
+      },
+      "uptime": {
+        "name": "가동 시간"
+      },
+      "fs_available": {
+        "name": "{name} 사용 가능"
+      },
+      "network_tx": {
+        "name": "{name} TX"
+      },
+      "network_rx": {
+        "name": "{name} RX"
+      },
+      "raid_progress": {
+        "name": "{name} 진행률"
+      },
+      "cpu_load_1m": {
+        "name": "평균 부하 (1분)"
+      },
+      "cpu_load_5m": {
+        "name": "평균 부하 (5분)"
+      },
+      "cpu_load_15m": {
+        "name": "평균 부하 (15분)"
+      },
+      "memory_used": {
+        "name": "사용 메모리"
+      },
+      "memory_free": {
+        "name": "여유 메모리"
+      },
+      "compose_total": {
+        "name": "전체 컨테이너"
+      },
+      "compose_running": {
+        "name": "실행 중인 컨테이너"
+      },
+      "compose_stopped": {
+        "name": "중지된 컨테이너"
+      },
+      "k8s_state": {
+        "name": "{name}: 상태",
+        "state": {
+          "running": "실행 중",
+          "progressing": "진행 중",
+          "degraded": "성능 저하",
+          "unavailable": "사용 불가",
+          "scaled_down": "0으로 축소됨"
+        }
+      },
+      "k8s_restarts": {
+        "name": "{name}: 재시작 횟수"
+      },
+      "k8s_cpu": {
+        "name": "{name}: CPU"
+      },
+      "k8s_memory": {
+        "name": "{name}: 메모리"
+      },
+      "k8s_total": {
+        "name": "Kubernetes 워크로드"
+      },
+      "k8s_running": {
+        "name": "실행 중인 Kubernetes 워크로드"
+      },
+      "k8s_not_running": {
+        "name": "실행 중이 아닌 Kubernetes 워크로드"
+      }
+    },
+    "binary_sensor": {
+      "reboot_pending": {
+        "name": "재부팅 대기 중"
+      },
+      "config_dirty": {
+        "name": "적용되지 않은 구성"
+      },
+      "disk_smart_problem": {
+        "name": "{name} S.M.A.R.T. 문제"
+      },
+      "service": {
+        "name": "{name} 서비스"
+      },
+      "raid_problem": {
+        "name": "{name} RAID 문제"
+      },
+      "network_link": {
+        "name": "{name} 링크"
+      }
+    },
+    "button": {
+      "system_reboot": {
+        "name": "재부팅"
+      },
+      "system_shutdown": {
+        "name": "종료"
+      },
+      "system_standby": {
+        "name": "절전 모드"
+      },
+      "system_check_updates": {
+        "name": "업데이트 확인"
+      },
+      "compose_start": {
+        "name": "{name}: 시작"
+      },
+      "compose_stop": {
+        "name": "{name}: 중지"
+      },
+      "compose_restart": {
+        "name": "{name}: 재시작"
+      },
+      "kvm_start": {
+        "name": "{name}: 시작"
+      },
+      "kvm_stop": {
+        "name": "{name}: 중지"
+      },
+      "kvm_restart": {
+        "name": "{name}: 재시작"
+      },
+      "kvm_snapshot": {
+        "name": "{name}: 스냅샷"
+      },
+      "compose_stack_pull": {
+        "name": "{name} 스택: Pull"
+      },
+      "compose_stack_up": {
+        "name": "{name} 스택: Up"
+      },
+      "compose_stack_down": {
+        "name": "{name} 스택: Down"
+      },
+      "system_wol": {
+        "name": "Wake on LAN"
+      },
+      "compose_prune_images": {
+        "name": "미사용 이미지 정리"
+      },
+      "compose_prune_containers": {
+        "name": "중지된 컨테이너 정리"
+      },
+      "k8s_recreate_pods": {
+        "name": "{name}: Pod 다시 생성"
+      }
+    },
+    "update": {
+      "system_updates": {
+        "name": "시스템 업데이트"
+      }
+    }
+  },
+  "services": {
+    "system_reboot": {
+      "name": "OpenMediaVault 재부팅",
+      "description": "OpenMediaVault 시스템을 재부팅합니다 (Uptime 센서 대상)."
+    },
+    "system_shutdown": {
+      "name": "OpenMediaVault 종료",
+      "description": "OpenMediaVault 시스템을 종료합니다 (Uptime 센서 대상)."
+    },
+    "kvm_start": {
+      "name": "KVM 가상 머신 시작",
+      "description": "전원이 꺼진 KVM 가상 머신을 시작합니다."
+    },
+    "kvm_stop": {
+      "name": "KVM 가상 머신 중지",
+      "description": "실행 중인 KVM 가상 머신을 중지합니다."
+    },
+    "kvm_restart": {
+      "name": "KVM 가상 머신 재시작",
+      "description": "실행 중인 KVM 가상 머신을 재시작합니다."
+    },
+    "kvm_snapshot": {
+      "name": "KVM 스냅샷 생성",
+      "description": "KVM 가상 머신의 스냅샷을 생성합니다."
+    },
+    "compose_start": {
+      "name": "Docker 컨테이너 시작",
+      "description": "OpenMediaVault Compose Docker 컨테이너를 시작합니다."
+    },
+    "compose_stop": {
+      "name": "Docker 컨테이너 중지",
+      "description": "OpenMediaVault Compose Docker 컨테이너를 중지합니다."
+    },
+    "compose_restart": {
+      "name": "Docker 컨테이너 재시작",
+      "description": "OpenMediaVault Compose Docker 컨테이너를 재시작합니다."
+    }
+  },
+  "exceptions": {
+    "not_connected": {
+      "message": "OpenMediaVault가 현재 연결되어 있지 않습니다."
+    },
+    "vm_not_powered_off": {
+      "message": "가상 머신 {vm}의 전원이 꺼져 있지 않습니다."
+    },
+    "vm_not_running": {
+      "message": "가상 머신 {vm}이(가) 실행 중이 아닙니다."
+    },
+    "update_failed": {
+      "message": "OpenMediaVault 시스템 업데이트 설치에 실패했습니다."
+    },
+    "command_failed": {
+      "message": "작업을 적용하는 동안 OpenMediaVault에서 명령 오류를 보고했습니다. 자세한 내용은 OpenMediaVault 웹 UI를 확인하세요."
+    }
+  },
+  "issues": {
+    "reboot_required": {
+      "title": "{name} 재부팅 필요",
+      "fix_flow": {
         "step": {
-            "user": {
-                "title": "OpenMediaVault 설정",
-                "description": "OpenMediaVault 통합 구성요소를 설정합니다.",
-                "data": {
-                    "name": "통합 이름",
-                    "host": "호스트",
-                    "username": "사용자 이름",
-                    "password": "비밀번호",
-                    "ssl": "SSL 사용",
-                    "verify_ssl": "SSL 인증서 확인"
-                }
-            },
-            "zeroconf_confirm": {
-                "title": "OpenMediaVault 서버 발견",
-                "description": "{host}의 OpenMediaVault에 연결할 자격 증명을 입력하세요.",
-                "data": {
-                    "name": "통합 이름",
-                    "username": "사용자 이름",
-                    "password": "비밀번호",
-                    "ssl": "SSL 사용",
-                    "verify_ssl": "SSL 인증서 확인"
-                }
-            },
-            "reconfigure": {
-                "title": "OpenMediaVault 재구성",
-                "description": "OpenMediaVault 서버의 연결 정보를 업데이트합니다.",
-                "data": {
-                    "name": "이름",
-                    "host": "호스트",
-                    "username": "사용자 이름",
-                    "password": "비밀번호",
-                    "ssl": "SSL 사용",
-                    "verify_ssl": "SSL 인증서 확인"
-                }
-            },
-            "reauth_confirm": {
-                "title": "OpenMediaVault 재인증",
-                "description": "OpenMediaVault 자격 증명이 더 이상 유효하지 않습니다. 업데이트된 자격 증명을 입력하세요.",
-                "data": {
-                    "username": "사용자 이름",
-                    "password": "비밀번호"
-                }
-            }
+          "confirm": {
+            "title": "{name} 재부팅",
+            "description": "OpenMediaVault 서버 **{name}**에 대기 중인 시스템 업데이트를 완료하려면 재부팅이 필요합니다. 지금 서버를 재부팅하려면 **제출**을 선택하세요."
+          }
         },
         "error": {
-            "name_exists": "이름이 이미 존재합니다.",
-            "cannot_connect": "OpenMediaVault에 연결할 수 없습니다.",
-            "wrong_login": "사용자 이름 또는 비밀번호가 잘못되었습니다.",
-            "ssl_verify_failed": "SSL 인증서 확인에 실패했습니다.",
-            "no_respose": "호스트에서 응답이 없습니다.",
-            "400": "잘못된 요청입니다.",
-            "401": "이 엔드포인트에 대한 권한이 없습니다.",
-            "404": "이 호스트에서 API를 찾을 수 없습니다.",
-            "500": "내부 오류입니다.",
-            "501": "서버가 이 기능을 지원하지 않습니다.",
-            "5001": "OpenMediaVault 연결 시간이 초과되었습니다."
+          "reboot_failed": "OpenMediaVault가 현재 연결되어 있지 않습니다. 서버에 연결할 수 있을 때 다시 시도하세요."
         },
         "abort": {
-            "already_configured": "이 OpenMediaVault 호스트는 이미 구성되어 있습니다.",
-            "reauth_successful": "재인증에 성공했습니다.",
-            "reconfigure_successful": "재구성에 성공했습니다."
+          "not_found": "OpenMediaVault 통합 항목이 로드되지 않았습니다."
         }
+      }
     },
-    "options": {
+    "config_dirty": {
+      "title": "{name}에 대기 중인 구성 변경 사항 있음 (Config dirty)",
+      "fix_flow": {
         "step": {
-            "basic_options": {
-                "data": {
-                    "scan_interval": "스캔 간격",
-                    "smart_disable": "S.M.A.R.T. 비활성화",
-                    "storage_scan_interval": "스토리지 및 S.M.A.R.T. 스캔 간격 (0 = 기본 스캔 간격과 동일)"
-                },
-                "title": "OpenMediaVault 옵션",
-                "description": "통합 구성"
-            }
+          "confirm": {
+            "title": "{name}의 대기 중인 구성 변경 사항 적용",
+            "description": "OpenMediaVault 서버 **{name}**에 적용되지 않은 구성 변경 사항(`Config dirty`)이 있습니다. 시스템 업그레이드를 완료하거나 변경 사항을 적용하려면 **제출**을 선택하세요.{error_detail}"
+          }
+        },
+        "error": {
+          "apply_failed": "대기 중인 변경 사항이 적용되었는지 확인할 수 없습니다(OpenMediaVault가 서비스를 재시작 중일 수 있습니다). 잠시 후 다시 확인하거나 OMV 웹 UI를 열어 확인하세요.",
+          "apply_command_failed": "OpenMediaVault가 보류 중인 구성 변경 사항을 적용하지 못했습니다(Salt/명령 오류). OpenMediaVault 웹 UI를 열어 전체 오류 출력을 확인하세요."
+        },
+        "abort": {
+          "not_found": "OpenMediaVault 통합 항목이 로드되지 않았습니다."
         }
+      }
     },
-    "entity": {
-        "sensor": {
-            "cpu_load": {
-                "name": "CPU 사용률"
-            },
-            "cpu_temperature": {
-                "name": "CPU 온도"
-            },
-            "memory": {
-                "name": "메모리"
-            },
-            "uptime": {
-                "name": "가동 시간"
-            },
-            "fs_available": {
-                "name": "{name} 사용 가능"
-            },
-            "network_tx": {
-                "name": "{name} TX"
-            },
-            "network_rx": {
-                "name": "{name} RX"
-            },
-            "raid_progress": {
-                "name": "{name} 진행률"
-            },
-            "cpu_load_1m": {
-                "name": "평균 부하 (1분)"
-            },
-            "cpu_load_5m": {
-                "name": "평균 부하 (5분)"
-            },
-            "cpu_load_15m": {
-                "name": "평균 부하 (15분)"
-            },
-            "memory_used": {
-                "name": "사용 메모리"
-            },
-            "memory_free": {
-                "name": "여유 메모리"
-            },
-            "compose_total": {
-                "name": "전체 컨테이너"
-            },
-            "compose_running": {
-                "name": "실행 중인 컨테이너"
-            },
-            "compose_stopped": {
-                "name": "중지된 컨테이너"
-            }
-        },
-        "binary_sensor": {
-            "reboot_pending": {
-                "name": "재부팅 대기 중"
-            },
-            "config_dirty": {
-                "name": "적용되지 않은 구성"
-            },
-            "disk_smart_problem": {
-                "name": "{name} S.M.A.R.T. 문제"
-            },
-            "service": {
-                "name": "{name} 서비스"
-            },
-            "raid_problem": {
-                "name": "{name} RAID 문제"
-            },
-            "network_link": {
-                "name": "{name} 링크"
-            }
-        },
-        "button": {
-            "system_reboot": {
-                "name": "재부팅"
-            },
-            "system_shutdown": {
-                "name": "종료"
-            },
-            "system_standby": {
-                "name": "절전 모드"
-            },
-            "system_check_updates": {
-                "name": "업데이트 확인"
-            },
-            "compose_start": {
-                "name": "{name}: 시작"
-            },
-            "compose_stop": {
-                "name": "{name}: 중지"
-            },
-            "compose_restart": {
-                "name": "{name}: 재시작"
-            },
-            "kvm_start": {
-                "name": "{name}: 시작"
-            },
-            "kvm_stop": {
-                "name": "{name}: 중지"
-            },
-            "kvm_restart": {
-                "name": "{name}: 재시작"
-            },
-            "kvm_snapshot": {
-                "name": "{name}: 스냅샷"
-            },
-            "compose_stack_pull": {
-                "name": "{name} 스택: Pull"
-            },
-            "compose_stack_up": {
-                "name": "{name} 스택: Up"
-            },
-            "compose_stack_down": {
-                "name": "{name} 스택: Down"
-            },
-            "system_wol": {
-                "name": "Wake on LAN"
-            },
-            "compose_prune_images": {
-                "name": "미사용 이미지 정리"
-            },
-            "compose_prune_containers": {
-                "name": "중지된 컨테이너 정리"
-            }
-        },
-        "update": {
-            "system_updates": {
-                "name": "시스템 업데이트"
-            }
-        }
+    "disk_smart_problem": {
+      "title": "{name} ({disk}) S.M.A.R.T. 상태 문제",
+      "description": "OpenMediaVault 서버 **{name}**의 디스크 **{disk}**에서 S.M.A.R.T. 경고 또는 재할당된 섹터가 보고되었습니다. 디스크 상태와 백업을 확인하세요."
     },
-    "services": {
-        "system_reboot": {
-            "name": "OpenMediaVault 재부팅",
-            "description": "OpenMediaVault 시스템을 재부팅합니다 (Uptime 센서 대상)."
-        },
-        "system_shutdown": {
-            "name": "OpenMediaVault 종료",
-            "description": "OpenMediaVault 시스템을 종료합니다 (Uptime 센서 대상)."
-        },
-        "kvm_start": {
-            "name": "KVM 가상 머신 시작",
-            "description": "전원이 꺼진 KVM 가상 머신을 시작합니다."
-        },
-        "kvm_stop": {
-            "name": "KVM 가상 머신 중지",
-            "description": "실행 중인 KVM 가상 머신을 중지합니다."
-        },
-        "kvm_restart": {
-            "name": "KVM 가상 머신 재시작",
-            "description": "실행 중인 KVM 가상 머신을 재시작합니다."
-        },
-        "kvm_snapshot": {
-            "name": "KVM 스냅샷 생성",
-            "description": "KVM 가상 머신의 스냅샷을 생성합니다."
-        },
-        "compose_start": {
-            "name": "Docker 컨테이너 시작",
-            "description": "OpenMediaVault Compose Docker 컨테이너를 시작합니다."
-        },
-        "compose_stop": {
-            "name": "Docker 컨테이너 중지",
-            "description": "OpenMediaVault Compose Docker 컨테이너를 중지합니다."
-        },
-        "compose_restart": {
-            "name": "Docker 컨테이너 재시작",
-            "description": "OpenMediaVault Compose Docker 컨테이너를 재시작합니다."
-        }
+    "raid_problem": {
+      "title": "{name} ({raid}) RAID 상태 문제",
+      "description": "OpenMediaVault 서버 **{name}**의 소프트웨어 RAID 어레이 **{raid}**가 저하되었거나 오류가 발생한 장치가 있습니다. RAID 상태와 백업을 확인하세요."
     },
-    "exceptions": {
-        "not_connected": {
-            "message": "OpenMediaVault가 현재 연결되어 있지 않습니다."
-        },
-        "vm_not_powered_off": {
-            "message": "가상 머신 {vm}의 전원이 꺼져 있지 않습니다."
-        },
-        "vm_not_running": {
-            "message": "가상 머신 {vm}이(가) 실행 중이 아닙니다."
-        },
-        "update_failed": {
-            "message": "OpenMediaVault 시스템 업데이트 설치에 실패했습니다."
-        }
-    },
-    "issues": {
-        "reboot_required": {
-            "title": "{name} 재부팅 필요",
-            "fix_flow": {
-                "step": {
-                    "confirm": {
-                        "title": "{name} 재부팅",
-                        "description": "OpenMediaVault 서버 **{name}**에 대기 중인 시스템 업데이트를 완료하려면 재부팅이 필요합니다. 지금 서버를 재부팅하려면 **제출**을 선택하세요."
-                    }
-                },
-                "error": {
-                    "reboot_failed": "OpenMediaVault가 현재 연결되어 있지 않습니다. 서버에 연결할 수 있을 때 다시 시도하세요."
-                },
-                "abort": {
-                    "not_found": "OpenMediaVault 통합 항목이 로드되지 않았습니다."
-                }
-            }
-        },
-        "config_dirty": {
-            "title": "{name}에 대기 중인 구성 변경 사항 있음 (Config dirty)",
-            "fix_flow": {
-                "step": {
-                    "confirm": {
-                        "title": "{name}의 대기 중인 구성 변경 사항 적용",
-                        "description": "OpenMediaVault 서버 **{name}**에 적용되지 않은 구성 변경 사항(`Config dirty`)이 있습니다. 시스템 업그레이드를 완료하거나 변경 사항을 적용하려면 **제출**을 선택하세요."
-                    }
-                },
-                "error": {
-                    "apply_failed": "대기 중인 변경 사항이 적용되었는지 확인할 수 없습니다(OpenMediaVault가 서비스를 재시작 중일 수 있습니다). 잠시 후 다시 확인하거나 OMV 웹 UI를 열어 확인하세요."
-                },
-                "abort": {
-                    "not_found": "OpenMediaVault 통합 항목이 로드되지 않았습니다."
-                }
-            }
-        },
-        "disk_smart_problem": {
-            "title": "{name} ({disk}) S.M.A.R.T. 상태 문제",
-            "description": "OpenMediaVault 서버 **{name}**의 디스크 **{disk}**에서 S.M.A.R.T. 경고 또는 재할당된 섹터가 보고되었습니다. 디스크 상태와 백업을 확인하세요."
-        },
-        "raid_problem": {
-            "title": "{name} ({raid}) RAID 상태 문제",
-            "description": "OpenMediaVault 서버 **{name}**의 소프트웨어 RAID 어레이 **{raid}**가 저하되었거나 오류가 발생한 장치가 있습니다. RAID 상태와 백업을 확인하세요."
-        }
+    "k8s_workload_problem": {
+      "title": "{name}의 Kubernetes 워크로드 {workload}에 문제가 있습니다",
+      "description": "OpenMediaVault 서버 **{name}**의 Kubernetes 워크로드 **{workload}**이(가) 5분 넘게 **{state}** 상태입니다. OpenMediaVault에서 Pod와 이벤트를 확인하세요."
     }
+  }
 }

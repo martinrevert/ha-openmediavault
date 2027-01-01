@@ -1,307 +1,351 @@
 {
-    "config": {
-        "flow_title": "{name} ({host})",
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "OpenMediaVault einrichten",
+        "description": "OpenMediaVault-Integration einrichten.",
+        "data": {
+          "name": "Name der Integration",
+          "host": "Host",
+          "username": "Benutzername",
+          "password": "Passwort",
+          "ssl": "SSL verwenden",
+          "verify_ssl": "SSL-Zertifikat überprüfen"
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "OpenMediaVault-Server erkannt",
+        "description": "Anmeldedaten für die Verbindung zu OpenMediaVault unter {host} eingeben.",
+        "data": {
+          "name": "Name der Integration",
+          "username": "Benutzername",
+          "password": "Passwort",
+          "ssl": "SSL verwenden",
+          "verify_ssl": "SSL-Zertifikat überprüfen"
+        }
+      },
+      "reconfigure": {
+        "title": "OpenMediaVault neu konfigurieren",
+        "description": "Verbindungsdaten für Ihren OpenMediaVault-Server aktualisieren.",
+        "data": {
+          "name": "Name",
+          "host": "Host",
+          "username": "Benutzername",
+          "password": "Passwort",
+          "ssl": "SSL verwenden",
+          "verify_ssl": "SSL-Zertifikat überprüfen"
+        }
+      },
+      "reauth_confirm": {
+        "title": "OpenMediaVault erneut authentifizieren",
+        "description": "Ihre OpenMediaVault-Anmeldedaten sind nicht mehr gültig. Bitte geben Sie aktualisierte Anmeldedaten ein.",
+        "data": {
+          "username": "Benutzername",
+          "password": "Passwort"
+        }
+      }
+    },
+    "error": {
+      "name_exists": "Name existiert bereits.",
+      "cannot_connect": "Verbindung zu OpenMediaVault fehlgeschlagen.",
+      "wrong_login": "Ungültiger Benutzername oder falsches Passwort.",
+      "ssl_verify_failed": "Überprüfung des SSL-Zertifikats fehlgeschlagen.",
+      "no_respose": "Keine Antwort vom Host.",
+      "400": "Ungültige Anfrage.",
+      "401": "Keine Berechtigung für diesen Endpunkt.",
+      "404": "API auf diesem Host nicht gefunden.",
+      "500": "Interner Fehler.",
+      "501": "Server unterstützt diese Funktion nicht.",
+      "5001": "Zeitüberschreitung der OpenMediaVault-Verbindung."
+    },
+    "abort": {
+      "already_configured": "Dieser OpenMediaVault-Host ist bereits konfiguriert.",
+      "reauth_successful": "Erneute Authentifizierung erfolgreich.",
+      "reconfigure_successful": "Neukonfiguration erfolgreich."
+    }
+  },
+  "options": {
+    "step": {
+      "basic_options": {
+        "data": {
+          "scan_interval": "Abfrageintervall",
+          "smart_disable": "S.M.A.R.T. deaktivieren",
+          "storage_scan_interval": "Speicher- & S.M.A.R.T.-Abfrageintervall (0 = wie Abfrageintervall)",
+          "selected_disks": "Zu überwachende Festplatten (leer lassen für alle)",
+          "selected_filesystems": "Zu überwachende Dateisysteme (leer lassen für alle)",
+          "selected_compose": "Zu überwachende Compose-Container (leer lassen für alle)",
+          "selected_kvm": "Zu überwachende KVM-VMs (leer lassen für alle)",
+          "selected_k8s": "Zu überwachende Kubernetes-Workloads (leer lassen für alle)"
+        },
+        "title": "OpenMediaVault-Optionen",
+        "description": "Integration konfigurieren"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "cpu_load": {
+        "name": "CPU-Auslastung"
+      },
+      "cpu_temperature": {
+        "name": "CPU-Temperatur"
+      },
+      "memory": {
+        "name": "Arbeitsspeicher"
+      },
+      "uptime": {
+        "name": "Betriebszeit"
+      },
+      "fs_available": {
+        "name": "{name} verfügbar"
+      },
+      "network_tx": {
+        "name": "{name} TX"
+      },
+      "network_rx": {
+        "name": "{name} RX"
+      },
+      "raid_progress": {
+        "name": "{name} Fortschritt"
+      },
+      "cpu_load_1m": {
+        "name": "Durchschnittslast (1m)"
+      },
+      "cpu_load_5m": {
+        "name": "Durchschnittslast (5m)"
+      },
+      "cpu_load_15m": {
+        "name": "Durchschnittslast (15m)"
+      },
+      "memory_used": {
+        "name": "Belegter Arbeitsspeicher"
+      },
+      "memory_free": {
+        "name": "Freier Arbeitsspeicher"
+      },
+      "compose_total": {
+        "name": "Container gesamt"
+      },
+      "compose_running": {
+        "name": "Laufende Container"
+      },
+      "compose_stopped": {
+        "name": "Gestoppte Container"
+      },
+      "k8s_state": {
+        "name": "{name}: Status",
+        "state": {
+          "running": "Läuft",
+          "progressing": "Wird ausgerollt",
+          "degraded": "Beeinträchtigt",
+          "unavailable": "Nicht verfügbar",
+          "scaled_down": "Auf null skaliert"
+        }
+      },
+      "k8s_restarts": {
+        "name": "{name}: Neustarts"
+      },
+      "k8s_cpu": {
+        "name": "{name}: CPU"
+      },
+      "k8s_memory": {
+        "name": "{name}: Speicher"
+      },
+      "k8s_total": {
+        "name": "Kubernetes-Workloads"
+      },
+      "k8s_running": {
+        "name": "Laufende Kubernetes-Workloads"
+      },
+      "k8s_not_running": {
+        "name": "Nicht laufende Kubernetes-Workloads"
+      }
+    },
+    "binary_sensor": {
+      "reboot_pending": {
+        "name": "Neustart ausstehend"
+      },
+      "config_dirty": {
+        "name": "Ausstehende Konfiguration"
+      },
+      "disk_smart_problem": {
+        "name": "{name} S.M.A.R.T.-Problem"
+      },
+      "service": {
+        "name": "{name}-Dienst"
+      },
+      "raid_problem": {
+        "name": "{name} RAID-Problem"
+      },
+      "network_link": {
+        "name": "{name} Verbindung"
+      }
+    },
+    "button": {
+      "system_reboot": {
+        "name": "Neustart"
+      },
+      "system_shutdown": {
+        "name": "Herunterfahren"
+      },
+      "system_standby": {
+        "name": "Standby"
+      },
+      "system_check_updates": {
+        "name": "Nach Updates suchen"
+      },
+      "compose_start": {
+        "name": "{name}: Starten"
+      },
+      "compose_stop": {
+        "name": "{name}: Stoppen"
+      },
+      "compose_restart": {
+        "name": "{name}: Neustarten"
+      },
+      "kvm_start": {
+        "name": "{name}: Starten"
+      },
+      "kvm_stop": {
+        "name": "{name}: Stoppen"
+      },
+      "kvm_restart": {
+        "name": "{name}: Neustarten"
+      },
+      "kvm_snapshot": {
+        "name": "{name}: Snapshot"
+      },
+      "compose_stack_pull": {
+        "name": "{name} Stack: Pull"
+      },
+      "compose_stack_up": {
+        "name": "{name} Stack: Up"
+      },
+      "compose_stack_down": {
+        "name": "{name} Stack: Down"
+      },
+      "system_wol": {
+        "name": "Wake on LAN"
+      },
+      "compose_prune_images": {
+        "name": "Ungenutzte Images bereinigen"
+      },
+      "compose_prune_containers": {
+        "name": "Gestoppte Container bereinigen"
+      },
+      "k8s_recreate_pods": {
+        "name": "{name}: Pods neu erstellen"
+      }
+    },
+    "update": {
+      "system_updates": {
+        "name": "Systemupdates"
+      }
+    }
+  },
+  "services": {
+    "system_reboot": {
+      "name": "OpenMediaVault neu starten",
+      "description": "OpenMediaVault-System neu starten (Uptime-Sensor auswählen)."
+    },
+    "system_shutdown": {
+      "name": "OpenMediaVault herunterfahren",
+      "description": "OpenMediaVault-System herunterfahren (Uptime-Sensor auswählen)."
+    },
+    "kvm_start": {
+      "name": "KVM-VM starten",
+      "description": "Eine ausgeschaltete virtuelle KVM-Maschine starten."
+    },
+    "kvm_stop": {
+      "name": "KVM-VM stoppen",
+      "description": "Eine laufende virtuelle KVM-Maschine stoppen."
+    },
+    "kvm_restart": {
+      "name": "KVM-VM neu starten",
+      "description": "Eine laufende virtuelle KVM-Maschine neu starten."
+    },
+    "kvm_snapshot": {
+      "name": "KVM-Snapshot erstellen",
+      "description": "Einen Snapshot einer virtuellen KVM-Maschine erstellen."
+    },
+    "compose_start": {
+      "name": "Docker-Container starten",
+      "description": "Einen OpenMediaVault-Compose-Docker-Container starten."
+    },
+    "compose_stop": {
+      "name": "Docker-Container stoppen",
+      "description": "Einen OpenMediaVault-Compose-Docker-Container stoppen."
+    },
+    "compose_restart": {
+      "name": "Docker-Container neu starten",
+      "description": "Einen OpenMediaVault-Compose-Docker-Container neu starten."
+    }
+  },
+  "exceptions": {
+    "not_connected": {
+      "message": "OpenMediaVault ist derzeit nicht verbunden."
+    },
+    "vm_not_powered_off": {
+      "message": "Virtuelle Maschine {vm} ist nicht ausgeschaltet."
+    },
+    "vm_not_running": {
+      "message": "Virtuelle Maschine {vm} läuft nicht."
+    },
+    "update_failed": {
+      "message": "Installation der OpenMediaVault-Systemupdates fehlgeschlagen."
+    },
+    "command_failed": {
+      "message": "OpenMediaVault hat beim Ausführen der Aktion einen Befehlsfehler gemeldet. Prüfen Sie die OpenMediaVault-Weboberfläche für Details."
+    }
+  },
+  "issues": {
+    "reboot_required": {
+      "title": "Neustart erforderlich auf {name}",
+      "fix_flow": {
         "step": {
-            "user": {
-                "title": "OpenMediaVault einrichten",
-                "description": "OpenMediaVault-Integration einrichten.",
-                "data": {
-                    "name": "Name der Integration",
-                    "host": "Host",
-                    "username": "Benutzername",
-                    "password": "Passwort",
-                    "ssl": "SSL verwenden",
-                    "verify_ssl": "SSL-Zertifikat überprüfen"
-                }
-            },
-            "zeroconf_confirm": {
-                "title": "OpenMediaVault-Server erkannt",
-                "description": "Anmeldedaten für die Verbindung zu OpenMediaVault unter {host} eingeben.",
-                "data": {
-                    "name": "Name der Integration",
-                    "username": "Benutzername",
-                    "password": "Passwort",
-                    "ssl": "SSL verwenden",
-                    "verify_ssl": "SSL-Zertifikat überprüfen"
-                }
-            },
-            "reconfigure": {
-                "title": "OpenMediaVault neu konfigurieren",
-                "description": "Verbindungsdaten für Ihren OpenMediaVault-Server aktualisieren.",
-                "data": {
-                    "name": "Name",
-                    "host": "Host",
-                    "username": "Benutzername",
-                    "password": "Passwort",
-                    "ssl": "SSL verwenden",
-                    "verify_ssl": "SSL-Zertifikat überprüfen"
-                }
-            },
-            "reauth_confirm": {
-                "title": "OpenMediaVault erneut authentifizieren",
-                "description": "Ihre OpenMediaVault-Anmeldedaten sind nicht mehr gültig. Bitte geben Sie aktualisierte Anmeldedaten ein.",
-                "data": {
-                    "username": "Benutzername",
-                    "password": "Passwort"
-                }
-            }
+          "confirm": {
+            "title": "{name} neu starten",
+            "description": "Der OpenMediaVault-Server **{name}** muss neu gestartet werden, um ausstehende Systemupdates abzuschließen. Wählen Sie **Absenden**, um den Server jetzt neu zu starten."
+          }
         },
         "error": {
-            "name_exists": "Name existiert bereits.",
-            "cannot_connect": "Verbindung zu OpenMediaVault fehlgeschlagen.",
-            "wrong_login": "Ungültiger Benutzername oder falsches Passwort.",
-            "ssl_verify_failed": "Überprüfung des SSL-Zertifikats fehlgeschlagen.",
-            "no_respose": "Keine Antwort vom Host.",
-            "400": "Ungültige Anfrage.",
-            "401": "Keine Berechtigung für diesen Endpunkt.",
-            "404": "API auf diesem Host nicht gefunden.",
-            "500": "Interner Fehler.",
-            "501": "Server unterstützt diese Funktion nicht.",
-            "5001": "Zeitüberschreitung der OpenMediaVault-Verbindung."
+          "reboot_failed": "OpenMediaVault ist derzeit nicht verbunden. Bitte versuchen Sie es erneut, sobald der Server erreichbar ist."
         },
         "abort": {
-            "already_configured": "Dieser OpenMediaVault-Host ist bereits konfiguriert.",
-            "reauth_successful": "Erneute Authentifizierung erfolgreich.",
-            "reconfigure_successful": "Neukonfiguration erfolgreich."
+          "not_found": "Der OpenMediaVault-Integrationseintrag ist nicht geladen."
         }
+      }
     },
-    "options": {
+    "config_dirty": {
+      "title": "Ausstehende Konfigurationsänderungen (Config dirty) auf {name}",
+      "fix_flow": {
         "step": {
-            "basic_options": {
-                "data": {
-                    "scan_interval": "Abfrageintervall",
-                    "smart_disable": "S.M.A.R.T. deaktivieren",
-                    "storage_scan_interval": "Speicher- & S.M.A.R.T.-Abfrageintervall (0 = wie Abfrageintervall)"
-                },
-                "title": "OpenMediaVault-Optionen",
-                "description": "Integration konfigurieren"
-            }
+          "confirm": {
+            "title": "Ausstehende Konfigurationsänderungen auf {name} anwenden",
+            "description": "Der OpenMediaVault-Server **{name}** hat nicht angewendete Konfigurationsänderungen (`Config dirty`). Um ein Systemupgrade abzuschließen oder ausstehende Änderungen anzuwenden, wählen Sie **Absenden**.{error_detail}"
+          }
+        },
+        "error": {
+          "apply_failed": "Konnte nicht bestätigen, ob die ausstehenden Änderungen angewendet wurden (OpenMediaVault startet möglicherweise noch Dienste neu). Bitte prüfen Sie es in Kürze erneut oder öffnen Sie die OMV-Weboberfläche.",
+          "apply_command_failed": "OpenMediaVault konnte die ausstehenden Konfigurationsänderungen nicht anwenden (Salt-/Befehlsfehler). Öffnen Sie die OpenMediaVault-Weboberfläche, um die vollständige Fehlerausgabe einzusehen."
+        },
+        "abort": {
+          "not_found": "Der OpenMediaVault-Integrationseintrag ist nicht geladen."
         }
+      }
     },
-    "entity": {
-        "sensor": {
-            "cpu_load": {
-                "name": "CPU-Auslastung"
-            },
-            "cpu_temperature": {
-                "name": "CPU-Temperatur"
-            },
-            "memory": {
-                "name": "Arbeitsspeicher"
-            },
-            "uptime": {
-                "name": "Betriebszeit"
-            },
-            "fs_available": {
-                "name": "{name} verfügbar"
-            },
-            "network_tx": {
-                "name": "{name} TX"
-            },
-            "network_rx": {
-                "name": "{name} RX"
-            },
-            "raid_progress": {
-                "name": "{name} Fortschritt"
-            },
-            "cpu_load_1m": {
-                "name": "Durchschnittslast (1m)"
-            },
-            "cpu_load_5m": {
-                "name": "Durchschnittslast (5m)"
-            },
-            "cpu_load_15m": {
-                "name": "Durchschnittslast (15m)"
-            },
-            "memory_used": {
-                "name": "Belegter Arbeitsspeicher"
-            },
-            "memory_free": {
-                "name": "Freier Arbeitsspeicher"
-            },
-            "compose_total": {
-                "name": "Container gesamt"
-            },
-            "compose_running": {
-                "name": "Laufende Container"
-            },
-            "compose_stopped": {
-                "name": "Gestoppte Container"
-            }
-        },
-        "binary_sensor": {
-            "reboot_pending": {
-                "name": "Neustart ausstehend"
-            },
-            "config_dirty": {
-                "name": "Ausstehende Konfiguration"
-            },
-            "disk_smart_problem": {
-                "name": "{name} S.M.A.R.T.-Problem"
-            },
-            "service": {
-                "name": "{name}-Dienst"
-            },
-            "raid_problem": {
-                "name": "{name} RAID-Problem"
-            },
-            "network_link": {
-                "name": "{name} Verbindung"
-            }
-        },
-        "button": {
-            "system_reboot": {
-                "name": "Neustart"
-            },
-            "system_shutdown": {
-                "name": "Herunterfahren"
-            },
-            "system_standby": {
-                "name": "Standby"
-            },
-            "system_check_updates": {
-                "name": "Nach Updates suchen"
-            },
-            "compose_start": {
-                "name": "{name}: Starten"
-            },
-            "compose_stop": {
-                "name": "{name}: Stoppen"
-            },
-            "compose_restart": {
-                "name": "{name}: Neustarten"
-            },
-            "kvm_start": {
-                "name": "{name}: Starten"
-            },
-            "kvm_stop": {
-                "name": "{name}: Stoppen"
-            },
-            "kvm_restart": {
-                "name": "{name}: Neustarten"
-            },
-            "kvm_snapshot": {
-                "name": "{name}: Snapshot"
-            },
-            "compose_stack_pull": {
-                "name": "{name} Stack: Pull"
-            },
-            "compose_stack_up": {
-                "name": "{name} Stack: Up"
-            },
-            "compose_stack_down": {
-                "name": "{name} Stack: Down"
-            },
-            "system_wol": {
-                "name": "Wake on LAN"
-            },
-            "compose_prune_images": {
-                "name": "Ungenutzte Images bereinigen"
-            },
-            "compose_prune_containers": {
-                "name": "Gestoppte Container bereinigen"
-            }
-        },
-        "update": {
-            "system_updates": {
-                "name": "Systemupdates"
-            }
-        }
+    "disk_smart_problem": {
+      "title": "S.M.A.R.T.-Zustandsproblem auf {name} ({disk})",
+      "description": "Festplatte **{disk}** auf dem OpenMediaVault-Server **{name}** meldete eine S.M.A.R.T.-Warnung oder neu zugewiesene Sektoren. Prüfen Sie den Festplattenzustand und Ihre Backups."
     },
-    "services": {
-        "system_reboot": {
-            "name": "OpenMediaVault neu starten",
-            "description": "OpenMediaVault-System neu starten (Uptime-Sensor auswählen)."
-        },
-        "system_shutdown": {
-            "name": "OpenMediaVault herunterfahren",
-            "description": "OpenMediaVault-System herunterfahren (Uptime-Sensor auswählen)."
-        },
-        "kvm_start": {
-            "name": "KVM-VM starten",
-            "description": "Eine ausgeschaltete virtuelle KVM-Maschine starten."
-        },
-        "kvm_stop": {
-            "name": "KVM-VM stoppen",
-            "description": "Eine laufende virtuelle KVM-Maschine stoppen."
-        },
-        "kvm_restart": {
-            "name": "KVM-VM neu starten",
-            "description": "Eine laufende virtuelle KVM-Maschine neu starten."
-        },
-        "kvm_snapshot": {
-            "name": "KVM-Snapshot erstellen",
-            "description": "Einen Snapshot einer virtuellen KVM-Maschine erstellen."
-        },
-        "compose_start": {
-            "name": "Docker-Container starten",
-            "description": "Einen OpenMediaVault-Compose-Docker-Container starten."
-        },
-        "compose_stop": {
-            "name": "Docker-Container stoppen",
-            "description": "Einen OpenMediaVault-Compose-Docker-Container stoppen."
-        },
-        "compose_restart": {
-            "name": "Docker-Container neu starten",
-            "description": "Einen OpenMediaVault-Compose-Docker-Container neu starten."
-        }
+    "raid_problem": {
+      "title": "RAID-Zustandsproblem auf {name} ({raid})",
+      "description": "Das Software-RAID-Array **{raid}** auf dem OpenMediaVault-Server **{name}** ist herabgestuft oder hat ausgefallene Laufwerke. Prüfen Sie den RAID-Zustand und Ihre Backups."
     },
-    "exceptions": {
-        "not_connected": {
-            "message": "OpenMediaVault ist derzeit nicht verbunden."
-        },
-        "vm_not_powered_off": {
-            "message": "Virtuelle Maschine {vm} ist nicht ausgeschaltet."
-        },
-        "vm_not_running": {
-            "message": "Virtuelle Maschine {vm} läuft nicht."
-        },
-        "update_failed": {
-            "message": "Installation der OpenMediaVault-Systemupdates fehlgeschlagen."
-        }
-    },
-    "issues": {
-        "reboot_required": {
-            "title": "Neustart erforderlich auf {name}",
-            "fix_flow": {
-                "step": {
-                    "confirm": {
-                        "title": "{name} neu starten",
-                        "description": "Der OpenMediaVault-Server **{name}** muss neu gestartet werden, um ausstehende Systemupdates abzuschließen. Wählen Sie **Absenden**, um den Server jetzt neu zu starten."
-                    }
-                },
-                "error": {
-                    "reboot_failed": "OpenMediaVault ist derzeit nicht verbunden. Bitte versuchen Sie es erneut, sobald der Server erreichbar ist."
-                },
-                "abort": {
-                    "not_found": "Der OpenMediaVault-Integrationseintrag ist nicht geladen."
-                }
-            }
-        },
-        "config_dirty": {
-            "title": "Ausstehende Konfigurationsänderungen (Config dirty) auf {name}",
-            "fix_flow": {
-                "step": {
-                    "confirm": {
-                        "title": "Ausstehende Konfigurationsänderungen auf {name} anwenden",
-                        "description": "Der OpenMediaVault-Server **{name}** hat nicht angewendete Konfigurationsänderungen (`Config dirty`). Um ein Systemupgrade abzuschließen oder ausstehende Änderungen anzuwenden, wählen Sie **Absenden**."
-                    }
-                },
-                "error": {
-                    "apply_failed": "Konnte nicht bestätigen, ob die ausstehenden Änderungen angewendet wurden (OpenMediaVault startet möglicherweise noch Dienste neu). Bitte prüfen Sie es in Kürze erneut oder öffnen Sie die OMV-Weboberfläche."
-                },
-                "abort": {
-                    "not_found": "Der OpenMediaVault-Integrationseintrag ist nicht geladen."
-                }
-            }
-        },
-        "disk_smart_problem": {
-            "title": "S.M.A.R.T.-Zustandsproblem auf {name} ({disk})",
-            "description": "Festplatte **{disk}** auf dem OpenMediaVault-Server **{name}** meldete eine S.M.A.R.T.-Warnung oder neu zugewiesene Sektoren. Prüfen Sie den Festplattenzustand und Ihre Backups."
-        },
-        "raid_problem": {
-            "title": "RAID-Zustandsproblem auf {name} ({raid})",
-            "description": "Das Software-RAID-Array **{raid}** auf dem OpenMediaVault-Server **{name}** ist herabgestuft oder hat ausgefallene Laufwerke. Prüfen Sie den RAID-Zustand und Ihre Backups."
-        }
+    "k8s_workload_problem": {
+      "title": "Kubernetes-Workload {workload} auf {name} ist nicht in Ordnung",
+      "description": "Der Kubernetes-Workload **{workload}** auf dem OpenMediaVault-Server **{name}** befindet sich seit über 5 Minuten im Zustand **{state}**. Prüfen Sie seine Pods und Ereignisse in OpenMediaVault."
     }
+  }
 }

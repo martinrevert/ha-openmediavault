@@ -1,307 +1,351 @@
 {
-    "config": {
-        "flow_title": "{name} ({host})",
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "Opsæt OpenMediaVault",
+        "description": "Opsæt OpenMediaVault-integration.",
+        "data": {
+          "name": "Navn på integrationen",
+          "host": "Vært",
+          "username": "Brugernavn",
+          "password": "Adgangskode",
+          "ssl": "Brug SSL",
+          "verify_ssl": "Bekræft SSL-certifikat"
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "OpenMediaVault-server fundet",
+        "description": "Indtast loginoplysninger for at oprette forbindelse til OpenMediaVault på {host}.",
+        "data": {
+          "name": "Navn på integrationen",
+          "username": "Brugernavn",
+          "password": "Adgangskode",
+          "ssl": "Brug SSL",
+          "verify_ssl": "Bekræft SSL-certifikat"
+        }
+      },
+      "reconfigure": {
+        "title": "Omkonfigurer OpenMediaVault",
+        "description": "Opdater forbindelsesoplysninger for din OpenMediaVault-server.",
+        "data": {
+          "name": "Navn",
+          "host": "Vært",
+          "username": "Brugernavn",
+          "password": "Adgangskode",
+          "ssl": "Brug SSL",
+          "verify_ssl": "Bekræft SSL-certifikat"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Godkend OpenMediaVault igen",
+        "description": "Dine OpenMediaVault-loginoplysninger er ikke længere gyldige. Indtast opdaterede oplysninger.",
+        "data": {
+          "username": "Brugernavn",
+          "password": "Adgangskode"
+        }
+      }
+    },
+    "error": {
+      "name_exists": "Navnet findes allerede.",
+      "cannot_connect": "Kan ikke oprette forbindelse til OpenMediaVault.",
+      "wrong_login": "Ugyldigt brugernavn eller adgangskode.",
+      "ssl_verify_failed": "Bekræftelse af SSL-certifikat mislykkedes.",
+      "no_respose": "Intet svar fra værten.",
+      "400": "Ugyldig forespørgsel.",
+      "401": "Ingen tilladelse til dette slutpunkt.",
+      "404": "API blev ikke fundet på denne vært.",
+      "500": "Intern fejl.",
+      "501": "Serveren understøtter ikke funktionen.",
+      "5001": "Timeout for OpenMediaVault-forbindelsen."
+    },
+    "abort": {
+      "already_configured": "Denne OpenMediaVault-vært er allerede konfigureret.",
+      "reauth_successful": "Gengodkendelse lykkedes.",
+      "reconfigure_successful": "Omkonfigurering lykkedes."
+    }
+  },
+  "options": {
+    "step": {
+      "basic_options": {
+        "data": {
+          "scan_interval": "Scanningsinterval",
+          "smart_disable": "Deaktiver S.M.A.R.T.",
+          "storage_scan_interval": "Scanningsinterval for lager og S.M.A.R.T. (0 = samme som scanningsinterval)",
+          "selected_disks": "Diske der skal overvåges (lad være tom for alle)",
+          "selected_filesystems": "Filsystemer der skal overvåges (lad være tom for alle)",
+          "selected_compose": "Compose-containere der skal overvåges (lad være tom for alle)",
+          "selected_kvm": "Virtuelle KVM-maskiner der skal overvåges (lad være tom for alle)",
+          "selected_k8s": "Kubernetes-workloads der skal overvåges (lad være tom for alle)"
+        },
+        "title": "OpenMediaVault-indstillinger",
+        "description": "Konfigurer integration"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "cpu_load": {
+        "name": "CPU-belastning"
+      },
+      "cpu_temperature": {
+        "name": "CPU-temperatur"
+      },
+      "memory": {
+        "name": "Hukommelse"
+      },
+      "uptime": {
+        "name": "Oppetid"
+      },
+      "fs_available": {
+        "name": "{name} tilgængelig"
+      },
+      "network_tx": {
+        "name": "{name} TX"
+      },
+      "network_rx": {
+        "name": "{name} RX"
+      },
+      "raid_progress": {
+        "name": "{name} fremgang"
+      },
+      "cpu_load_1m": {
+        "name": "Gennemsnitlig belastning (1m)"
+      },
+      "cpu_load_5m": {
+        "name": "Gennemsnitlig belastning (5m)"
+      },
+      "cpu_load_15m": {
+        "name": "Gennemsnitlig belastning (15m)"
+      },
+      "memory_used": {
+        "name": "Brugt hukommelse"
+      },
+      "memory_free": {
+        "name": "Ledig hukommelse"
+      },
+      "compose_total": {
+        "name": "Containere i alt"
+      },
+      "compose_running": {
+        "name": "Kørende containere"
+      },
+      "compose_stopped": {
+        "name": "Stoppede containere"
+      },
+      "k8s_state": {
+        "name": "{name}: Tilstand",
+        "state": {
+          "running": "Kører",
+          "progressing": "I gang",
+          "degraded": "Forringet",
+          "unavailable": "Utilgængelig",
+          "scaled_down": "Skaleret ned"
+        }
+      },
+      "k8s_restarts": {
+        "name": "{name}: Genstarter"
+      },
+      "k8s_cpu": {
+        "name": "{name}: CPU"
+      },
+      "k8s_memory": {
+        "name": "{name}: Hukommelse"
+      },
+      "k8s_total": {
+        "name": "Kubernetes-workloads"
+      },
+      "k8s_running": {
+        "name": "Kørende Kubernetes-workloads"
+      },
+      "k8s_not_running": {
+        "name": "Ikke-kørende Kubernetes-workloads"
+      }
+    },
+    "binary_sensor": {
+      "reboot_pending": {
+        "name": "Genstart afventer"
+      },
+      "config_dirty": {
+        "name": "Ikke-anvendte ændringer"
+      },
+      "disk_smart_problem": {
+        "name": "{name} S.M.A.R.T.-problem"
+      },
+      "service": {
+        "name": "{name}-tjeneste"
+      },
+      "raid_problem": {
+        "name": "{name} RAID-problem"
+      },
+      "network_link": {
+        "name": "{name}-forbindelse"
+      }
+    },
+    "button": {
+      "system_reboot": {
+        "name": "Genstart"
+      },
+      "system_shutdown": {
+        "name": "Sluk"
+      },
+      "system_standby": {
+        "name": "Standby"
+      },
+      "system_check_updates": {
+        "name": "Søg efter opdateringer"
+      },
+      "compose_start": {
+        "name": "{name}: Start"
+      },
+      "compose_stop": {
+        "name": "{name}: Stop"
+      },
+      "compose_restart": {
+        "name": "{name}: Genstart"
+      },
+      "kvm_start": {
+        "name": "{name}: Start"
+      },
+      "kvm_stop": {
+        "name": "{name}: Stop"
+      },
+      "kvm_restart": {
+        "name": "{name}: Genstart"
+      },
+      "kvm_snapshot": {
+        "name": "{name}: Øjebliksbillede"
+      },
+      "compose_stack_pull": {
+        "name": "{name}-stack: Pull"
+      },
+      "compose_stack_up": {
+        "name": "{name}-stack: Up"
+      },
+      "compose_stack_down": {
+        "name": "{name}-stack: Down"
+      },
+      "system_wol": {
+        "name": "Wake on LAN"
+      },
+      "compose_prune_images": {
+        "name": "Ryd ubrugte billeder"
+      },
+      "compose_prune_containers": {
+        "name": "Ryd stoppede containere"
+      },
+      "k8s_recreate_pods": {
+        "name": "{name}: Genskab pods"
+      }
+    },
+    "update": {
+      "system_updates": {
+        "name": "Systemopdateringer"
+      }
+    }
+  },
+  "services": {
+    "system_reboot": {
+      "name": "Genstart OpenMediaVault",
+      "description": "Genstart OpenMediaVault-systemet (vælg oppetidssensoren)."
+    },
+    "system_shutdown": {
+      "name": "Sluk OpenMediaVault",
+      "description": "Sluk OpenMediaVault-systemet (vælg oppetidssensoren)."
+    },
+    "kvm_start": {
+      "name": "Start KVM virtuel maskine",
+      "description": "Start en slukket KVM virtuel maskine."
+    },
+    "kvm_stop": {
+      "name": "Stop KVM virtuel maskine",
+      "description": "Stop en kørende KVM virtuel maskine."
+    },
+    "kvm_restart": {
+      "name": "Genstart KVM virtuel maskine",
+      "description": "Genstart en kørende KVM virtuel maskine."
+    },
+    "kvm_snapshot": {
+      "name": "Opret KVM-øjebliksbillede",
+      "description": "Opret et øjebliksbillede af en KVM virtuel maskine."
+    },
+    "compose_start": {
+      "name": "Start Docker-container",
+      "description": "Start en OpenMediaVault Compose Docker-container."
+    },
+    "compose_stop": {
+      "name": "Stop Docker-container",
+      "description": "Stop en OpenMediaVault Compose Docker-container."
+    },
+    "compose_restart": {
+      "name": "Genstart Docker-container",
+      "description": "Genstart en OpenMediaVault Compose Docker-container."
+    }
+  },
+  "exceptions": {
+    "not_connected": {
+      "message": "OpenMediaVault er i øjeblikket ikke forbundet."
+    },
+    "vm_not_powered_off": {
+      "message": "Den virtuelle maskine {vm} er ikke slukket."
+    },
+    "vm_not_running": {
+      "message": "Den virtuelle maskine {vm} kører ikke."
+    },
+    "update_failed": {
+      "message": "Kunne ikke installere OpenMediaVault-systemopdateringer."
+    },
+    "command_failed": {
+      "message": "OpenMediaVault rapporterede en kommandofejl under udførelse af handlingen. Tjek OpenMediaVault-webgrænsefladen for detaljer."
+    }
+  },
+  "issues": {
+    "reboot_required": {
+      "title": "Genstart påkrævet på {name}",
+      "fix_flow": {
         "step": {
-            "user": {
-                "title": "Opsæt OpenMediaVault",
-                "description": "Opsæt OpenMediaVault-integration.",
-                "data": {
-                    "name": "Navn på integrationen",
-                    "host": "Vært",
-                    "username": "Brugernavn",
-                    "password": "Adgangskode",
-                    "ssl": "Brug SSL",
-                    "verify_ssl": "Bekræft SSL-certifikat"
-                }
-            },
-            "zeroconf_confirm": {
-                "title": "OpenMediaVault-server fundet",
-                "description": "Indtast loginoplysninger for at oprette forbindelse til OpenMediaVault på {host}.",
-                "data": {
-                    "name": "Navn på integrationen",
-                    "username": "Brugernavn",
-                    "password": "Adgangskode",
-                    "ssl": "Brug SSL",
-                    "verify_ssl": "Bekræft SSL-certifikat"
-                }
-            },
-            "reconfigure": {
-                "title": "Omkonfigurer OpenMediaVault",
-                "description": "Opdater forbindelsesoplysninger for din OpenMediaVault-server.",
-                "data": {
-                    "name": "Navn",
-                    "host": "Vært",
-                    "username": "Brugernavn",
-                    "password": "Adgangskode",
-                    "ssl": "Brug SSL",
-                    "verify_ssl": "Bekræft SSL-certifikat"
-                }
-            },
-            "reauth_confirm": {
-                "title": "Godkend OpenMediaVault igen",
-                "description": "Dine OpenMediaVault-loginoplysninger er ikke længere gyldige. Indtast opdaterede oplysninger.",
-                "data": {
-                    "username": "Brugernavn",
-                    "password": "Adgangskode"
-                }
-            }
+          "confirm": {
+            "title": "Genstart {name}",
+            "description": "OpenMediaVault-serveren **{name}** kræver genstart for at fuldføre afventende systemopdateringer. Vælg **Send** for at genstarte serveren nu."
+          }
         },
         "error": {
-            "name_exists": "Navnet findes allerede.",
-            "cannot_connect": "Kan ikke oprette forbindelse til OpenMediaVault.",
-            "wrong_login": "Ugyldigt brugernavn eller adgangskode.",
-            "ssl_verify_failed": "Bekræftelse af SSL-certifikat mislykkedes.",
-            "no_respose": "Intet svar fra værten.",
-            "400": "Ugyldig forespørgsel.",
-            "401": "Ingen tilladelse til dette slutpunkt.",
-            "404": "API blev ikke fundet på denne vært.",
-            "500": "Intern fejl.",
-            "501": "Serveren understøtter ikke funktionen.",
-            "5001": "Timeout for OpenMediaVault-forbindelsen."
+          "reboot_failed": "OpenMediaVault er i øjeblikket ikke forbundet. Prøv igen, når serveren er tilgængelig."
         },
         "abort": {
-            "already_configured": "Denne OpenMediaVault-vært er allerede konfigureret.",
-            "reauth_successful": "Gengodkendelse lykkedes.",
-            "reconfigure_successful": "Omkonfigurering lykkedes."
+          "not_found": "OpenMediaVault-integrationen er ikke indlæst."
         }
+      }
     },
-    "options": {
+    "config_dirty": {
+      "title": "Afventende konfigurationsændringer (Config dirty) på {name}",
+      "fix_flow": {
         "step": {
-            "basic_options": {
-                "data": {
-                    "scan_interval": "Scanningsinterval",
-                    "smart_disable": "Deaktiver S.M.A.R.T.",
-                    "storage_scan_interval": "Scanningsinterval for lager og S.M.A.R.T. (0 = samme som scanningsinterval)"
-                },
-                "title": "OpenMediaVault-indstillinger",
-                "description": "Konfigurer integration"
-            }
+          "confirm": {
+            "title": "Anvend afventende konfigurationsændringer på {name}",
+            "description": "OpenMediaVault-serveren **{name}** har ikke-anvendte konfigurationsændringer (`Config dirty`). For at fuldføre en systemopgradering eller anvende afventende ændringer skal du vælge **Send** for at anvende dem nu.{error_detail}"
+          }
+        },
+        "error": {
+          "apply_failed": "Kunne ikke bekræfte, at de afventende ændringer blev anvendt (OpenMediaVault genstarter muligvis stadig tjenester). Tjek igen om et øjeblik, eller åbn OpenMediaVault-webgrænsefladen.",
+          "apply_command_failed": "OpenMediaVault kunne ikke anvende de afventende konfigurationsændringer (Salt-/kommandofejl). Åbn OpenMediaVault-webgrænsefladen for at se den fulde fejlmeddelelse."
+        },
+        "abort": {
+          "not_found": "OpenMediaVault-integrationen er ikke indlæst."
         }
+      }
     },
-    "entity": {
-        "sensor": {
-            "cpu_load": {
-                "name": "CPU-belastning"
-            },
-            "cpu_temperature": {
-                "name": "CPU-temperatur"
-            },
-            "memory": {
-                "name": "Hukommelse"
-            },
-            "uptime": {
-                "name": "Oppetid"
-            },
-            "fs_available": {
-                "name": "{name} tilgængelig"
-            },
-            "network_tx": {
-                "name": "{name} TX"
-            },
-            "network_rx": {
-                "name": "{name} RX"
-            },
-            "raid_progress": {
-                "name": "{name} fremgang"
-            },
-            "cpu_load_1m": {
-                "name": "Gennemsnitlig belastning (1m)"
-            },
-            "cpu_load_5m": {
-                "name": "Gennemsnitlig belastning (5m)"
-            },
-            "cpu_load_15m": {
-                "name": "Gennemsnitlig belastning (15m)"
-            },
-            "memory_used": {
-                "name": "Brugt hukommelse"
-            },
-            "memory_free": {
-                "name": "Ledig hukommelse"
-            },
-            "compose_total": {
-                "name": "Containere i alt"
-            },
-            "compose_running": {
-                "name": "Kørende containere"
-            },
-            "compose_stopped": {
-                "name": "Stoppede containere"
-            }
-        },
-        "binary_sensor": {
-            "reboot_pending": {
-                "name": "Genstart afventer"
-            },
-            "config_dirty": {
-                "name": "Ikke-anvendte ændringer"
-            },
-            "disk_smart_problem": {
-                "name": "{name} S.M.A.R.T.-problem"
-            },
-            "service": {
-                "name": "{name}-tjeneste"
-            },
-            "raid_problem": {
-                "name": "{name} RAID-problem"
-            },
-            "network_link": {
-                "name": "{name}-forbindelse"
-            }
-        },
-        "button": {
-            "system_reboot": {
-                "name": "Genstart"
-            },
-            "system_shutdown": {
-                "name": "Sluk"
-            },
-            "system_standby": {
-                "name": "Standby"
-            },
-            "system_check_updates": {
-                "name": "Søg efter opdateringer"
-            },
-            "compose_start": {
-                "name": "{name}: Start"
-            },
-            "compose_stop": {
-                "name": "{name}: Stop"
-            },
-            "compose_restart": {
-                "name": "{name}: Genstart"
-            },
-            "kvm_start": {
-                "name": "{name}: Start"
-            },
-            "kvm_stop": {
-                "name": "{name}: Stop"
-            },
-            "kvm_restart": {
-                "name": "{name}: Genstart"
-            },
-            "kvm_snapshot": {
-                "name": "{name}: Øjebliksbillede"
-            },
-            "compose_stack_pull": {
-                "name": "{name}-stack: Pull"
-            },
-            "compose_stack_up": {
-                "name": "{name}-stack: Up"
-            },
-            "compose_stack_down": {
-                "name": "{name}-stack: Down"
-            },
-            "system_wol": {
-                "name": "Wake on LAN"
-            },
-            "compose_prune_images": {
-                "name": "Ryd ubrugte billeder"
-            },
-            "compose_prune_containers": {
-                "name": "Ryd stoppede containere"
-            }
-        },
-        "update": {
-            "system_updates": {
-                "name": "Systemopdateringer"
-            }
-        }
+    "disk_smart_problem": {
+      "title": "S.M.A.R.T.-sundhedsproblem på {name} ({disk})",
+      "description": "Disken **{disk}** på OpenMediaVault-serveren **{name}** rapporterede en S.M.A.R.T.-advarsel eller omallokerede sektorer. Tjek disksundhed og sikkerhedskopier."
     },
-    "services": {
-        "system_reboot": {
-            "name": "Genstart OpenMediaVault",
-            "description": "Genstart OpenMediaVault-systemet (vælg oppetidssensoren)."
-        },
-        "system_shutdown": {
-            "name": "Sluk OpenMediaVault",
-            "description": "Sluk OpenMediaVault-systemet (vælg oppetidssensoren)."
-        },
-        "kvm_start": {
-            "name": "Start KVM virtuel maskine",
-            "description": "Start en slukket KVM virtuel maskine."
-        },
-        "kvm_stop": {
-            "name": "Stop KVM virtuel maskine",
-            "description": "Stop en kørende KVM virtuel maskine."
-        },
-        "kvm_restart": {
-            "name": "Genstart KVM virtuel maskine",
-            "description": "Genstart en kørende KVM virtuel maskine."
-        },
-        "kvm_snapshot": {
-            "name": "Opret KVM-øjebliksbillede",
-            "description": "Opret et øjebliksbillede af en KVM virtuel maskine."
-        },
-        "compose_start": {
-            "name": "Start Docker-container",
-            "description": "Start en OpenMediaVault Compose Docker-container."
-        },
-        "compose_stop": {
-            "name": "Stop Docker-container",
-            "description": "Stop en OpenMediaVault Compose Docker-container."
-        },
-        "compose_restart": {
-            "name": "Genstart Docker-container",
-            "description": "Genstart en OpenMediaVault Compose Docker-container."
-        }
+    "raid_problem": {
+      "title": "RAID-sundhedsproblem på {name} ({raid})",
+      "description": "Software-RAID-arrayet **{raid}** på OpenMediaVault-serveren **{name}** er forringet eller har defekte enheder. Tjek RAID-sundhed og sikkerhedskopier."
     },
-    "exceptions": {
-        "not_connected": {
-            "message": "OpenMediaVault er i øjeblikket ikke forbundet."
-        },
-        "vm_not_powered_off": {
-            "message": "Den virtuelle maskine {vm} er ikke slukket."
-        },
-        "vm_not_running": {
-            "message": "Den virtuelle maskine {vm} kører ikke."
-        },
-        "update_failed": {
-            "message": "Kunne ikke installere OpenMediaVault-systemopdateringer."
-        }
-    },
-    "issues": {
-        "reboot_required": {
-            "title": "Genstart påkrævet på {name}",
-            "fix_flow": {
-                "step": {
-                    "confirm": {
-                        "title": "Genstart {name}",
-                        "description": "OpenMediaVault-serveren **{name}** kræver genstart for at fuldføre afventende systemopdateringer. Vælg **Send** for at genstarte serveren nu."
-                    }
-                },
-                "error": {
-                    "reboot_failed": "OpenMediaVault er i øjeblikket ikke forbundet. Prøv igen, når serveren er tilgængelig."
-                },
-                "abort": {
-                    "not_found": "OpenMediaVault-integrationen er ikke indlæst."
-                }
-            }
-        },
-        "config_dirty": {
-            "title": "Afventende konfigurationsændringer (Config dirty) på {name}",
-            "fix_flow": {
-                "step": {
-                    "confirm": {
-                        "title": "Anvend afventende konfigurationsændringer på {name}",
-                        "description": "OpenMediaVault-serveren **{name}** har ikke-anvendte konfigurationsændringer (`Config dirty`). For at fuldføre en systemopgradering eller anvende afventende ændringer skal du vælge **Send** for at anvende dem nu."
-                    }
-                },
-                "error": {
-                    "apply_failed": "Kunne ikke bekræfte, at de afventende ændringer blev anvendt (OpenMediaVault genstarter muligvis stadig tjenester). Tjek igen om et øjeblik, eller åbn OpenMediaVault-webgrænsefladen."
-                },
-                "abort": {
-                    "not_found": "OpenMediaVault-integrationen er ikke indlæst."
-                }
-            }
-        },
-        "disk_smart_problem": {
-            "title": "S.M.A.R.T.-sundhedsproblem på {name} ({disk})",
-            "description": "Disken **{disk}** på OpenMediaVault-serveren **{name}** rapporterede en S.M.A.R.T.-advarsel eller omallokerede sektorer. Tjek disksundhed og sikkerhedskopier."
-        },
-        "raid_problem": {
-            "title": "RAID-sundhedsproblem på {name} ({raid})",
-            "description": "Software-RAID-arrayet **{raid}** på OpenMediaVault-serveren **{name}** er forringet eller har defekte enheder. Tjek RAID-sundhed og sikkerhedskopier."
-        }
+    "k8s_workload_problem": {
+      "title": "Kubernetes-workload {workload} er ikke sund på {name}",
+      "description": "Kubernetes-workload **{workload}** på OpenMediaVault-serveren **{name}** har været i tilstanden **{state}** i mere end 5 minutter. Tjek dens pods og hændelser i OpenMediaVault."
     }
+  }
 }

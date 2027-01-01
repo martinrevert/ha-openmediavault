@@ -319,7 +319,13 @@ async def test_update_entity_and_zeroconf_discovery() -> None:
     )
     assert isinstance(flow_repair, OMVConfigDirtyRepairFlow)
     flow_repair.hass = hass
-    flow_repair.async_show_form = MagicMock(return_value={"type": "form"})
+    flow_repair.async_show_form = MagicMock(
+        side_effect=lambda **kwargs: {
+            "type": "form",
+            "errors": kwargs.get("errors"),
+            "placeholders": kwargs.get("description_placeholders"),
+        }
+    )
     flow_repair.async_create_entry = MagicMock(return_value={"type": "create_entry"})
     flow_repair.async_abort = MagicMock(return_value={"type": "abort"})
 
@@ -332,7 +338,30 @@ async def test_update_entity_and_zeroconf_discovery() -> None:
     ctrl.async_apply_config_changes = AsyncMock(
         side_effect=HomeAssistantError("boom")
     )
-    assert (await flow_repair.async_step_confirm({}))["type"] == "form"
+    res_generic = await flow_repair.async_step_confirm({})
+    assert res_generic["type"] == "form"
+    assert res_generic["errors"] == {"base": "apply_failed"}
+    assert res_generic["placeholders"]["error_detail"] == ""
+
+    ctrl.api.last_error_body = (
+        '{"error":{"message":"Failed to execute command \'export PATH=/bin; '
+        'omv-salt deploy run k3s\' with exit code \'1\': failure"}}'
+    )
+    ctrl.async_apply_config_changes = AsyncMock(
+        side_effect=HomeAssistantError(translation_key="command_failed")
+    )
+    res_cmd = await flow_repair.async_step_confirm({})
+    assert res_cmd["type"] == "form"
+    assert res_cmd["errors"] == {"base": "apply_command_failed"}
+    assert "omv-salt deploy run k3s" in res_cmd["placeholders"]["error_detail"]
+    assert "export PATH=" not in res_cmd["placeholders"]["error_detail"]
+
+    from custom_components.openmediavault.repairs import _format_omv_error_detail
+
+    assert _format_omv_error_detail("") == ""
+    assert _format_omv_error_detail("   ") == ""
+    assert _format_omv_error_detail("plain error").endswith("plain error\n```")
+    assert _format_omv_error_detail("x" * 400).endswith("...\n```")
 
     ctrl.async_apply_config_changes = AsyncMock()
     assert (await flow_repair.async_step_confirm({}))["type"] == "create_entry"
@@ -552,6 +581,48 @@ async def test_options_flow_steps() -> None:
         "storage_scan_interval": 0,
         CONF_SMART_DISABLE: True,
     }
+
+    # With live full_inventory, resource selectors appear and preserve offline saved IDs
+    ctrl = MagicMock()
+    ctrl.full_inventory = {
+        "disk": {"0x1111": {"devicename": "sda", "model": "WDC Red"}},
+        "fs": {"fs-1": {"devicename": "sda1", "label": "data"}},
+        "compose": {"nginx": {"name": "nginx"}},
+        "kvm": {"debian12": {"vmname": "debian12"}},
+    }
+    entry.runtime_data = ctrl
+    entry.options["selected_disks"] = ["offline-disk"]
+
+    captured_schema: dict = {}
+
+    def _capture_form(**kwargs):
+        captured_schema["schema"] = kwargs["data_schema"].schema
+        return {"type": "form"}
+
+    handler.async_show_form = MagicMock(side_effect=_capture_form)
+    await handler.async_step_basic_options(None)
+    schema_keys = {str(k) for k in captured_schema["schema"]}
+    assert {
+        "selected_disks",
+        "selected_filesystems",
+        "selected_compose",
+        "selected_kvm",
+    } <= schema_keys
+
+    res_sel = await handler.async_step_basic_options(
+        {
+            CONF_SCAN_INTERVAL: 60,
+            "storage_scan_interval": 1800,
+            CONF_SMART_DISABLE: False,
+            "selected_disks": ["0x1111"],
+            "selected_filesystems": ["fs-1"],
+            "selected_compose": ["nginx"],
+            "selected_kvm": ["debian12"],
+        }
+    )
+    assert res_sel["data"]["selected_disks"] == ["0x1111"]
+    assert res_sel["data"]["selected_compose"] == ["nginx"]
+    assert res_sel["data"]["storage_scan_interval"] == 1800
 
 
 @pytest.mark.asyncio

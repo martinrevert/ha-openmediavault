@@ -22,6 +22,10 @@ from .const import DOMAIN
 _LOGGER = logging.getLogger(__name__)
 
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=15)
+
+
+class OMVTimeoutError(TimeoutError):
+    """Raised when a per-call OMV RPC read timeout expires without dropping the session."""
 STORAGE_VERSION = 1
 
 
@@ -276,6 +280,8 @@ class OpenMediaVaultAPI:
         params: dict[str, Any] | None = None,
         options: dict[str, Any] | None = None,
         _retried: bool = False,
+        timeout: float | None = None,
+        disconnect_on_timeout: bool = True,
     ) -> Any:
         """Execute an OpenMediaVault RPC query asynchronously."""
         if not self._connected or self._session is None:
@@ -306,15 +312,17 @@ class OpenMediaVaultAPI:
                 params,
                 options,
             )
-            async with session.post(
-                self._resource,
-                json={
+            post_kwargs: dict[str, Any] = {
+                "json": {
                     "service": service,
                     "method": method,
                     "params": params,
                     "options": options,
-                },
-            ) as response:
+                }
+            }
+            if timeout is not None:
+                post_kwargs["timeout"] = aiohttp.ClientTimeout(total=timeout)
+            async with session.post(self._resource, **post_kwargs) as response:
                 status_code = response.status
                 body_text = await response.text()
 
@@ -327,7 +335,15 @@ class OpenMediaVaultAPI:
                 error = True
                 self.last_error_body = body_text
 
-        except (aiohttp.ClientError, TimeoutError, ValueError) as api_error:
+        except TimeoutError as api_error:
+            if not disconnect_on_timeout:
+                raise OMVTimeoutError(
+                    f"OpenMediaVault {self._host} RPC {service}.{method} timed out"
+                ) from api_error
+            _LOGGER.warning("OpenMediaVault %s unable to fetch data", self._host)
+            await self.async_disconnect("query", api_error)
+            return None
+        except (aiohttp.ClientError, ValueError) as api_error:
             _LOGGER.warning("OpenMediaVault %s unable to fetch data", self._host)
             await self.async_disconnect("query", api_error)
             return None

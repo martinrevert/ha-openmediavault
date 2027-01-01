@@ -1,307 +1,351 @@
 {
-    "config": {
-        "flow_title": "{name} ({host})",
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "Ρύθμιση OpenMediaVault",
+        "description": "Ρύθμιση της ενσωμάτωσης OpenMediaVault.",
+        "data": {
+          "name": "Όνομα της ενσωμάτωσης",
+          "host": "Κεντρικός υπολογιστής",
+          "username": "Όνομα χρήστη",
+          "password": "Κωδικός πρόσβασης",
+          "ssl": "Χρήση SSL",
+          "verify_ssl": "Επαλήθευση πιστοποιητικού SSL"
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "Εντοπίστηκε διακομιστής OpenMediaVault",
+        "description": "Εισαγάγετε διαπιστευτήρια για σύνδεση στο OpenMediaVault στο {host}.",
+        "data": {
+          "name": "Όνομα της ενσωμάτωσης",
+          "username": "Όνομα χρήστη",
+          "password": "Κωδικός πρόσβασης",
+          "ssl": "Χρήση SSL",
+          "verify_ssl": "Επαλήθευση πιστοποιητικού SSL"
+        }
+      },
+      "reconfigure": {
+        "title": "Επαναδιαμόρφωση OpenMediaVault",
+        "description": "Ενημερώστε τις λεπτομέρειες σύνδεσης για τον διακομιστή OpenMediaVault.",
+        "data": {
+          "name": "Όνομα",
+          "host": "Κεντρικός υπολογιστής",
+          "username": "Όνομα χρήστη",
+          "password": "Κωδικός πρόσβασης",
+          "ssl": "Χρήση SSL",
+          "verify_ssl": "Επαλήθευση πιστοποιητικού SSL"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Επαναπιστοποίηση OpenMediaVault",
+        "description": "Τα διαπιστευτήριά σας για το OpenMediaVault δεν είναι πλέον έγκυρα. Εισαγάγετε ενημερωμένα διαπιστευτήρια.",
+        "data": {
+          "username": "Όνομα χρήστη",
+          "password": "Κωδικός πρόσβασης"
+        }
+      }
+    },
+    "error": {
+      "name_exists": "Το όνομα υπάρχει ήδη.",
+      "cannot_connect": "Αδυναμία σύνδεσης στο OpenMediaVault.",
+      "wrong_login": "Μη έγκυρο όνομα χρήστη ή κωδικός πρόσβασης.",
+      "ssl_verify_failed": "Η επαλήθευση πιστοποιητικού SSL απέτυχε.",
+      "no_respose": "Καμία απόκριση από τον κεντρικό υπολογιστή.",
+      "400": "Εσφαλμένο αίτημα.",
+      "401": "Χωρίς εξουσιοδότηση για αυτό το τελικό σημείο.",
+      "404": "Το API δεν βρέθηκε σε αυτόν τον κεντρικό υπολογιστή.",
+      "500": "Εσωτερικό σφάλμα.",
+      "501": "Ο διακομιστής δεν υποστηρίζει αυτή τη λειτουργία.",
+      "5001": "Λήξη χρονικού ορίου σύνδεσης OpenMediaVault."
+    },
+    "abort": {
+      "already_configured": "Αυτός ο κεντρικός υπολογιστής OpenMediaVault έχει ήδη ρυθμιστεί.",
+      "reauth_successful": "Η επαναπιστοποίηση ολοκληρώθηκε με επιτυχία.",
+      "reconfigure_successful": "Η επαναδιαμόρφωση ολοκληρώθηκε με επιτυχία."
+    }
+  },
+  "options": {
+    "step": {
+      "basic_options": {
+        "data": {
+          "scan_interval": "Διάστημα σάρωσης",
+          "smart_disable": "Απενεργοποίηση S.M.A.R.T.",
+          "storage_scan_interval": "Διάστημα σάρωσης αποθήκευσης & S.M.A.R.T. (0 = ίδιο με το διάστημα σάρωσης)",
+          "selected_disks": "Δίσκοι προς παρακολούθηση (αφήστε κενό για όλους)",
+          "selected_filesystems": "Συστήματα αρχείων προς παρακολούθηση (αφήστε κενό για όλα)",
+          "selected_compose": "Κοντέινερ Compose προς παρακολούθηση (αφήστε κενό για όλα)",
+          "selected_kvm": "Εικονικές μηχανές KVM προς παρακολούθηση (αφήστε κενό για όλες)",
+          "selected_k8s": "Φόρτοι εργασίας Kubernetes προς παρακολούθηση (αφήστε κενό για όλους)"
+        },
+        "title": "Επιλογές OpenMediaVault",
+        "description": "Διαμόρφωση ενσωμάτωσης"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "cpu_load": {
+        "name": "Φόρτος CPU"
+      },
+      "cpu_temperature": {
+        "name": "Θερμοκρασία CPU"
+      },
+      "memory": {
+        "name": "Μνήμη"
+      },
+      "uptime": {
+        "name": "Χρόνος λειτουργίας"
+      },
+      "fs_available": {
+        "name": "{name} διαθέσιμο"
+      },
+      "network_tx": {
+        "name": "{name} TX"
+      },
+      "network_rx": {
+        "name": "{name} RX"
+      },
+      "raid_progress": {
+        "name": "{name} πρόοδος"
+      },
+      "cpu_load_1m": {
+        "name": "Μέσος φόρτος (1λ)"
+      },
+      "cpu_load_5m": {
+        "name": "Μέσος φόρτος (5λ)"
+      },
+      "cpu_load_15m": {
+        "name": "Μέσος φόρτος (15λ)"
+      },
+      "memory_used": {
+        "name": "Χρησιμοποιημένη μνήμη"
+      },
+      "memory_free": {
+        "name": "Ελεύθερη μνήμη"
+      },
+      "compose_total": {
+        "name": "Σύνολο κοντέινερ"
+      },
+      "compose_running": {
+        "name": "Εκτελούμενα κοντέινερ"
+      },
+      "compose_stopped": {
+        "name": "Σταματημένα κοντέινερ"
+      },
+      "k8s_state": {
+        "name": "{name}: Κατάσταση",
+        "state": {
+          "running": "Εκτελείται",
+          "progressing": "Σε εξέλιξη",
+          "degraded": "Υποβαθμισμένο",
+          "unavailable": "Μη διαθέσιμο",
+          "scaled_down": "Μειωμένο στο μηδέν"
+        }
+      },
+      "k8s_restarts": {
+        "name": "{name}: Επανεκκινήσεις"
+      },
+      "k8s_cpu": {
+        "name": "{name}: CPU"
+      },
+      "k8s_memory": {
+        "name": "{name}: Μνήμη"
+      },
+      "k8s_total": {
+        "name": "Φόρτοι εργασίας Kubernetes"
+      },
+      "k8s_running": {
+        "name": "Εκτελούμενοι φόρτοι Kubernetes"
+      },
+      "k8s_not_running": {
+        "name": "Μη εκτελούμενοι φόρτοι Kubernetes"
+      }
+    },
+    "binary_sensor": {
+      "reboot_pending": {
+        "name": "Εκκρεμεί επανεκκίνηση"
+      },
+      "config_dirty": {
+        "name": "Μη εφαρμοσμένες αλλαγές"
+      },
+      "disk_smart_problem": {
+        "name": "{name} πρόβλημα S.M.A.R.T."
+      },
+      "service": {
+        "name": "Υπηρεσία {name}"
+      },
+      "raid_problem": {
+        "name": "{name} πρόβλημα RAID"
+      },
+      "network_link": {
+        "name": "Σύνδεση {name}"
+      }
+    },
+    "button": {
+      "system_reboot": {
+        "name": "Επανεκκίνηση"
+      },
+      "system_shutdown": {
+        "name": "Τερματισμός"
+      },
+      "system_standby": {
+        "name": "Αναμονή"
+      },
+      "system_check_updates": {
+        "name": "Έλεγχος για ενημερώσεις"
+      },
+      "compose_start": {
+        "name": "{name}: Έναρξη"
+      },
+      "compose_stop": {
+        "name": "{name}: Διακοπή"
+      },
+      "compose_restart": {
+        "name": "{name}: Επανεκκίνηση"
+      },
+      "kvm_start": {
+        "name": "{name}: Έναρξη"
+      },
+      "kvm_stop": {
+        "name": "{name}: Διακοπή"
+      },
+      "kvm_restart": {
+        "name": "{name}: Επανεκκίνηση"
+      },
+      "kvm_snapshot": {
+        "name": "{name}: Στιγμιότυπο"
+      },
+      "compose_stack_pull": {
+        "name": "Στοίβα {name}: Pull"
+      },
+      "compose_stack_up": {
+        "name": "Στοίβα {name}: Up"
+      },
+      "compose_stack_down": {
+        "name": "Στοίβα {name}: Down"
+      },
+      "system_wol": {
+        "name": "Wake on LAN"
+      },
+      "compose_prune_images": {
+        "name": "Εκκαθάριση αχρησιμοποίητων εικόνων"
+      },
+      "compose_prune_containers": {
+        "name": "Εκκαθάριση σταματημένων κοντέινερ"
+      },
+      "k8s_recreate_pods": {
+        "name": "{name}: Αναδημιουργία pods"
+      }
+    },
+    "update": {
+      "system_updates": {
+        "name": "Ενημερώσεις συστήματος"
+      }
+    }
+  },
+  "services": {
+    "system_reboot": {
+      "name": "Επανεκκίνηση OpenMediaVault",
+      "description": "Επανεκκίνηση συστήματος OpenMediaVault (επιλέξτε τον αισθητήρα χρόνου λειτουργίας)."
+    },
+    "system_shutdown": {
+      "name": "Τερματισμός OpenMediaVault",
+      "description": "Τερματισμός συστήματος OpenMediaVault (επιλέξτε τον αισθητήρα χρόνου λειτουργίας)."
+    },
+    "kvm_start": {
+      "name": "Έναρξη εικονικής μηχανής KVM",
+      "description": "Έναρξη απενεργοποιημένης εικονικής μηχανής KVM."
+    },
+    "kvm_stop": {
+      "name": "Διακοπή εικονικής μηχανής KVM",
+      "description": "Διακοπή εικονικής μηχανής KVM που εκτελείται."
+    },
+    "kvm_restart": {
+      "name": "Επανεκκίνηση εικονικής μηχανής KVM",
+      "description": "Επανεκκίνηση εικονικής μηχανής KVM που εκτελείται."
+    },
+    "kvm_snapshot": {
+      "name": "Δημιουργία στιγμιότυπου KVM",
+      "description": "Δημιουργία στιγμιότυπου μιας εικονικής μηχανής KVM."
+    },
+    "compose_start": {
+      "name": "Έναρξη κοντέινερ Docker",
+      "description": "Έναρξη κοντέινερ Docker του OpenMediaVault Compose."
+    },
+    "compose_stop": {
+      "name": "Διακοπή κοντέινερ Docker",
+      "description": "Διακοπή κοντέινερ Docker του OpenMediaVault Compose."
+    },
+    "compose_restart": {
+      "name": "Επανεκκίνηση κοντέινερ Docker",
+      "description": "Επανεκκίνηση κοντέινερ Docker του OpenMediaVault Compose."
+    }
+  },
+  "exceptions": {
+    "not_connected": {
+      "message": "Το OpenMediaVault δεν είναι συνδεδεμένο αυτήν τη στιγμή."
+    },
+    "vm_not_powered_off": {
+      "message": "Η εικονική μηχανή {vm} δεν είναι απενεργοποιημένη."
+    },
+    "vm_not_running": {
+      "message": "Η εικονική μηχανή {vm} δεν εκτελείται."
+    },
+    "update_failed": {
+      "message": "Αποτυχία εγκατάστασης ενημερώσεων συστήματος OpenMediaVault."
+    },
+    "command_failed": {
+      "message": "Το OpenMediaVault ανέφερε σφάλμα εντολής κατά την εφαρμογή της ενέργειας. Ελέγξτε τη διεπαφή ιστού του OpenMediaVault για λεπτομέρειες."
+    }
+  },
+  "issues": {
+    "reboot_required": {
+      "title": "Απαιτείται επανεκκίνηση στο {name}",
+      "fix_flow": {
         "step": {
-            "user": {
-                "title": "Ρύθμιση OpenMediaVault",
-                "description": "Ρύθμιση της ενσωμάτωσης OpenMediaVault.",
-                "data": {
-                    "name": "Όνομα της ενσωμάτωσης",
-                    "host": "Κεντρικός υπολογιστής",
-                    "username": "Όνομα χρήστη",
-                    "password": "Κωδικός πρόσβασης",
-                    "ssl": "Χρήση SSL",
-                    "verify_ssl": "Επαλήθευση πιστοποιητικού SSL"
-                }
-            },
-            "zeroconf_confirm": {
-                "title": "Εντοπίστηκε διακομιστής OpenMediaVault",
-                "description": "Εισαγάγετε διαπιστευτήρια για σύνδεση στο OpenMediaVault στο {host}.",
-                "data": {
-                    "name": "Όνομα της ενσωμάτωσης",
-                    "username": "Όνομα χρήστη",
-                    "password": "Κωδικός πρόσβασης",
-                    "ssl": "Χρήση SSL",
-                    "verify_ssl": "Επαλήθευση πιστοποιητικού SSL"
-                }
-            },
-            "reconfigure": {
-                "title": "Επαναδιαμόρφωση OpenMediaVault",
-                "description": "Ενημερώστε τις λεπτομέρειες σύνδεσης για τον διακομιστή OpenMediaVault.",
-                "data": {
-                    "name": "Όνομα",
-                    "host": "Κεντρικός υπολογιστής",
-                    "username": "Όνομα χρήστη",
-                    "password": "Κωδικός πρόσβασης",
-                    "ssl": "Χρήση SSL",
-                    "verify_ssl": "Επαλήθευση πιστοποιητικού SSL"
-                }
-            },
-            "reauth_confirm": {
-                "title": "Επαναπιστοποίηση OpenMediaVault",
-                "description": "Τα διαπιστευτήριά σας για το OpenMediaVault δεν είναι πλέον έγκυρα. Εισαγάγετε ενημερωμένα διαπιστευτήρια.",
-                "data": {
-                    "username": "Όνομα χρήστη",
-                    "password": "Κωδικός πρόσβασης"
-                }
-            }
+          "confirm": {
+            "title": "Επανεκκίνηση {name}",
+            "description": "Ο διακομιστής OpenMediaVault **{name}** απαιτεί επανεκκίνηση για την ολοκλήρωση των εκκρεμών ενημερώσεων συστήματος. Επιλέξτε **Υποβολή** για επανεκκίνηση τώρα."
+          }
         },
         "error": {
-            "name_exists": "Το όνομα υπάρχει ήδη.",
-            "cannot_connect": "Αδυναμία σύνδεσης στο OpenMediaVault.",
-            "wrong_login": "Μη έγκυρο όνομα χρήστη ή κωδικός πρόσβασης.",
-            "ssl_verify_failed": "Η επαλήθευση πιστοποιητικού SSL απέτυχε.",
-            "no_respose": "Καμία απόκριση από τον κεντρικό υπολογιστή.",
-            "400": "Εσφαλμένο αίτημα.",
-            "401": "Χωρίς εξουσιοδότηση για αυτό το τελικό σημείο.",
-            "404": "Το API δεν βρέθηκε σε αυτόν τον κεντρικό υπολογιστή.",
-            "500": "Εσωτερικό σφάλμα.",
-            "501": "Ο διακομιστής δεν υποστηρίζει αυτή τη λειτουργία.",
-            "5001": "Λήξη χρονικού ορίου σύνδεσης OpenMediaVault."
+          "reboot_failed": "Το OpenMediaVault δεν είναι συνδεδεμένο αυτήν τη στιγμή. Δοκιμάστε ξανά μόλις ο διακομιστής είναι προσβάσιμος."
         },
         "abort": {
-            "already_configured": "Αυτός ο κεντρικός υπολογιστής OpenMediaVault έχει ήδη ρυθμιστεί.",
-            "reauth_successful": "Η επαναπιστοποίηση ολοκληρώθηκε με επιτυχία.",
-            "reconfigure_successful": "Η επαναδιαμόρφωση ολοκληρώθηκε με επιτυχία."
+          "not_found": "Η καταχώριση ενσωμάτωσης OpenMediaVault δεν έχει φορτωθεί."
         }
+      }
     },
-    "options": {
+    "config_dirty": {
+      "title": "Εκκρεμείς αλλαγές διαμόρφωσης (Config dirty) στο {name}",
+      "fix_flow": {
         "step": {
-            "basic_options": {
-                "data": {
-                    "scan_interval": "Διάστημα σάρωσης",
-                    "smart_disable": "Απενεργοποίηση S.M.A.R.T.",
-                    "storage_scan_interval": "Διάστημα σάρωσης αποθήκευσης & S.M.A.R.T. (0 = ίδιο με το διάστημα σάρωσης)"
-                },
-                "title": "Επιλογές OpenMediaVault",
-                "description": "Διαμόρφωση ενσωμάτωσης"
-            }
+          "confirm": {
+            "title": "Εφαρμογή εκκρεμών αλλαγών διαμόρφωσης στο {name}",
+            "description": "Ο διακομιστής OpenMediaVault **{name}** έχει μη εφαρμοσμένες αλλαγές διαμόρφωσης (`Config dirty`). Για να ολοκληρώσετε μια αναβάθμιση συστήματος ή να εφαρμόσετε τις εκκρεμείς αλλαγές, επιλέξτε **Υποβολή** για εφαρμογή τώρα.{error_detail}"
+          }
+        },
+        "error": {
+          "apply_failed": "Δεν ήταν δυνατή η επιβεβαίωση της εφαρμογής των εκκρεμών αλλαγών (το OpenMediaVault ενδέχεται να επανεκκινεί ακόμη υπηρεσίες). Ελέγξτε ξανά σύντομα ή ανοίξτε τη διεπαφή ιστού του OpenMediaVault.",
+          "apply_command_failed": "Το OpenMediaVault απέτυχε να εφαρμόσει τις εκκρεμείς αλλαγές διαμόρφωσης (σφάλμα Salt/εντολής). Ανοίξτε τη διεπαφή ιστού του OpenMediaVault για να δείτε το πλήρες μήνυμα σφάλματος."
+        },
+        "abort": {
+          "not_found": "Η καταχώριση ενσωμάτωσης OpenMediaVault δεν έχει φορτωθεί."
         }
+      }
     },
-    "entity": {
-        "sensor": {
-            "cpu_load": {
-                "name": "Φόρτος CPU"
-            },
-            "cpu_temperature": {
-                "name": "Θερμοκρασία CPU"
-            },
-            "memory": {
-                "name": "Μνήμη"
-            },
-            "uptime": {
-                "name": "Χρόνος λειτουργίας"
-            },
-            "fs_available": {
-                "name": "{name} διαθέσιμο"
-            },
-            "network_tx": {
-                "name": "{name} TX"
-            },
-            "network_rx": {
-                "name": "{name} RX"
-            },
-            "raid_progress": {
-                "name": "{name} πρόοδος"
-            },
-            "cpu_load_1m": {
-                "name": "Μέσος φόρτος (1λ)"
-            },
-            "cpu_load_5m": {
-                "name": "Μέσος φόρτος (5λ)"
-            },
-            "cpu_load_15m": {
-                "name": "Μέσος φόρτος (15λ)"
-            },
-            "memory_used": {
-                "name": "Χρησιμοποιημένη μνήμη"
-            },
-            "memory_free": {
-                "name": "Ελεύθερη μνήμη"
-            },
-            "compose_total": {
-                "name": "Σύνολο κοντέινερ"
-            },
-            "compose_running": {
-                "name": "Εκτελούμενα κοντέινερ"
-            },
-            "compose_stopped": {
-                "name": "Σταματημένα κοντέινερ"
-            }
-        },
-        "binary_sensor": {
-            "reboot_pending": {
-                "name": "Εκκρεμεί επανεκκίνηση"
-            },
-            "config_dirty": {
-                "name": "Μη εφαρμοσμένες αλλαγές"
-            },
-            "disk_smart_problem": {
-                "name": "{name} πρόβλημα S.M.A.R.T."
-            },
-            "service": {
-                "name": "Υπηρεσία {name}"
-            },
-            "raid_problem": {
-                "name": "{name} πρόβλημα RAID"
-            },
-            "network_link": {
-                "name": "Σύνδεση {name}"
-            }
-        },
-        "button": {
-            "system_reboot": {
-                "name": "Επανεκκίνηση"
-            },
-            "system_shutdown": {
-                "name": "Τερματισμός"
-            },
-            "system_standby": {
-                "name": "Αναμονή"
-            },
-            "system_check_updates": {
-                "name": "Έλεγχος για ενημερώσεις"
-            },
-            "compose_start": {
-                "name": "{name}: Έναρξη"
-            },
-            "compose_stop": {
-                "name": "{name}: Διακοπή"
-            },
-            "compose_restart": {
-                "name": "{name}: Επανεκκίνηση"
-            },
-            "kvm_start": {
-                "name": "{name}: Έναρξη"
-            },
-            "kvm_stop": {
-                "name": "{name}: Διακοπή"
-            },
-            "kvm_restart": {
-                "name": "{name}: Επανεκκίνηση"
-            },
-            "kvm_snapshot": {
-                "name": "{name}: Στιγμιότυπο"
-            },
-            "compose_stack_pull": {
-                "name": "Στοίβα {name}: Pull"
-            },
-            "compose_stack_up": {
-                "name": "Στοίβα {name}: Up"
-            },
-            "compose_stack_down": {
-                "name": "Στοίβα {name}: Down"
-            },
-            "system_wol": {
-                "name": "Wake on LAN"
-            },
-            "compose_prune_images": {
-                "name": "Εκκαθάριση αχρησιμοποίητων εικόνων"
-            },
-            "compose_prune_containers": {
-                "name": "Εκκαθάριση σταματημένων κοντέινερ"
-            }
-        },
-        "update": {
-            "system_updates": {
-                "name": "Ενημερώσεις συστήματος"
-            }
-        }
+    "disk_smart_problem": {
+      "title": "Πρόβλημα υγείας S.M.A.R.T. στο {name} ({disk})",
+      "description": "Ο δίσκος **{disk}** στον διακομιστή OpenMediaVault **{name}** ανέφερε προειδοποίηση S.M.A.R.T. ή ανακατανενημένους τομείς. Ελέγξτε την υγεία του δίσκου και τα αντίγραφα ασφαλείας."
     },
-    "services": {
-        "system_reboot": {
-            "name": "Επανεκκίνηση OpenMediaVault",
-            "description": "Επανεκκίνηση συστήματος OpenMediaVault (επιλέξτε τον αισθητήρα χρόνου λειτουργίας)."
-        },
-        "system_shutdown": {
-            "name": "Τερματισμός OpenMediaVault",
-            "description": "Τερματισμός συστήματος OpenMediaVault (επιλέξτε τον αισθητήρα χρόνου λειτουργίας)."
-        },
-        "kvm_start": {
-            "name": "Έναρξη εικονικής μηχανής KVM",
-            "description": "Έναρξη απενεργοποιημένης εικονικής μηχανής KVM."
-        },
-        "kvm_stop": {
-            "name": "Διακοπή εικονικής μηχανής KVM",
-            "description": "Διακοπή εικονικής μηχανής KVM που εκτελείται."
-        },
-        "kvm_restart": {
-            "name": "Επανεκκίνηση εικονικής μηχανής KVM",
-            "description": "Επανεκκίνηση εικονικής μηχανής KVM που εκτελείται."
-        },
-        "kvm_snapshot": {
-            "name": "Δημιουργία στιγμιότυπου KVM",
-            "description": "Δημιουργία στιγμιότυπου μιας εικονικής μηχανής KVM."
-        },
-        "compose_start": {
-            "name": "Έναρξη κοντέινερ Docker",
-            "description": "Έναρξη κοντέινερ Docker του OpenMediaVault Compose."
-        },
-        "compose_stop": {
-            "name": "Διακοπή κοντέινερ Docker",
-            "description": "Διακοπή κοντέινερ Docker του OpenMediaVault Compose."
-        },
-        "compose_restart": {
-            "name": "Επανεκκίνηση κοντέινερ Docker",
-            "description": "Επανεκκίνηση κοντέινερ Docker του OpenMediaVault Compose."
-        }
+    "raid_problem": {
+      "title": "Πρόβλημα υγείας RAID στο {name} ({raid})",
+      "description": "Η συστοιχία λογισμικού RAID **{raid}** στον διακομιστή OpenMediaVault **{name}** είναι υποβαθμισμένη ή έχει ελαττωματικές συσκευές. Ελέγξτε την υγεία του RAID και τα αντίγραφα ασφαλείας."
     },
-    "exceptions": {
-        "not_connected": {
-            "message": "Το OpenMediaVault δεν είναι συνδεδεμένο αυτήν τη στιγμή."
-        },
-        "vm_not_powered_off": {
-            "message": "Η εικονική μηχανή {vm} δεν είναι απενεργοποιημένη."
-        },
-        "vm_not_running": {
-            "message": "Η εικονική μηχανή {vm} δεν εκτελείται."
-        },
-        "update_failed": {
-            "message": "Αποτυχία εγκατάστασης ενημερώσεων συστήματος OpenMediaVault."
-        }
-    },
-    "issues": {
-        "reboot_required": {
-            "title": "Απαιτείται επανεκκίνηση στο {name}",
-            "fix_flow": {
-                "step": {
-                    "confirm": {
-                        "title": "Επανεκκίνηση {name}",
-                        "description": "Ο διακομιστής OpenMediaVault **{name}** απαιτεί επανεκκίνηση για την ολοκλήρωση των εκκρεμών ενημερώσεων συστήματος. Επιλέξτε **Υποβολή** για επανεκκίνηση τώρα."
-                    }
-                },
-                "error": {
-                    "reboot_failed": "Το OpenMediaVault δεν είναι συνδεδεμένο αυτήν τη στιγμή. Δοκιμάστε ξανά μόλις ο διακομιστής είναι προσβάσιμος."
-                },
-                "abort": {
-                    "not_found": "Η καταχώριση ενσωμάτωσης OpenMediaVault δεν έχει φορτωθεί."
-                }
-            }
-        },
-        "config_dirty": {
-            "title": "Εκκρεμείς αλλαγές διαμόρφωσης (Config dirty) στο {name}",
-            "fix_flow": {
-                "step": {
-                    "confirm": {
-                        "title": "Εφαρμογή εκκρεμών αλλαγών διαμόρφωσης στο {name}",
-                        "description": "Ο διακομιστής OpenMediaVault **{name}** έχει μη εφαρμοσμένες αλλαγές διαμόρφωσης (`Config dirty`). Για να ολοκληρώσετε μια αναβάθμιση συστήματος ή να εφαρμόσετε τις εκκρεμείς αλλαγές, επιλέξτε **Υποβολή** για εφαρμογή τώρα."
-                    }
-                },
-                "error": {
-                    "apply_failed": "Δεν ήταν δυνατή η επιβεβαίωση της εφαρμογής των εκκρεμών αλλαγών (το OpenMediaVault ενδέχεται να επανεκκινεί ακόμη υπηρεσίες). Ελέγξτε ξανά σύντομα ή ανοίξτε τη διεπαφή ιστού του OpenMediaVault."
-                },
-                "abort": {
-                    "not_found": "Η καταχώριση ενσωμάτωσης OpenMediaVault δεν έχει φορτωθεί."
-                }
-            }
-        },
-        "disk_smart_problem": {
-            "title": "Πρόβλημα υγείας S.M.A.R.T. στο {name} ({disk})",
-            "description": "Ο δίσκος **{disk}** στον διακομιστή OpenMediaVault **{name}** ανέφερε προειδοποίηση S.M.A.R.T. ή ανακατανενημένους τομείς. Ελέγξτε την υγεία του δίσκου και τα αντίγραφα ασφαλείας."
-        },
-        "raid_problem": {
-            "title": "Πρόβλημα υγείας RAID στο {name} ({raid})",
-            "description": "Η συστοιχία λογισμικού RAID **{raid}** στον διακομιστή OpenMediaVault **{name}** είναι υποβαθμισμένη ή έχει ελαττωματικές συσκευές. Ελέγξτε την υγεία του RAID και τα αντίγραφα ασφαλείας."
-        }
+    "k8s_workload_problem": {
+      "title": "Ο φόρτος Kubernetes {workload} δεν είναι υγιής στο {name}",
+      "description": "Ο φόρτος Kubernetes **{workload}** στον διακομιστή OpenMediaVault **{name}** βρίσκεται στην κατάσταση **{state}** για πάνω από 5 λεπτά. Ελέγξτε τα pods και τα συμβάντα του στο OpenMediaVault."
     }
+  }
 }

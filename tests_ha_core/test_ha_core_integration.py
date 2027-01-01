@@ -42,6 +42,7 @@ def _fake_rpc_router(service: str, method: str, params: Any = None) -> Any:
         return [
             {"name": "openmediavault-compose", "installed": True},
             {"name": "openmediavault-cputemp", "installed": True},
+            {"name": "openmediavault-k8s", "installed": True},
         ]
     if service == "DiskMgmt" and method == "enumerateDevices":
         return [
@@ -96,7 +97,60 @@ def _fake_rpc_router(service: str, method: str, params: Any = None) -> Any:
             }
         ]
     if service == "Services" and method == "getStatus":
-        return {"data": [{"name": "ssh", "title": "SSH", "enabled": True, "running": True}]}
+        return {
+            "data": [
+                {"name": "ssh", "title": "SSH", "enabled": True, "running": True},
+                {"name": "k3s", "title": "Kubernetes", "enabled": True, "running": True},
+            ]
+        }
+    if service == "Kubectl" and method == "getList":
+        ktype = params["type"]
+        if ktype == "nodes":
+            return {"data": [{"status": {"allocatable": {"cpu": "4"}}}]}
+        if ktype == "podmetrics.metrics.k8s.io":
+            return {
+                "data": [
+                    {
+                        "metadata": {"namespace": "default", "name": "web-abc-1"},
+                        "containers": [{"usage": {"cpu": "100m", "memory": "64Mi"}}],
+                    }
+                ]
+            }
+        return {
+            "data": [
+                {
+                    "kind": "Deployment",
+                    "metadata": {"namespace": "default", "name": "web", "generation": 1},
+                    "spec": {"replicas": 1},
+                    "status": {
+                        "readyReplicas": 1,
+                        "updatedReplicas": 1,
+                        "observedGeneration": 1,
+                    },
+                },
+                {
+                    "kind": "ReplicaSet",
+                    "metadata": {
+                        "namespace": "default",
+                        "name": "web-abc",
+                        "ownerReferences": [{"kind": "Deployment", "name": "web"}],
+                    },
+                },
+                {
+                    "kind": "Pod",
+                    "metadata": {
+                        "namespace": "default",
+                        "name": "web-abc-1",
+                        "ownerReferences": [{"kind": "ReplicaSet", "name": "web-abc"}],
+                    },
+                    "status": {
+                        "containerStatuses": [
+                            {"restartCount": 0, "image": "nginx:1", "ready": True}
+                        ]
+                    },
+                },
+            ]
+        }
     if service == "compose" and method == "getContainerList":
         return {
             "data": [
@@ -163,11 +217,16 @@ async def test_real_ha_core_setup_entities_devices_and_unload(
         assert "OMV8 Disk" in device_names
         assert "OMV8 Filesystem" in device_names
         assert "OMV8 Services" in device_names
+        assert "OMV8 Kubernetes" in device_names
 
         ent_reg = er.async_get(hass)
         entities = er.async_entries_for_config_entry(ent_reg, entry.entry_id)
         domains = {e.domain for e in entities}
         assert {"sensor", "binary_sensor", "button", "switch", "update"} <= domains
+        unique_ids = {e.unique_id for e in entities}
+        assert "omv8-k8s_state-default/deployment/web" in unique_ids
+        assert "omv8-k8s_recreate_pods-default/deployment/web" in unique_ids
+        assert "omv8-k8s_total" in unique_ids
 
         # Verify states in real HA state machine
         assert hass.states.get("switch.omv8_compose_mariadb") is not None

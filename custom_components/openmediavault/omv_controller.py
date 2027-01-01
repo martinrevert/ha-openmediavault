@@ -30,6 +30,11 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .apiparser import parse_api
 from .const import (
     CONF_SCAN_INTERVAL,
+    CONF_SELECTED_COMPOSE,
+    CONF_SELECTED_DISKS,
+    CONF_SELECTED_FILESYSTEMS,
+    CONF_SELECTED_K8S,
+    CONF_SELECTED_KVM,
     CONF_SMART_DISABLE,
     CONF_STORAGE_SCAN_INTERVAL,
     DEFAULT_SCAN_INTERVAL,
@@ -37,7 +42,13 @@ from .const import (
     DEFAULT_STORAGE_SCAN_INTERVAL,
     DOMAIN,
 )
-from .omv_api import OpenMediaVaultAPI
+from .k8s import (
+    build_k8s_workloads,
+    is_valid_dns1123,
+    parse_node_allocatable_cpu_millicores,
+    parse_pod_metrics,
+)
+from .omv_api import OMVTimeoutError, OpenMediaVaultAPI
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -45,6 +56,8 @@ HWINFO_REFRESH_INTERVAL = 3600
 BG_TASK_POLL_INTERVAL = 3.0
 BG_TASK_TIMEOUT = 900.0
 BG_TASK_MAX_CONSECUTIVE_ERRORS = 20
+K8S_REPAIR_GRACE_SECONDS = 300.0
+K8S_DELETE_TIMEOUT = 10.0
 
 # Standardized SMART numeric ID -> canonical attribute name fallback (e.g. vendor SSD names)
 SMART_ID_FALLBACK: dict[int, str] = {
@@ -215,6 +228,8 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             "compose": {},
             "compose_stack": {},
             "compose_summary": {},
+            "k8s": {},
+            "k8s_summary": {},
             "raid": {},
             "apt": [],
         }
@@ -227,6 +242,15 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             config_entry.data[CONF_SSL],
             config_entry.data[CONF_VERIFY_SSL],
         )
+        self.full_inventory: dict[str, dict[str, Any]] = {
+            "disk": {},
+            "fs": {},
+            "compose": {},
+            "kvm": {},
+            "k8s": {},
+        }
+        self._k8s_node_cpu_millicores: float = 0.0
+        self._k8s_unhealthy_since: dict[str, float] = {}
         self._last_hwinfo_refresh: float | None = None
         self._last_storage_refresh: float | None = None
         self.wol_mac: str | None = None
@@ -254,6 +278,13 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 CONF_STORAGE_SCAN_INTERVAL, DEFAULT_STORAGE_SCAN_INTERVAL
             )
         )
+
+    def _option_selected(self, key: str) -> set[str]:
+        """Return configured resource allowlist for an option key (empty = all)."""
+        raw = self.config_entry.options.get(key)
+        if not isinstance(raw, list):
+            return set()
+        return {str(item) for item in raw if isinstance(item, str) and item}
 
     async def async_reset(self) -> bool:
         """Close the underlying API session without discarding repair state."""
@@ -340,6 +371,38 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         for uid in self.data.get("fs", {}):
             ir.async_delete_issue(self.hass, DOMAIN, f"{entry_id}_fs_readonly_{uid}")
 
+        self._sync_k8s_repairs(entry_id)
+
+    def _sync_k8s_repairs(self, entry_id: str) -> None:
+        """Raise a Repair only after a workload stays unhealthy past the grace period."""
+        now = monotonic()
+        workloads: dict[str, Any] = self.data.get("k8s", {})
+        for uid in list(self._k8s_unhealthy_since):
+            if uid not in workloads:
+                self._k8s_unhealthy_since.pop(uid, None)
+                ir.async_delete_issue(self.hass, DOMAIN, f"{entry_id}_k8s_{uid}")
+        for uid, wl in workloads.items():
+            issue_id = f"{entry_id}_k8s_{uid}"
+            if wl.get("state") in ("unavailable", "degraded"):
+                since = self._k8s_unhealthy_since.setdefault(uid, now)
+                if (now - since) >= K8S_REPAIR_GRACE_SECONDS:
+                    ir.async_create_issue(
+                        self.hass,
+                        DOMAIN,
+                        issue_id,
+                        is_fixable=False,
+                        severity=ir.IssueSeverity.WARNING,
+                        translation_key="k8s_workload_problem",
+                        translation_placeholders={
+                            "name": self.instance_name,
+                            "workload": str(wl.get("display_name", uid)),
+                            "state": str(wl.get("state")),
+                        },
+                    )
+            else:
+                self._k8s_unhealthy_since.pop(uid, None)
+                ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+
     def connected(self) -> bool:
         """Return connected state."""
         return self.api.connected()
@@ -365,7 +428,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 if "Failed to execute command" in last_err:
                     raise HomeAssistantError(
                         translation_domain=DOMAIN,
-                        translation_key="update_failed",
+                        translation_key="command_failed",
                     )
                 consecutive_errors += 1
                 if consecutive_errors >= BG_TASK_MAX_CONSECUTIVE_ERRORS:
@@ -397,7 +460,9 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             )
         try:
             await self.async_wait_bg_task(apply_bg)
-        except HomeAssistantError:
+        except HomeAssistantError as err:
+            if getattr(err, "translation_key", None) == "command_failed":
+                raise
             # Applying config changes often restarts nginx/omv-engined, which
             # can drop the background status handle right as it completes.
             hwinfo = await self.api.async_query("System", "getInformation")
@@ -479,6 +544,16 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             await asyncio.gather(*tasks)
             if need_storage_refresh and self.api.connected() and not self._partial_failure:
                 self._last_storage_refresh = now
+
+            if self.api.connected():
+                if self._k8s_enabled():
+                    if need_hwinfo_refresh or self._k8s_node_cpu_millicores <= 0:
+                        await self.async_get_k8s_node_cpu()
+                    await self.async_get_k8s()
+                else:
+                    self.data["k8s"] = {}
+                    self.data["k8s_summary"] = {}
+                    self.full_inventory["k8s"] = {}
 
         if not self.api.connected():
             if self.api.error == "wrong_login":
@@ -687,12 +762,13 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
     @callback
     def async_migrate_disk_unique_ids(self) -> int:
         """Migrate legacy /dev/sdX-based disk unique_ids to persistent WWN/serial IDs."""
-        if self.config_entry is None or not self.data.get("disk"):
+        disk_inventory = self.full_inventory.get("disk") or self.data.get("disk")
+        if self.config_entry is None or not disk_inventory:
             return 0
         orig_inst = str(self.config_entry.data.get(CONF_NAME, self.instance_name)).lower()
         ent_reg = er.async_get(self.hass)
         migrated = 0
-        for stable_id, disk in self.data["disk"].items():
+        for stable_id, disk in disk_inventory.items():
             devname = str(disk.get("devicename") or "").lower()
             if not devname or devname == str(stable_id).lower():
                 continue
@@ -861,6 +937,17 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 {"name": "Media_Wearout_Indicator", "default": "unknown"},
             ],
         )
+        self.full_inventory["disk"] = dict(self.data["disk"])
+        selected_disks = self._option_selected(CONF_SELECTED_DISKS)
+        if selected_disks:
+            selected_lower = {s.lower() for s in selected_disks}
+            self.data["disk"] = {
+                uid: disk
+                for uid, disk in self.data["disk"].items()
+                if uid in selected_disks
+                or uid.lower() in selected_lower
+                or str(disk.get("devicename", "")).lower() in selected_lower
+            }
 
     # ---------------------------
     #   async_get_smart
@@ -1024,6 +1111,14 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             self.data["fs"][uid]["available"] = round(
                 int(self.data["fs"][uid]["available"]) / 1073741824, 1
             )
+        self.full_inventory["fs"] = dict(self.data["fs"])
+        selected_fs = self._option_selected(CONF_SELECTED_FILESYSTEMS)
+        if selected_fs:
+            self.data["fs"] = {
+                uid: fs
+                for uid, fs in self.data["fs"].items()
+                if uid in selected_fs
+            }
 
     # ---------------------------
     #   async_get_service
@@ -1189,6 +1284,14 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 {"name": "snapshots", "source": "snaps", "default": "unknown"},
             ],
         )
+        self.full_inventory["kvm"] = dict(self.data["kvm"])
+        selected_kvm = self._option_selected(CONF_SELECTED_KVM)
+        if selected_kvm:
+            self.data["kvm"] = {
+                uid: vm
+                for uid, vm in self.data["kvm"].items()
+                if uid in selected_kvm
+            }
 
     # ---------------------------
     #   async_get_compose
@@ -1216,6 +1319,14 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 {"name": "status", "default": ""},
             ],
         )
+        self.full_inventory["compose"] = dict(self.data["compose"])
+        selected_compose = self._option_selected(CONF_SELECTED_COMPOSE)
+        if selected_compose:
+            self.data["compose"] = {
+                uid: container
+                for uid, container in self.data["compose"].items()
+                if uid in selected_compose
+            }
         running = 0
         for container in self.data["compose"].values():
             container["health"] = _parse_compose_health(
@@ -1250,6 +1361,92 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 {"name": "status", "default": "unknown"},
             ],
         )
+
+    def _k8s_enabled(self) -> bool:
+        """Return True only if openmediavault-k8s is installed and k3s is enabled+running."""
+        plugin = self.data.get("plugin", {}).get("openmediavault-k8s")
+        if not (isinstance(plugin, dict) and plugin.get("installed")):
+            return False
+        k3s = self.data.get("service", {}).get("k3s")
+        return bool(isinstance(k3s, dict) and k3s.get("enabled") and k3s.get("running"))
+
+    async def async_get_k8s_node_cpu(self) -> None:
+        """Fetch allocatable node CPU (denominator for workload CPU percentage)."""
+        tmp = await self.api.async_query(
+            "Kubectl", "getList", {"type": "nodes", "start": 0, "limit": -1}
+        )
+        if isinstance(tmp, dict) and isinstance(tmp.get("data"), list):
+            self._k8s_node_cpu_millicores = parse_node_allocatable_cpu_millicores(
+                tmp["data"]
+            )
+
+    async def async_get_k8s(self) -> None:
+        """Get Kubernetes workloads (Deployment/StatefulSet/DaemonSet) and pod metrics."""
+        tmp = await self.api.async_query(
+            "Kubectl",
+            "getList",
+            {
+                "type": "deployments,statefulsets,daemonsets,replicasets,pods",
+                "start": 0,
+                "limit": -1,
+            },
+        )
+        if not isinstance(tmp, dict) or not isinstance(tmp.get("data"), list):
+            self._partial_failure = True
+            return
+
+        pod_metrics: dict[tuple[str, str], tuple[float, float]] | None = None
+        raw_metrics = await self.api.async_query(
+            "Kubectl",
+            "getList",
+            {"type": "podmetrics.metrics.k8s.io", "start": 0, "limit": -1},
+        )
+        if isinstance(raw_metrics, dict) and isinstance(raw_metrics.get("data"), list):
+            pod_metrics = parse_pod_metrics(raw_metrics["data"])
+
+        workloads = build_k8s_workloads(
+            tmp["data"], pod_metrics, self._k8s_node_cpu_millicores
+        )
+        self.full_inventory["k8s"] = dict(workloads)
+        selected = self._option_selected(CONF_SELECTED_K8S)
+        if selected:
+            workloads = {u: w for u, w in workloads.items() if u in selected}
+        self.data["k8s"] = workloads
+        running = sum(1 for w in workloads.values() if w["state"] == "running")
+        self.data["k8s_summary"] = {
+            "total": len(workloads),
+            "running": running,
+            "not_running": len(workloads) - running,
+        }
+
+    async def async_recreate_k8s_pods(self, uid: str) -> None:
+        """Delete all pods of a workload so Kubernetes recreates them."""
+        wl = self.data.get("k8s", {}).get(uid)
+        if not self.connected() or not wl or not wl.get("pods"):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="not_connected",
+            )
+        namespace = str(wl.get("namespace", ""))
+        pods = [str(p) for p in wl["pods"]]
+        if not is_valid_dns1123(namespace) or not all(is_valid_dns1123(p) for p in pods):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="not_connected",
+            )
+        for pod in pods:
+            try:
+                await self.api.async_query(
+                    "Kubectl",
+                    "delete",
+                    {"type": "pods", "namespace": namespace, "name": pod},
+                    timeout=K8S_DELETE_TIMEOUT,
+                    disconnect_on_timeout=False,
+                )
+            except OMVTimeoutError:
+                _LOGGER.debug(
+                    "Kubectl.delete for pod %s/%s still running on OMV", namespace, pod
+                )
 
     def _raid_rpc_service(self) -> str | None:
         """Return MdMgmt (OMV 7/8 plugin) or RaidMgmt (OMV 5/6 core), or None."""

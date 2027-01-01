@@ -1,307 +1,351 @@
 {
-    "config": {
-        "flow_title": "{name} ({host})",
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "Nastavitev OpenMediaVault",
+        "description": "Nastavitev integracije OpenMediaVault.",
+        "data": {
+          "name": "Ime integracije",
+          "host": "Gostitelj",
+          "username": "Uporabniško ime",
+          "password": "Geslo",
+          "ssl": "Uporabi SSL",
+          "verify_ssl": "Preveri potrdilo SSL"
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "Odkrit strežnik OpenMediaVault",
+        "description": "Vnesite poverilnice za povezavo z OpenMediaVault na {host}.",
+        "data": {
+          "name": "Ime integracije",
+          "username": "Uporabniško ime",
+          "password": "Geslo",
+          "ssl": "Uporabi SSL",
+          "verify_ssl": "Preveri potrdilo SSL"
+        }
+      },
+      "reconfigure": {
+        "title": "Ponovno nastavi OpenMediaVault",
+        "description": "Posodobite podrobnosti povezave za vaš strežnik OpenMediaVault.",
+        "data": {
+          "name": "Ime",
+          "host": "Gostitelj",
+          "username": "Uporabniško ime",
+          "password": "Geslo",
+          "ssl": "Uporabi SSL",
+          "verify_ssl": "Preveri potrdilo SSL"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Ponovna overitev OpenMediaVault",
+        "description": "Vaše poverilnice za OpenMediaVault niso več veljavne. Vnesite posodobljene poverilnice.",
+        "data": {
+          "username": "Uporabniško ime",
+          "password": "Geslo"
+        }
+      }
+    },
+    "error": {
+      "name_exists": "Ime že obstaja.",
+      "cannot_connect": "Povezava z OpenMediaVault ni mogoča.",
+      "wrong_login": "Neveljavno uporabniško ime ali geslo.",
+      "ssl_verify_failed": "Preverjanje potrdila SSL ni uspelo.",
+      "no_respose": "Ni odgovora gostitelja.",
+      "400": "Napačna zahteva.",
+      "401": "Ni pooblastila za to končno točko.",
+      "404": "API ni bil najden na tem gostitelju.",
+      "500": "Notranja napaka.",
+      "501": "Strežnik ne podpira te funkcionalnosti.",
+      "5001": "Časovna omejitev povezave z OpenMediaVault."
+    },
+    "abort": {
+      "already_configured": "Ta gostitelj OpenMediaVault je že nastavljen.",
+      "reauth_successful": "Ponovna overitev je uspela.",
+      "reconfigure_successful": "Ponovna nastavitev je uspela."
+    }
+  },
+  "options": {
+    "step": {
+      "basic_options": {
+        "data": {
+          "scan_interval": "Interval osveževanja",
+          "smart_disable": "Onemogoči S.M.A.R.T.",
+          "storage_scan_interval": "Interval osveževanja shrambe in S.M.A.R.T. (0 = enak intervalu osveževanja)",
+          "selected_disks": "Diski za spremljanje (pustite prazno za vse)",
+          "selected_filesystems": "Datotečni sistemi za spremljanje (pustite prazno za vse)",
+          "selected_compose": "Vsebniki Compose za spremljanje (pustite prazno za vse)",
+          "selected_kvm": "Navidezni stroji KVM za spremljanje (pustite prazno za vse)",
+          "selected_k8s": "Obremenitve Kubernetes za spremljanje (pustite prazno za vse)"
+        },
+        "title": "Možnosti OpenMediaVault",
+        "description": "Nastavi integracijo"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "cpu_load": {
+        "name": "Obremenitev CPE"
+      },
+      "cpu_temperature": {
+        "name": "Temperatura CPE"
+      },
+      "memory": {
+        "name": "Pomnilnik"
+      },
+      "uptime": {
+        "name": "Čas delovanja"
+      },
+      "fs_available": {
+        "name": "{name} na voljo"
+      },
+      "network_tx": {
+        "name": "{name} TX"
+      },
+      "network_rx": {
+        "name": "{name} RX"
+      },
+      "raid_progress": {
+        "name": "{name} napredek"
+      },
+      "cpu_load_1m": {
+        "name": "Povprečna obremenitev (1m)"
+      },
+      "cpu_load_5m": {
+        "name": "Povprečna obremenitev (5m)"
+      },
+      "cpu_load_15m": {
+        "name": "Povprečna obremenitev (15m)"
+      },
+      "memory_used": {
+        "name": "Porabljen pomnilnik"
+      },
+      "memory_free": {
+        "name": "Prost pomnilnik"
+      },
+      "compose_total": {
+        "name": "Vsi vsebniki"
+      },
+      "compose_running": {
+        "name": "Delujoči vsebniki"
+      },
+      "compose_stopped": {
+        "name": "Ustavljeni vsebniki"
+      },
+      "k8s_state": {
+        "name": "{name}: Stanje",
+        "state": {
+          "running": "Deluje",
+          "progressing": "V teku",
+          "degraded": "Poslabšano",
+          "unavailable": "Ni na voljo",
+          "scaled_down": "Zmanjšano na nič"
+        }
+      },
+      "k8s_restarts": {
+        "name": "{name}: Ponovni zagoni"
+      },
+      "k8s_cpu": {
+        "name": "{name}: CPE"
+      },
+      "k8s_memory": {
+        "name": "{name}: Pomnilnik"
+      },
+      "k8s_total": {
+        "name": "Delovne obremenitve Kubernetes"
+      },
+      "k8s_running": {
+        "name": "Delujoče obremenitve Kubernetes"
+      },
+      "k8s_not_running": {
+        "name": "Nedelujoče obremenitve Kubernetes"
+      }
+    },
+    "binary_sensor": {
+      "reboot_pending": {
+        "name": "Čakajoči ponovni zagon"
+      },
+      "config_dirty": {
+        "name": "Neuveljavljene spremembe"
+      },
+      "disk_smart_problem": {
+        "name": "{name} težava S.M.A.R.T."
+      },
+      "service": {
+        "name": "Storitev {name}"
+      },
+      "raid_problem": {
+        "name": "{name} težava RAID"
+      },
+      "network_link": {
+        "name": "Povezava {name}"
+      }
+    },
+    "button": {
+      "system_reboot": {
+        "name": "Ponovni zagon"
+      },
+      "system_shutdown": {
+        "name": "Izklop"
+      },
+      "system_standby": {
+        "name": "Stanje pripravljenosti"
+      },
+      "system_check_updates": {
+        "name": "Preveri posodobitve"
+      },
+      "compose_start": {
+        "name": "{name}: Zaženi"
+      },
+      "compose_stop": {
+        "name": "{name}: Ustavi"
+      },
+      "compose_restart": {
+        "name": "{name}: Ponovno zaženi"
+      },
+      "kvm_start": {
+        "name": "{name}: Zaženi"
+      },
+      "kvm_stop": {
+        "name": "{name}: Ustavi"
+      },
+      "kvm_restart": {
+        "name": "{name}: Ponovno zaženi"
+      },
+      "kvm_snapshot": {
+        "name": "{name}: Posnetek stanja"
+      },
+      "compose_stack_pull": {
+        "name": "Sklad {name}: Pull"
+      },
+      "compose_stack_up": {
+        "name": "Sklad {name}: Up"
+      },
+      "compose_stack_down": {
+        "name": "Sklad {name}: Down"
+      },
+      "system_wol": {
+        "name": "Wake on LAN"
+      },
+      "compose_prune_images": {
+        "name": "Počisti neuporabljene slike"
+      },
+      "compose_prune_containers": {
+        "name": "Počisti ustavljene vsebnike"
+      },
+      "k8s_recreate_pods": {
+        "name": "{name}: Ponovno ustvari pode"
+      }
+    },
+    "update": {
+      "system_updates": {
+        "name": "Sistemske posodobitve"
+      }
+    }
+  },
+  "services": {
+    "system_reboot": {
+      "name": "Ponovno zaženi OpenMediaVault",
+      "description": "Ponovno zaženi sistem OpenMediaVault (izberite senzor časa delovanja)."
+    },
+    "system_shutdown": {
+      "name": "Izklopi OpenMediaVault",
+      "description": "Izklopi sistem OpenMediaVault (izberite senzor časa delovanja)."
+    },
+    "kvm_start": {
+      "name": "Zaženi navidezni stroj KVM",
+      "description": "Zaženi izklopljen navidezni stroj KVM."
+    },
+    "kvm_stop": {
+      "name": "Ustavi navidezni stroj KVM",
+      "description": "Ustavi delujoč navidezni stroj KVM."
+    },
+    "kvm_restart": {
+      "name": "Ponovno zaženi navidezni stroj KVM",
+      "description": "Ponovno zaženi delujoč navidezni stroj KVM."
+    },
+    "kvm_snapshot": {
+      "name": "Ustvari posnetek stanja KVM",
+      "description": "Ustvari posnetek stanja navideznega stroja KVM."
+    },
+    "compose_start": {
+      "name": "Zaženi Docker vsebnik",
+      "description": "Zaženi Docker vsebnik OpenMediaVault Compose."
+    },
+    "compose_stop": {
+      "name": "Ustavi Docker vsebnik",
+      "description": "Ustavi Docker vsebnik OpenMediaVault Compose."
+    },
+    "compose_restart": {
+      "name": "Ponovno zaženi Docker vsebnik",
+      "description": "Ponovno zaženi Docker vsebnik OpenMediaVault Compose."
+    }
+  },
+  "exceptions": {
+    "not_connected": {
+      "message": "OpenMediaVault trenutno ni povezan."
+    },
+    "vm_not_powered_off": {
+      "message": "Navidezni stroj {vm} ni izklopljen."
+    },
+    "vm_not_running": {
+      "message": "Navidezni stroj {vm} ne deluje."
+    },
+    "update_failed": {
+      "message": "Namestitev sistemskih posodobitev OpenMediaVault ni uspela."
+    },
+    "command_failed": {
+      "message": "OpenMediaVault je sporočil napako ukaza med izvajanjem dejanja. Za podrobnosti preverite spletni vmesnik OpenMediaVault."
+    }
+  },
+  "issues": {
+    "reboot_required": {
+      "title": "Potreben je ponovni zagon za {name}",
+      "fix_flow": {
         "step": {
-            "user": {
-                "title": "Nastavitev OpenMediaVault",
-                "description": "Nastavitev integracije OpenMediaVault.",
-                "data": {
-                    "name": "Ime integracije",
-                    "host": "Gostitelj",
-                    "username": "Uporabniško ime",
-                    "password": "Geslo",
-                    "ssl": "Uporabi SSL",
-                    "verify_ssl": "Preveri potrdilo SSL"
-                }
-            },
-            "zeroconf_confirm": {
-                "title": "Odkrit strežnik OpenMediaVault",
-                "description": "Vnesite poverilnice za povezavo z OpenMediaVault na {host}.",
-                "data": {
-                    "name": "Ime integracije",
-                    "username": "Uporabniško ime",
-                    "password": "Geslo",
-                    "ssl": "Uporabi SSL",
-                    "verify_ssl": "Preveri potrdilo SSL"
-                }
-            },
-            "reconfigure": {
-                "title": "Ponovno nastavi OpenMediaVault",
-                "description": "Posodobite podrobnosti povezave za vaš strežnik OpenMediaVault.",
-                "data": {
-                    "name": "Ime",
-                    "host": "Gostitelj",
-                    "username": "Uporabniško ime",
-                    "password": "Geslo",
-                    "ssl": "Uporabi SSL",
-                    "verify_ssl": "Preveri potrdilo SSL"
-                }
-            },
-            "reauth_confirm": {
-                "title": "Ponovna overitev OpenMediaVault",
-                "description": "Vaše poverilnice za OpenMediaVault niso več veljavne. Vnesite posodobljene poverilnice.",
-                "data": {
-                    "username": "Uporabniško ime",
-                    "password": "Geslo"
-                }
-            }
+          "confirm": {
+            "title": "Ponovno zaženi {name}",
+            "description": "Strežnik OpenMediaVault **{name}** zahteva ponovni zagon za dokončanje čakajočih sistemskih posodobitev. Izberite **Pošlji** za takojšen ponovni zagon strežnika."
+          }
         },
         "error": {
-            "name_exists": "Ime že obstaja.",
-            "cannot_connect": "Povezava z OpenMediaVault ni mogoča.",
-            "wrong_login": "Neveljavno uporabniško ime ali geslo.",
-            "ssl_verify_failed": "Preverjanje potrdila SSL ni uspelo.",
-            "no_respose": "Ni odgovora gostitelja.",
-            "400": "Napačna zahteva.",
-            "401": "Ni pooblastila za to končno točko.",
-            "404": "API ni bil najden na tem gostitelju.",
-            "500": "Notranja napaka.",
-            "501": "Strežnik ne podpira te funkcionalnosti.",
-            "5001": "Časovna omejitev povezave z OpenMediaVault."
+          "reboot_failed": "OpenMediaVault trenutno ni povezan. Poskusite znova, ko bo strežnik dosegljiv."
         },
         "abort": {
-            "already_configured": "Ta gostitelj OpenMediaVault je že nastavljen.",
-            "reauth_successful": "Ponovna overitev je uspela.",
-            "reconfigure_successful": "Ponovna nastavitev je uspela."
+          "not_found": "Vnos integracije OpenMediaVault ni naložen."
         }
+      }
     },
-    "options": {
+    "config_dirty": {
+      "title": "Čakajoče spremembe konfiguracije (Config dirty) na {name}",
+      "fix_flow": {
         "step": {
-            "basic_options": {
-                "data": {
-                    "scan_interval": "Interval osveževanja",
-                    "smart_disable": "Onemogoči S.M.A.R.T.",
-                    "storage_scan_interval": "Interval osveževanja shrambe in S.M.A.R.T. (0 = enak intervalu osveževanja)"
-                },
-                "title": "Možnosti OpenMediaVault",
-                "description": "Nastavi integracijo"
-            }
+          "confirm": {
+            "title": "Uveljavi čakajoče spremembe konfiguracije na {name}",
+            "description": "Strežnik OpenMediaVault **{name}** ima neuveljavljene spremembe konfiguracije (`Config dirty`). Za dokončanje nadgradnje sistema ali uveljavitev čakajočih sprememb izberite **Pošlji**.{error_detail}"
+          }
+        },
+        "error": {
+          "apply_failed": "Ni bilo mogoče potrditi uveljavitve čakajočih sprememb (OpenMediaVault morda še ponovno zaganja storitve). Preverite znova čez nekaj trenutkov ali odprite spletni vmesnik OpenMediaVault.",
+          "apply_command_failed": "OpenMediaVault ni uspel uveljaviti čakajočih sprememb konfiguracije (napaka Salt/ukaza). Odprite spletni vmesnik OpenMediaVault za ogled celotnega izpisa napake."
+        },
+        "abort": {
+          "not_found": "Vnos integracije OpenMediaVault ni naložen."
         }
+      }
     },
-    "entity": {
-        "sensor": {
-            "cpu_load": {
-                "name": "Obremenitev CPE"
-            },
-            "cpu_temperature": {
-                "name": "Temperatura CPE"
-            },
-            "memory": {
-                "name": "Pomnilnik"
-            },
-            "uptime": {
-                "name": "Čas delovanja"
-            },
-            "fs_available": {
-                "name": "{name} na voljo"
-            },
-            "network_tx": {
-                "name": "{name} TX"
-            },
-            "network_rx": {
-                "name": "{name} RX"
-            },
-            "raid_progress": {
-                "name": "{name} napredek"
-            },
-            "cpu_load_1m": {
-                "name": "Povprečna obremenitev (1m)"
-            },
-            "cpu_load_5m": {
-                "name": "Povprečna obremenitev (5m)"
-            },
-            "cpu_load_15m": {
-                "name": "Povprečna obremenitev (15m)"
-            },
-            "memory_used": {
-                "name": "Porabljen pomnilnik"
-            },
-            "memory_free": {
-                "name": "Prost pomnilnik"
-            },
-            "compose_total": {
-                "name": "Vsi vsebniki"
-            },
-            "compose_running": {
-                "name": "Delujoči vsebniki"
-            },
-            "compose_stopped": {
-                "name": "Ustavljeni vsebniki"
-            }
-        },
-        "binary_sensor": {
-            "reboot_pending": {
-                "name": "Čakajoči ponovni zagon"
-            },
-            "config_dirty": {
-                "name": "Neuveljavljene spremembe"
-            },
-            "disk_smart_problem": {
-                "name": "{name} težava S.M.A.R.T."
-            },
-            "service": {
-                "name": "Storitev {name}"
-            },
-            "raid_problem": {
-                "name": "{name} težava RAID"
-            },
-            "network_link": {
-                "name": "Povezava {name}"
-            }
-        },
-        "button": {
-            "system_reboot": {
-                "name": "Ponovni zagon"
-            },
-            "system_shutdown": {
-                "name": "Izklop"
-            },
-            "system_standby": {
-                "name": "Stanje pripravljenosti"
-            },
-            "system_check_updates": {
-                "name": "Preveri posodobitve"
-            },
-            "compose_start": {
-                "name": "{name}: Zaženi"
-            },
-            "compose_stop": {
-                "name": "{name}: Ustavi"
-            },
-            "compose_restart": {
-                "name": "{name}: Ponovno zaženi"
-            },
-            "kvm_start": {
-                "name": "{name}: Zaženi"
-            },
-            "kvm_stop": {
-                "name": "{name}: Ustavi"
-            },
-            "kvm_restart": {
-                "name": "{name}: Ponovno zaženi"
-            },
-            "kvm_snapshot": {
-                "name": "{name}: Posnetek stanja"
-            },
-            "compose_stack_pull": {
-                "name": "Sklad {name}: Pull"
-            },
-            "compose_stack_up": {
-                "name": "Sklad {name}: Up"
-            },
-            "compose_stack_down": {
-                "name": "Sklad {name}: Down"
-            },
-            "system_wol": {
-                "name": "Wake on LAN"
-            },
-            "compose_prune_images": {
-                "name": "Počisti neuporabljene slike"
-            },
-            "compose_prune_containers": {
-                "name": "Počisti ustavljene vsebnike"
-            }
-        },
-        "update": {
-            "system_updates": {
-                "name": "Sistemske posodobitve"
-            }
-        }
+    "disk_smart_problem": {
+      "title": "Težava z zdravjem S.M.A.R.T. na {name} ({disk})",
+      "description": "Disk **{disk}** na strežniku OpenMediaVault **{name}** je sporočil opozorilo S.M.A.R.T. ali prerazporejene sektorje. Preverite stanje diska in varnostne kopije."
     },
-    "services": {
-        "system_reboot": {
-            "name": "Ponovno zaženi OpenMediaVault",
-            "description": "Ponovno zaženi sistem OpenMediaVault (izberite senzor časa delovanja)."
-        },
-        "system_shutdown": {
-            "name": "Izklopi OpenMediaVault",
-            "description": "Izklopi sistem OpenMediaVault (izberite senzor časa delovanja)."
-        },
-        "kvm_start": {
-            "name": "Zaženi navidezni stroj KVM",
-            "description": "Zaženi izklopljen navidezni stroj KVM."
-        },
-        "kvm_stop": {
-            "name": "Ustavi navidezni stroj KVM",
-            "description": "Ustavi delujoč navidezni stroj KVM."
-        },
-        "kvm_restart": {
-            "name": "Ponovno zaženi navidezni stroj KVM",
-            "description": "Ponovno zaženi delujoč navidezni stroj KVM."
-        },
-        "kvm_snapshot": {
-            "name": "Ustvari posnetek stanja KVM",
-            "description": "Ustvari posnetek stanja navideznega stroja KVM."
-        },
-        "compose_start": {
-            "name": "Zaženi Docker vsebnik",
-            "description": "Zaženi Docker vsebnik OpenMediaVault Compose."
-        },
-        "compose_stop": {
-            "name": "Ustavi Docker vsebnik",
-            "description": "Ustavi Docker vsebnik OpenMediaVault Compose."
-        },
-        "compose_restart": {
-            "name": "Ponovno zaženi Docker vsebnik",
-            "description": "Ponovno zaženi Docker vsebnik OpenMediaVault Compose."
-        }
+    "raid_problem": {
+      "title": "Težava z zdravjem RAID na {name} ({raid})",
+      "description": "Programsko RAID polje **{raid}** na strežniku OpenMediaVault **{name}** je degradirano ali ima okvarjene naprave. Preverite stanje RAID in varnostne kopije."
     },
-    "exceptions": {
-        "not_connected": {
-            "message": "OpenMediaVault trenutno ni povezan."
-        },
-        "vm_not_powered_off": {
-            "message": "Navidezni stroj {vm} ni izklopljen."
-        },
-        "vm_not_running": {
-            "message": "Navidezni stroj {vm} ne deluje."
-        },
-        "update_failed": {
-            "message": "Namestitev sistemskih posodobitev OpenMediaVault ni uspela."
-        }
-    },
-    "issues": {
-        "reboot_required": {
-            "title": "Potreben je ponovni zagon za {name}",
-            "fix_flow": {
-                "step": {
-                    "confirm": {
-                        "title": "Ponovno zaženi {name}",
-                        "description": "Strežnik OpenMediaVault **{name}** zahteva ponovni zagon za dokončanje čakajočih sistemskih posodobitev. Izberite **Pošlji** za takojšen ponovni zagon strežnika."
-                    }
-                },
-                "error": {
-                    "reboot_failed": "OpenMediaVault trenutno ni povezan. Poskusite znova, ko bo strežnik dosegljiv."
-                },
-                "abort": {
-                    "not_found": "Vnos integracije OpenMediaVault ni naložen."
-                }
-            }
-        },
-        "config_dirty": {
-            "title": "Čakajoče spremembe konfiguracije (Config dirty) na {name}",
-            "fix_flow": {
-                "step": {
-                    "confirm": {
-                        "title": "Uveljavi čakajoče spremembe konfiguracije na {name}",
-                        "description": "Strežnik OpenMediaVault **{name}** ima neuveljavljene spremembe konfiguracije (`Config dirty`). Za dokončanje nadgradnje sistema ali uveljavitev čakajočih sprememb izberite **Pošlji**."
-                    }
-                },
-                "error": {
-                    "apply_failed": "Ni bilo mogoče potrditi uveljavitve čakajočih sprememb (OpenMediaVault morda še ponovno zaganja storitve). Preverite znova čez nekaj trenutkov ali odprite spletni vmesnik OpenMediaVault."
-                },
-                "abort": {
-                    "not_found": "Vnos integracije OpenMediaVault ni naložen."
-                }
-            }
-        },
-        "disk_smart_problem": {
-            "title": "Težava z zdravjem S.M.A.R.T. na {name} ({disk})",
-            "description": "Disk **{disk}** na strežniku OpenMediaVault **{name}** je sporočil opozorilo S.M.A.R.T. ali prerazporejene sektorje. Preverite stanje diska in varnostne kopije."
-        },
-        "raid_problem": {
-            "title": "Težava z zdravjem RAID na {name} ({raid})",
-            "description": "Programsko RAID polje **{raid}** na strežniku OpenMediaVault **{name}** je degradirano ali ima okvarjene naprave. Preverite stanje RAID in varnostne kopije."
-        }
+    "k8s_workload_problem": {
+      "title": "Obremenitev Kubernetes {workload} ni zdrava na {name}",
+      "description": "Obremenitev Kubernetes **{workload}** na strežniku OpenMediaVault **{name}** je več kot 5 minut v stanju **{state}**. Preverite njene pode in dogodke v OpenMediaVault."
     }
+  }
 }

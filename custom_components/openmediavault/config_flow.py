@@ -27,6 +27,10 @@ from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
     TextSelector,
     TextSelectorConfig,
     TextSelectorType,
@@ -35,6 +39,11 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from .const import (
     CONF_SCAN_INTERVAL,
+    CONF_SELECTED_COMPOSE,
+    CONF_SELECTED_DISKS,
+    CONF_SELECTED_FILESYSTEMS,
+    CONF_SELECTED_K8S,
+    CONF_SELECTED_KVM,
     CONF_SMART_DISABLE,
     CONF_STORAGE_SCAN_INTERVAL,
     DEFAULT_DEVICE_NAME,
@@ -310,6 +319,25 @@ class OMVConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]
 class OMVOptionsFlowHandler(OptionsFlow):
     """Handle options for OpenMediaVault."""
 
+    def _resource_options(
+        self,
+        inventory: dict[str, Any],
+        saved: list[str],
+        label_fn: Any,
+    ) -> list[SelectOptionDict]:
+        """Build sorted SelectOptionDict entries from live inventory + saved IDs."""
+        opts: dict[str, str] = {}
+        for uid, item in inventory.items():
+            if isinstance(item, dict):
+                opts[str(uid)] = str(label_fn(uid, item))
+        for uid in saved:
+            if uid not in opts:
+                opts[uid] = uid
+        return [
+            SelectOptionDict(value=val, label=lbl)
+            for val, lbl in sorted(opts.items(), key=lambda kv: kv[1].lower())
+        ]
+
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -319,7 +347,7 @@ class OMVOptionsFlowHandler(OptionsFlow):
     async def async_step_basic_options(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Manage the basic options."""
+        """Manage the basic options and optional resource filters."""
         if user_input is not None:
             options = dict(self.config_entry.options)
             options[CONF_SCAN_INTERVAL] = int(user_input[CONF_SCAN_INTERVAL])
@@ -329,47 +357,109 @@ class OMVOptionsFlowHandler(OptionsFlow):
                 )
             )
             options[CONF_SMART_DISABLE] = bool(user_input[CONF_SMART_DISABLE])
+            for sel_key in (
+                CONF_SELECTED_DISKS,
+                CONF_SELECTED_FILESYSTEMS,
+                CONF_SELECTED_COMPOSE,
+                CONF_SELECTED_K8S,
+                CONF_SELECTED_KVM,
+            ):
+                if sel_key in user_input:
+                    options[sel_key] = list(user_input[sel_key])
             return self.async_create_entry(title="", data=options)
+
+        ctrl = getattr(self.config_entry, "runtime_data", None)
+        full_inv: dict[str, dict[str, Any]] = (
+            getattr(ctrl, "full_inventory", None) or {}
+        )
+
+        schema: dict[Any, Any] = {
+            vol.Optional(
+                CONF_SCAN_INTERVAL,
+                default=self.config_entry.options.get(
+                    CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
+                ),
+            ): NumberSelector(
+                NumberSelectorConfig(
+                    min=10,
+                    max=3600,
+                    step=1,
+                    mode=NumberSelectorMode.BOX,
+                    unit_of_measurement="s",
+                )
+            ),
+            vol.Optional(
+                CONF_STORAGE_SCAN_INTERVAL,
+                default=self.config_entry.options.get(
+                    CONF_STORAGE_SCAN_INTERVAL, DEFAULT_STORAGE_SCAN_INTERVAL
+                ),
+            ): NumberSelector(
+                NumberSelectorConfig(
+                    min=0,
+                    max=86400,
+                    step=1,
+                    mode=NumberSelectorMode.BOX,
+                    unit_of_measurement="s",
+                )
+            ),
+            vol.Optional(
+                CONF_SMART_DISABLE,
+                default=self.config_entry.options.get(
+                    CONF_SMART_DISABLE, DEFAULT_SMART_DISABLE
+                ),
+            ): bool,
+        }
+
+        selector_specs: tuple[tuple[str, str, Any], ...] = (
+            (
+                CONF_SELECTED_DISKS,
+                "disk",
+                lambda uid, d: (
+                    f"{d.get('devicename', uid)} ({d['model']})"
+                    if d.get("model") and d.get("model") != "unknown"
+                    else str(d.get("devicename", uid))
+                ),
+            ),
+            (
+                CONF_SELECTED_FILESYSTEMS,
+                "fs",
+                lambda uid, f: (
+                    f"{f.get('devicename', uid)} ({f['label']})"
+                    if f.get("label") and f.get("label") != "unknown"
+                    else str(f.get("devicename", uid))
+                ),
+            ),
+            (
+                CONF_SELECTED_COMPOSE,
+                "compose",
+                lambda uid, c: str(c.get("name", uid)),
+            ),
+            (
+                CONF_SELECTED_K8S,
+                "k8s",
+                lambda uid, w: f"{w.get('namespace', '')}/{w.get('name', uid)} ({w.get('kind', '')})",
+            ),
+            (
+                CONF_SELECTED_KVM,
+                "kvm",
+                lambda uid, v: str(v.get("vmname", uid)),
+            ),
+        )
+        for opt_key, inv_key, label_fn in selector_specs:
+            saved = list(self.config_entry.options.get(opt_key, []))
+            inv = full_inv.get(inv_key, {})
+            if inv or saved:
+                opts = self._resource_options(inv, saved, label_fn)
+                schema[vol.Optional(opt_key, default=saved)] = SelectSelector(
+                    SelectSelectorConfig(
+                        options=opts,
+                        multiple=True,
+                        mode=SelectSelectorMode.DROPDOWN,
+                    )
+                )
 
         return self.async_show_form(
             step_id="basic_options",
             last_step=True,
-            data_schema=vol.Schema(
-                {
-                    vol.Optional(
-                        CONF_SCAN_INTERVAL,
-                        default=self.config_entry.options.get(
-                            CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
-                        ),
-                    ): NumberSelector(
-                        NumberSelectorConfig(
-                            min=10,
-                            max=3600,
-                            step=1,
-                            mode=NumberSelectorMode.BOX,
-                            unit_of_measurement="s",
-                        )
-                    ),
-                    vol.Optional(
-                        CONF_STORAGE_SCAN_INTERVAL,
-                        default=self.config_entry.options.get(
-                            CONF_STORAGE_SCAN_INTERVAL, DEFAULT_STORAGE_SCAN_INTERVAL
-                        ),
-                    ): NumberSelector(
-                        NumberSelectorConfig(
-                            min=0,
-                            max=86400,
-                            step=1,
-                            mode=NumberSelectorMode.BOX,
-                            unit_of_measurement="s",
-                        )
-                    ),
-                    vol.Optional(
-                        CONF_SMART_DISABLE,
-                        default=self.config_entry.options.get(
-                            CONF_SMART_DISABLE, DEFAULT_SMART_DISABLE
-                        ),
-                    ): bool,
-                }
-            ),
+            data_schema=vol.Schema(schema),
         )

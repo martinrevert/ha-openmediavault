@@ -1,307 +1,351 @@
 {
-    "config": {
-        "flow_title": "{name} ({host})",
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "Stel OpenMediaVault in",
+        "description": "Stel OpenMediaVault-integratie in.",
+        "data": {
+          "name": "Naam van de integratie",
+          "host": "Host",
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord",
+          "ssl": "Gebruik SSL",
+          "verify_ssl": "SSL-certificaat verifiëren"
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "OpenMediaVault-server gevonden",
+        "description": "Voer de inloggegevens in om verbinding te maken met OpenMediaVault op {host}.",
+        "data": {
+          "name": "Naam van de integratie",
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord",
+          "ssl": "Gebruik SSL",
+          "verify_ssl": "SSL-certificaat verifiëren"
+        }
+      },
+      "reconfigure": {
+        "title": "OpenMediaVault opnieuw configureren",
+        "description": "Werk de verbindingsgegevens voor je OpenMediaVault-server bij.",
+        "data": {
+          "name": "Naam",
+          "host": "Host",
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord",
+          "ssl": "Gebruik SSL",
+          "verify_ssl": "SSL-certificaat verifiëren"
+        }
+      },
+      "reauth_confirm": {
+        "title": "OpenMediaVault opnieuw authenticeren",
+        "description": "Je OpenMediaVault-inloggegevens zijn niet meer geldig. Voer bijgewerkte inloggegevens in.",
+        "data": {
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord"
+        }
+      }
+    },
+    "error": {
+      "name_exists": "De naam bestaat al.",
+      "cannot_connect": "Kan geen verbinding maken met OpenMediaVault.",
+      "wrong_login": "Ongeldige gebruikersnaam of wachtwoord.",
+      "ssl_verify_failed": "Verificatie van SSL-certificaat mislukt.",
+      "no_respose": "Geen reactie van host.",
+      "400": "Foute aanvraag.",
+      "401": "Geen autorisatie voor dit eindpunt.",
+      "404": "API niet gevonden op deze host.",
+      "500": "Interne fout.",
+      "501": "De server ondersteunt de functionaliteit niet.",
+      "5001": "OpenMediaVault verbinding time-out."
+    },
+    "abort": {
+      "already_configured": "Deze OpenMediaVault-host is al geconfigureerd.",
+      "reauth_successful": "Opnieuw authenticeren geslaagd.",
+      "reconfigure_successful": "Opnieuw configureren geslaagd."
+    }
+  },
+  "options": {
+    "step": {
+      "basic_options": {
+        "data": {
+          "scan_interval": "Scaninterval",
+          "smart_disable": "S.M.A.R.T. uitschakelen",
+          "storage_scan_interval": "Opslag- & S.M.A.R.T.-scaninterval (0 = gelijk aan scaninterval)",
+          "selected_disks": "Te monitoren schijven (leeg laten voor alle)",
+          "selected_filesystems": "Te monitoren bestandssystemen (leeg laten voor alle)",
+          "selected_compose": "Te monitoren Compose-containers (leeg laten voor alle)",
+          "selected_kvm": "Te monitoren KVM-VM's (leeg laten voor alle)",
+          "selected_k8s": "Te monitoren Kubernetes-workloads (leeg laten voor alle)"
+        },
+        "title": "OpenMediaVault-opties",
+        "description": "Integratie configureren"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "cpu_load": {
+        "name": "CPU-belasting"
+      },
+      "cpu_temperature": {
+        "name": "CPU-temperatuur"
+      },
+      "memory": {
+        "name": "Geheugen"
+      },
+      "uptime": {
+        "name": "Uptime"
+      },
+      "fs_available": {
+        "name": "{name} beschikbaar"
+      },
+      "network_tx": {
+        "name": "{name} TX"
+      },
+      "network_rx": {
+        "name": "{name} RX"
+      },
+      "raid_progress": {
+        "name": "{name} voortgang"
+      },
+      "cpu_load_1m": {
+        "name": "Gemiddelde belasting (1m)"
+      },
+      "cpu_load_5m": {
+        "name": "Gemiddelde belasting (5m)"
+      },
+      "cpu_load_15m": {
+        "name": "Gemiddelde belasting (15m)"
+      },
+      "memory_used": {
+        "name": "Gebruikt geheugen"
+      },
+      "memory_free": {
+        "name": "Vrij geheugen"
+      },
+      "compose_total": {
+        "name": "Containers totaal"
+      },
+      "compose_running": {
+        "name": "Actieve containers"
+      },
+      "compose_stopped": {
+        "name": "Gestopte containers"
+      },
+      "k8s_state": {
+        "name": "{name}: Status",
+        "state": {
+          "running": "Actief",
+          "progressing": "Bezig met uitrollen",
+          "degraded": "Verminderd",
+          "unavailable": "Niet beschikbaar",
+          "scaled_down": "Teruggeschaald naar nul"
+        }
+      },
+      "k8s_restarts": {
+        "name": "{name}: Herstarts"
+      },
+      "k8s_cpu": {
+        "name": "{name}: CPU"
+      },
+      "k8s_memory": {
+        "name": "{name}: Geheugen"
+      },
+      "k8s_total": {
+        "name": "Kubernetes-workloads"
+      },
+      "k8s_running": {
+        "name": "Actieve Kubernetes-workloads"
+      },
+      "k8s_not_running": {
+        "name": "Niet-actieve Kubernetes-workloads"
+      }
+    },
+    "binary_sensor": {
+      "reboot_pending": {
+        "name": "Herstart in behandeling"
+      },
+      "config_dirty": {
+        "name": "Niet-toegepaste configuratie"
+      },
+      "disk_smart_problem": {
+        "name": "{name} S.M.A.R.T.-probleem"
+      },
+      "service": {
+        "name": "{name}-service"
+      },
+      "raid_problem": {
+        "name": "{name} RAID-probleem"
+      },
+      "network_link": {
+        "name": "{name} verbinding"
+      }
+    },
+    "button": {
+      "system_reboot": {
+        "name": "Herstarten"
+      },
+      "system_shutdown": {
+        "name": "Uitschakelen"
+      },
+      "system_standby": {
+        "name": "Stand-by"
+      },
+      "system_check_updates": {
+        "name": "Controleren op updates"
+      },
+      "compose_start": {
+        "name": "{name}: Starten"
+      },
+      "compose_stop": {
+        "name": "{name}: Stoppen"
+      },
+      "compose_restart": {
+        "name": "{name}: Herstarten"
+      },
+      "kvm_start": {
+        "name": "{name}: Starten"
+      },
+      "kvm_stop": {
+        "name": "{name}: Stoppen"
+      },
+      "kvm_restart": {
+        "name": "{name}: Herstarten"
+      },
+      "kvm_snapshot": {
+        "name": "{name}: Snapshot"
+      },
+      "compose_stack_pull": {
+        "name": "{name} stack: Pull"
+      },
+      "compose_stack_up": {
+        "name": "{name} stack: Up"
+      },
+      "compose_stack_down": {
+        "name": "{name} stack: Down"
+      },
+      "system_wol": {
+        "name": "Wake on LAN"
+      },
+      "compose_prune_images": {
+        "name": "Ongebruikte images opschonen"
+      },
+      "compose_prune_containers": {
+        "name": "Gestopte containers opschonen"
+      },
+      "k8s_recreate_pods": {
+        "name": "{name}: Pods opnieuw aanmaken"
+      }
+    },
+    "update": {
+      "system_updates": {
+        "name": "Systeemupdates"
+      }
+    }
+  },
+  "services": {
+    "system_reboot": {
+      "name": "OpenMediaVault herstarten",
+      "description": "Herstart het OpenMediaVault-systeem (selecteer de uptime-sensor)."
+    },
+    "system_shutdown": {
+      "name": "OpenMediaVault uitschakelen",
+      "description": "Schakel het OpenMediaVault-systeem uit (selecteer de uptime-sensor)."
+    },
+    "kvm_start": {
+      "name": "KVM-virtuele machine starten",
+      "description": "Start een uitgeschakelde KVM-virtuele machine."
+    },
+    "kvm_stop": {
+      "name": "KVM-virtuele machine stoppen",
+      "description": "Stop een actieve KVM-virtuele machine."
+    },
+    "kvm_restart": {
+      "name": "KVM-virtuele machine herstarten",
+      "description": "Herstart een actieve KVM-virtuele machine."
+    },
+    "kvm_snapshot": {
+      "name": "KVM-momentopname maken",
+      "description": "Maak een momentopname van een KVM-virtuele machine."
+    },
+    "compose_start": {
+      "name": "Docker-container starten",
+      "description": "Start een OpenMediaVault Compose Docker-container."
+    },
+    "compose_stop": {
+      "name": "Docker-container stoppen",
+      "description": "Stop een OpenMediaVault Compose Docker-container."
+    },
+    "compose_restart": {
+      "name": "Docker-container herstarten",
+      "description": "Herstart een OpenMediaVault Compose Docker-container."
+    }
+  },
+  "exceptions": {
+    "not_connected": {
+      "message": "OpenMediaVault is momenteel niet verbonden."
+    },
+    "vm_not_powered_off": {
+      "message": "Virtuele machine {vm} is niet uitgeschakeld."
+    },
+    "vm_not_running": {
+      "message": "Virtuele machine {vm} draait niet."
+    },
+    "update_failed": {
+      "message": "Installeren van OpenMediaVault-systeemupdates is mislukt."
+    },
+    "command_failed": {
+      "message": "OpenMediaVault meldde een opdrachtfout bij het uitvoeren van de actie. Controleer de OpenMediaVault-webinterface voor details."
+    }
+  },
+  "issues": {
+    "reboot_required": {
+      "title": "Herstart vereist op {name}",
+      "fix_flow": {
         "step": {
-            "user": {
-                "title": "Stel OpenMediaVault in",
-                "description": "Stel OpenMediaVault-integratie in.",
-                "data": {
-                    "name": "Naam van de integratie",
-                    "host": "Host",
-                    "username": "Gebruikersnaam",
-                    "password": "Wachtwoord",
-                    "ssl": "Gebruik SSL",
-                    "verify_ssl": "SSL-certificaat verifiëren"
-                }
-            },
-            "zeroconf_confirm": {
-                "title": "OpenMediaVault-server gevonden",
-                "description": "Voer de inloggegevens in om verbinding te maken met OpenMediaVault op {host}.",
-                "data": {
-                    "name": "Naam van de integratie",
-                    "username": "Gebruikersnaam",
-                    "password": "Wachtwoord",
-                    "ssl": "Gebruik SSL",
-                    "verify_ssl": "SSL-certificaat verifiëren"
-                }
-            },
-            "reconfigure": {
-                "title": "OpenMediaVault opnieuw configureren",
-                "description": "Werk de verbindingsgegevens voor je OpenMediaVault-server bij.",
-                "data": {
-                    "name": "Naam",
-                    "host": "Host",
-                    "username": "Gebruikersnaam",
-                    "password": "Wachtwoord",
-                    "ssl": "Gebruik SSL",
-                    "verify_ssl": "SSL-certificaat verifiëren"
-                }
-            },
-            "reauth_confirm": {
-                "title": "OpenMediaVault opnieuw authenticeren",
-                "description": "Je OpenMediaVault-inloggegevens zijn niet meer geldig. Voer bijgewerkte inloggegevens in.",
-                "data": {
-                    "username": "Gebruikersnaam",
-                    "password": "Wachtwoord"
-                }
-            }
+          "confirm": {
+            "title": "{name} herstarten",
+            "description": "OpenMediaVault-server **{name}** moet worden herstart om systeemupdates in behandeling te voltooien. Klik op **Verzenden** om de server nu te herstarten."
+          }
         },
         "error": {
-            "name_exists": "De naam bestaat al.",
-            "cannot_connect": "Kan geen verbinding maken met OpenMediaVault.",
-            "wrong_login": "Ongeldige gebruikersnaam of wachtwoord.",
-            "ssl_verify_failed": "Verificatie van SSL-certificaat mislukt.",
-            "no_respose": "Geen reactie van host.",
-            "400": "Foute aanvraag.",
-            "401": "Geen autorisatie voor dit eindpunt.",
-            "404": "API niet gevonden op deze host.",
-            "500": "Interne fout.",
-            "501": "De server ondersteunt de functionaliteit niet.",
-            "5001": "OpenMediaVault verbinding time-out."
+          "reboot_failed": "OpenMediaVault is momenteel niet verbonden. Probeer het opnieuw zodra de server bereikbaar is."
         },
         "abort": {
-            "already_configured": "Deze OpenMediaVault-host is al geconfigureerd.",
-            "reauth_successful": "Opnieuw authenticeren geslaagd.",
-            "reconfigure_successful": "Opnieuw configureren geslaagd."
+          "not_found": "De OpenMediaVault-integratie is niet geladen."
         }
+      }
     },
-    "options": {
+    "config_dirty": {
+      "title": "Niet-toegepaste configuratiewijzigingen (Config dirty) op {name}",
+      "fix_flow": {
         "step": {
-            "basic_options": {
-                "data": {
-                    "scan_interval": "Scaninterval",
-                    "smart_disable": "S.M.A.R.T. uitschakelen",
-                    "storage_scan_interval": "Opslag- & S.M.A.R.T.-scaninterval (0 = gelijk aan scaninterval)"
-                },
-                "title": "OpenMediaVault-opties",
-                "description": "Integratie configureren"
-            }
+          "confirm": {
+            "title": "Openstaande configuratiewijzigingen toepassen op {name}",
+            "description": "OpenMediaVault-server **{name}** heeft niet-toegepaste configuratiewijzigingen (`Config dirty`). Om een systeemupgrade te voltooien of de wijzigingen toe te passen, klik je op **Verzenden**.{error_detail}"
+          }
+        },
+        "error": {
+          "apply_failed": "Kon niet bevestigen dat openstaande wijzigingen zijn toegepast (OpenMediaVault herstart mogelijk nog services). Controleer het over enkele seconden opnieuw of open de OMV-webinterface.",
+          "apply_command_failed": "OpenMediaVault kon de openstaande configuratiewijzigingen niet toepassen (Salt-/opdrachtfout). Open de OpenMediaVault-webinterface om de volledige foutmelding te bekijken."
+        },
+        "abort": {
+          "not_found": "De OpenMediaVault-integratie is niet geladen."
         }
+      }
     },
-    "entity": {
-        "sensor": {
-            "cpu_load": {
-                "name": "CPU-belasting"
-            },
-            "cpu_temperature": {
-                "name": "CPU-temperatuur"
-            },
-            "memory": {
-                "name": "Geheugen"
-            },
-            "uptime": {
-                "name": "Uptime"
-            },
-            "fs_available": {
-                "name": "{name} beschikbaar"
-            },
-            "network_tx": {
-                "name": "{name} TX"
-            },
-            "network_rx": {
-                "name": "{name} RX"
-            },
-            "raid_progress": {
-                "name": "{name} voortgang"
-            },
-            "cpu_load_1m": {
-                "name": "Gemiddelde belasting (1m)"
-            },
-            "cpu_load_5m": {
-                "name": "Gemiddelde belasting (5m)"
-            },
-            "cpu_load_15m": {
-                "name": "Gemiddelde belasting (15m)"
-            },
-            "memory_used": {
-                "name": "Gebruikt geheugen"
-            },
-            "memory_free": {
-                "name": "Vrij geheugen"
-            },
-            "compose_total": {
-                "name": "Containers totaal"
-            },
-            "compose_running": {
-                "name": "Actieve containers"
-            },
-            "compose_stopped": {
-                "name": "Gestopte containers"
-            }
-        },
-        "binary_sensor": {
-            "reboot_pending": {
-                "name": "Herstart in behandeling"
-            },
-            "config_dirty": {
-                "name": "Niet-toegepaste configuratie"
-            },
-            "disk_smart_problem": {
-                "name": "{name} S.M.A.R.T.-probleem"
-            },
-            "service": {
-                "name": "{name}-service"
-            },
-            "raid_problem": {
-                "name": "{name} RAID-probleem"
-            },
-            "network_link": {
-                "name": "{name} verbinding"
-            }
-        },
-        "button": {
-            "system_reboot": {
-                "name": "Herstarten"
-            },
-            "system_shutdown": {
-                "name": "Uitschakelen"
-            },
-            "system_standby": {
-                "name": "Stand-by"
-            },
-            "system_check_updates": {
-                "name": "Controleren op updates"
-            },
-            "compose_start": {
-                "name": "{name}: Starten"
-            },
-            "compose_stop": {
-                "name": "{name}: Stoppen"
-            },
-            "compose_restart": {
-                "name": "{name}: Herstarten"
-            },
-            "kvm_start": {
-                "name": "{name}: Starten"
-            },
-            "kvm_stop": {
-                "name": "{name}: Stoppen"
-            },
-            "kvm_restart": {
-                "name": "{name}: Herstarten"
-            },
-            "kvm_snapshot": {
-                "name": "{name}: Snapshot"
-            },
-            "compose_stack_pull": {
-                "name": "{name} stack: Pull"
-            },
-            "compose_stack_up": {
-                "name": "{name} stack: Up"
-            },
-            "compose_stack_down": {
-                "name": "{name} stack: Down"
-            },
-            "system_wol": {
-                "name": "Wake on LAN"
-            },
-            "compose_prune_images": {
-                "name": "Ongebruikte images opschonen"
-            },
-            "compose_prune_containers": {
-                "name": "Gestopte containers opschonen"
-            }
-        },
-        "update": {
-            "system_updates": {
-                "name": "Systeemupdates"
-            }
-        }
+    "disk_smart_problem": {
+      "title": "S.M.A.R.T.-gezondheidsprobleem op {name} ({disk})",
+      "description": "Schijf **{disk}** op OpenMediaVault-server **{name}** heeft een S.M.A.R.T.-waarschuwing of opnieuw toegewezen sectoren gemeld. Controleer de schijfgezondheid en back-ups."
     },
-    "services": {
-        "system_reboot": {
-            "name": "OpenMediaVault herstarten",
-            "description": "Herstart het OpenMediaVault-systeem (selecteer de uptime-sensor)."
-        },
-        "system_shutdown": {
-            "name": "OpenMediaVault uitschakelen",
-            "description": "Schakel het OpenMediaVault-systeem uit (selecteer de uptime-sensor)."
-        },
-        "kvm_start": {
-            "name": "KVM-virtuele machine starten",
-            "description": "Start een uitgeschakelde KVM-virtuele machine."
-        },
-        "kvm_stop": {
-            "name": "KVM-virtuele machine stoppen",
-            "description": "Stop een actieve KVM-virtuele machine."
-        },
-        "kvm_restart": {
-            "name": "KVM-virtuele machine herstarten",
-            "description": "Herstart een actieve KVM-virtuele machine."
-        },
-        "kvm_snapshot": {
-            "name": "KVM-momentopname maken",
-            "description": "Maak een momentopname van een KVM-virtuele machine."
-        },
-        "compose_start": {
-            "name": "Docker-container starten",
-            "description": "Start een OpenMediaVault Compose Docker-container."
-        },
-        "compose_stop": {
-            "name": "Docker-container stoppen",
-            "description": "Stop een OpenMediaVault Compose Docker-container."
-        },
-        "compose_restart": {
-            "name": "Docker-container herstarten",
-            "description": "Herstart een OpenMediaVault Compose Docker-container."
-        }
+    "raid_problem": {
+      "title": "RAID-gezondheidsprobleem op {name} ({raid})",
+      "description": "Software-RAID-array **{raid}** op OpenMediaVault-server **{name}** is gedegradeerd of heeft defecte schijven. Controleer de RAID-gezondheid en back-ups."
     },
-    "exceptions": {
-        "not_connected": {
-            "message": "OpenMediaVault is momenteel niet verbonden."
-        },
-        "vm_not_powered_off": {
-            "message": "Virtuele machine {vm} is niet uitgeschakeld."
-        },
-        "vm_not_running": {
-            "message": "Virtuele machine {vm} draait niet."
-        },
-        "update_failed": {
-            "message": "Installeren van OpenMediaVault-systeemupdates is mislukt."
-        }
-    },
-    "issues": {
-        "reboot_required": {
-            "title": "Herstart vereist op {name}",
-            "fix_flow": {
-                "step": {
-                    "confirm": {
-                        "title": "{name} herstarten",
-                        "description": "OpenMediaVault-server **{name}** moet worden herstart om systeemupdates in behandeling te voltooien. Klik op **Verzenden** om de server nu te herstarten."
-                    }
-                },
-                "error": {
-                    "reboot_failed": "OpenMediaVault is momenteel niet verbonden. Probeer het opnieuw zodra de server bereikbaar is."
-                },
-                "abort": {
-                    "not_found": "De OpenMediaVault-integratie is niet geladen."
-                }
-            }
-        },
-        "config_dirty": {
-            "title": "Niet-toegepaste configuratiewijzigingen (Config dirty) op {name}",
-            "fix_flow": {
-                "step": {
-                    "confirm": {
-                        "title": "Openstaande configuratiewijzigingen toepassen op {name}",
-                        "description": "OpenMediaVault-server **{name}** heeft niet-toegepaste configuratiewijzigingen (`Config dirty`). Om een systeemupgrade te voltooien of de wijzigingen toe te passen, klik je op **Verzenden**."
-                    }
-                },
-                "error": {
-                    "apply_failed": "Kon niet bevestigen dat openstaande wijzigingen zijn toegepast (OpenMediaVault herstart mogelijk nog services). Controleer het over enkele seconden opnieuw of open de OMV-webinterface."
-                },
-                "abort": {
-                    "not_found": "De OpenMediaVault-integratie is niet geladen."
-                }
-            }
-        },
-        "disk_smart_problem": {
-            "title": "S.M.A.R.T.-gezondheidsprobleem op {name} ({disk})",
-            "description": "Schijf **{disk}** op OpenMediaVault-server **{name}** heeft een S.M.A.R.T.-waarschuwing of opnieuw toegewezen sectoren gemeld. Controleer de schijfgezondheid en back-ups."
-        },
-        "raid_problem": {
-            "title": "RAID-gezondheidsprobleem op {name} ({raid})",
-            "description": "Software-RAID-array **{raid}** op OpenMediaVault-server **{name}** is gedegradeerd of heeft defecte schijven. Controleer de RAID-gezondheid en back-ups."
-        }
+    "k8s_workload_problem": {
+      "title": "Kubernetes-workload {workload} is niet gezond op {name}",
+      "description": "Kubernetes-workload **{workload}** op OpenMediaVault-server **{name}** verkeert al meer dan 5 minuten in de status **{state}**. Controleer de pods en gebeurtenissen in OpenMediaVault."
     }
+  }
 }

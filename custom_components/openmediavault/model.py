@@ -226,7 +226,7 @@ class OMVEntity(CoordinatorEntity[OMVControllerData]):
             dev_group = self.entity_description.ha_group[6:]
             if dev_group in self._data:
                 dev_group = self._data[dev_group]
-                dev_connection_value = dev_group
+                dev_connection_value = f"{self._inst}_{dev_group}"
 
         if self.entity_description.ha_connection:
             dev_connection = self.entity_description.ha_connection

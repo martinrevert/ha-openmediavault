@@ -1,307 +1,351 @@
 {
-    "config": {
-        "flow_title": "{name} ({host})",
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "设置 OpenMediaVault",
+        "description": "设置 OpenMediaVault 集成。",
+        "data": {
+          "name": "集成名称",
+          "host": "主机",
+          "username": "用户名",
+          "password": "密码",
+          "ssl": "使用 SSL",
+          "verify_ssl": "验证 SSL 证书"
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "已发现 OpenMediaVault 服务器",
+        "description": "输入凭据以连接到位于 {host} 的 OpenMediaVault。",
+        "data": {
+          "name": "集成名称",
+          "username": "用户名",
+          "password": "密码",
+          "ssl": "使用 SSL",
+          "verify_ssl": "验证 SSL 证书"
+        }
+      },
+      "reconfigure": {
+        "title": "重新配置 OpenMediaVault",
+        "description": "更新 OpenMediaVault 服务器的连接详细信息。",
+        "data": {
+          "name": "名称",
+          "host": "主机",
+          "username": "用户名",
+          "password": "密码",
+          "ssl": "使用 SSL",
+          "verify_ssl": "验证 SSL 证书"
+        }
+      },
+      "reauth_confirm": {
+        "title": "重新验证 OpenMediaVault",
+        "description": "您的 OpenMediaVault 凭据已失效，请输入更新后的凭据。",
+        "data": {
+          "username": "用户名",
+          "password": "密码"
+        }
+      }
+    },
+    "error": {
+      "name_exists": "名称已存在。",
+      "cannot_connect": "无法连接到 OpenMediaVault。",
+      "wrong_login": "用户名或密码无效。",
+      "ssl_verify_failed": "SSL 证书验证失败。",
+      "no_respose": "主机无响应。",
+      "400": "错误的请求。",
+      "401": "此端点未授权。",
+      "404": "在此主机上未找到 API。",
+      "500": "内部错误。",
+      "501": "服务器不支持此功能。",
+      "5001": "OpenMediaVault 连接超时。"
+    },
+    "abort": {
+      "already_configured": "此 OpenMediaVault 主机已配置。",
+      "reauth_successful": "重新验证成功。",
+      "reconfigure_successful": "重新配置成功。"
+    }
+  },
+  "options": {
+    "step": {
+      "basic_options": {
+        "data": {
+          "scan_interval": "扫描间隔",
+          "smart_disable": "禁用 S.M.A.R.T.",
+          "storage_scan_interval": "存储与 S.M.A.R.T. 扫描间隔（0 = 与扫描间隔相同）",
+          "selected_disks": "要监控的磁盘（留空表示全部）",
+          "selected_filesystems": "要监控的文件系统（留空表示全部）",
+          "selected_compose": "要监控的 Compose 容器（留空表示全部）",
+          "selected_kvm": "要监控的 KVM 虚拟机（留空表示全部）",
+          "selected_k8s": "要监控的 Kubernetes 工作负载（留空表示全部）"
+        },
+        "title": "OpenMediaVault 选项",
+        "description": "配置集成"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "cpu_load": {
+        "name": "CPU 负载"
+      },
+      "cpu_temperature": {
+        "name": "CPU 温度"
+      },
+      "memory": {
+        "name": "内存"
+      },
+      "uptime": {
+        "name": "运行时间"
+      },
+      "fs_available": {
+        "name": "{name} 可用空间"
+      },
+      "network_tx": {
+        "name": "{name} 发送"
+      },
+      "network_rx": {
+        "name": "{name} 接收"
+      },
+      "raid_progress": {
+        "name": "{name} 进度"
+      },
+      "cpu_load_1m": {
+        "name": "平均负载 (1分钟)"
+      },
+      "cpu_load_5m": {
+        "name": "平均负载 (5分钟)"
+      },
+      "cpu_load_15m": {
+        "name": "平均负载 (15分钟)"
+      },
+      "memory_used": {
+        "name": "已用内存"
+      },
+      "memory_free": {
+        "name": "可用内存"
+      },
+      "compose_total": {
+        "name": "容器总数"
+      },
+      "compose_running": {
+        "name": "运行中的容器"
+      },
+      "compose_stopped": {
+        "name": "已停止的容器"
+      },
+      "k8s_state": {
+        "name": "{name}: 状态",
+        "state": {
+          "running": "运行中",
+          "progressing": "滚动更新中",
+          "degraded": "降级",
+          "unavailable": "不可用",
+          "scaled_down": "已缩容至零"
+        }
+      },
+      "k8s_restarts": {
+        "name": "{name}: 重启次数"
+      },
+      "k8s_cpu": {
+        "name": "{name}: CPU"
+      },
+      "k8s_memory": {
+        "name": "{name}: 内存"
+      },
+      "k8s_total": {
+        "name": "Kubernetes 工作负载"
+      },
+      "k8s_running": {
+        "name": "运行中的 Kubernetes 工作负载"
+      },
+      "k8s_not_running": {
+        "name": "未运行的 Kubernetes 工作负载"
+      }
+    },
+    "binary_sensor": {
+      "reboot_pending": {
+        "name": "待重启"
+      },
+      "config_dirty": {
+        "name": "待应用配置"
+      },
+      "disk_smart_problem": {
+        "name": "{name} S.M.A.R.T. 故障"
+      },
+      "service": {
+        "name": "{name} 服务"
+      },
+      "raid_problem": {
+        "name": "{name} RAID 故障"
+      },
+      "network_link": {
+        "name": "{name} 链路"
+      }
+    },
+    "button": {
+      "system_reboot": {
+        "name": "重启"
+      },
+      "system_shutdown": {
+        "name": "关机"
+      },
+      "system_standby": {
+        "name": "待机"
+      },
+      "system_check_updates": {
+        "name": "检查更新"
+      },
+      "compose_start": {
+        "name": "{name}: 启动"
+      },
+      "compose_stop": {
+        "name": "{name}: 停止"
+      },
+      "compose_restart": {
+        "name": "{name}: 重启"
+      },
+      "kvm_start": {
+        "name": "{name}: 启动"
+      },
+      "kvm_stop": {
+        "name": "{name}: 停止"
+      },
+      "kvm_restart": {
+        "name": "{name}: 重启"
+      },
+      "kvm_snapshot": {
+        "name": "{name}: 快照"
+      },
+      "compose_stack_pull": {
+        "name": "{name} 堆栈：拉取"
+      },
+      "compose_stack_up": {
+        "name": "{name} 堆栈：启动"
+      },
+      "compose_stack_down": {
+        "name": "{name} 堆栈：停止"
+      },
+      "system_wol": {
+        "name": "网络唤醒 (Wake on LAN)"
+      },
+      "compose_prune_images": {
+        "name": "清理未使用的镜像"
+      },
+      "compose_prune_containers": {
+        "name": "清理已停止的容器"
+      },
+      "k8s_recreate_pods": {
+        "name": "{name}: 重新创建 Pod"
+      }
+    },
+    "update": {
+      "system_updates": {
+        "name": "系统更新"
+      }
+    }
+  },
+  "services": {
+    "system_reboot": {
+      "name": "重启 OpenMediaVault",
+      "description": "重启 OpenMediaVault 系统（目标为 Uptime 传感器）。"
+    },
+    "system_shutdown": {
+      "name": "关闭 OpenMediaVault",
+      "description": "关闭 OpenMediaVault 系统（目标为 Uptime 传感器）。"
+    },
+    "kvm_start": {
+      "name": "启动 KVM 虚拟机",
+      "description": "启动已关机的 KVM 虚拟机。"
+    },
+    "kvm_stop": {
+      "name": "停止 KVM 虚拟机",
+      "description": "停止正在运行的 KVM 虚拟机。"
+    },
+    "kvm_restart": {
+      "name": "重启 KVM 虚拟机",
+      "description": "重启正在运行的 KVM 虚拟机。"
+    },
+    "kvm_snapshot": {
+      "name": "创建 KVM 快照",
+      "description": "为 KVM 虚拟机创建快照。"
+    },
+    "compose_start": {
+      "name": "启动 Docker 容器",
+      "description": "启动 OpenMediaVault Compose Docker 容器。"
+    },
+    "compose_stop": {
+      "name": "停止 Docker 容器",
+      "description": "停止 OpenMediaVault Compose Docker 容器。"
+    },
+    "compose_restart": {
+      "name": "重启 Docker 容器",
+      "description": "重启 OpenMediaVault Compose Docker 容器。"
+    }
+  },
+  "exceptions": {
+    "not_connected": {
+      "message": "OpenMediaVault 当前未连接。"
+    },
+    "vm_not_powered_off": {
+      "message": "虚拟机 {vm} 未关机。"
+    },
+    "vm_not_running": {
+      "message": "虚拟机 {vm} 未在运行。"
+    },
+    "update_failed": {
+      "message": "安装 OpenMediaVault 系统更新失败。"
+    },
+    "command_failed": {
+      "message": "OpenMediaVault 在执行操作时报告了命令错误。请检查 OpenMediaVault Web 界面以了解详情。"
+    }
+  },
+  "issues": {
+    "reboot_required": {
+      "title": "{name} 需要重启",
+      "fix_flow": {
         "step": {
-            "user": {
-                "title": "设置 OpenMediaVault",
-                "description": "设置 OpenMediaVault 集成。",
-                "data": {
-                    "name": "集成名称",
-                    "host": "主机",
-                    "username": "用户名",
-                    "password": "密码",
-                    "ssl": "使用 SSL",
-                    "verify_ssl": "验证 SSL 证书"
-                }
-            },
-            "zeroconf_confirm": {
-                "title": "已发现 OpenMediaVault 服务器",
-                "description": "输入凭据以连接到位于 {host} 的 OpenMediaVault。",
-                "data": {
-                    "name": "集成名称",
-                    "username": "用户名",
-                    "password": "密码",
-                    "ssl": "使用 SSL",
-                    "verify_ssl": "验证 SSL 证书"
-                }
-            },
-            "reconfigure": {
-                "title": "重新配置 OpenMediaVault",
-                "description": "更新 OpenMediaVault 服务器的连接详细信息。",
-                "data": {
-                    "name": "名称",
-                    "host": "主机",
-                    "username": "用户名",
-                    "password": "密码",
-                    "ssl": "使用 SSL",
-                    "verify_ssl": "验证 SSL 证书"
-                }
-            },
-            "reauth_confirm": {
-                "title": "重新验证 OpenMediaVault",
-                "description": "您的 OpenMediaVault 凭据已失效，请输入更新后的凭据。",
-                "data": {
-                    "username": "用户名",
-                    "password": "密码"
-                }
-            }
+          "confirm": {
+            "title": "重启 {name}",
+            "description": "OpenMediaVault 服务器 **{name}** 需要重启以完成待处理的系统更新。点击**提交**立即重启服务器。"
+          }
         },
         "error": {
-            "name_exists": "名称已存在。",
-            "cannot_connect": "无法连接到 OpenMediaVault。",
-            "wrong_login": "用户名或密码无效。",
-            "ssl_verify_failed": "SSL 证书验证失败。",
-            "no_respose": "主机无响应。",
-            "400": "错误的请求。",
-            "401": "此端点未授权。",
-            "404": "在此主机上未找到 API。",
-            "500": "内部错误。",
-            "501": "服务器不支持此功能。",
-            "5001": "OpenMediaVault 连接超时。"
+          "reboot_failed": "OpenMediaVault 当前未连接。请在服务器可访问后重试。"
         },
         "abort": {
-            "already_configured": "此 OpenMediaVault 主机已配置。",
-            "reauth_successful": "重新验证成功。",
-            "reconfigure_successful": "重新配置成功。"
+          "not_found": "OpenMediaVault 集成条目未加载。"
         }
+      }
     },
-    "options": {
+    "config_dirty": {
+      "title": "{name} 有待应用的配置更改 (Config dirty)",
+      "fix_flow": {
         "step": {
-            "basic_options": {
-                "data": {
-                    "scan_interval": "扫描间隔",
-                    "smart_disable": "禁用 S.M.A.R.T.",
-                    "storage_scan_interval": "存储与 S.M.A.R.T. 扫描间隔（0 = 与扫描间隔相同）"
-                },
-                "title": "OpenMediaVault 选项",
-                "description": "配置集成"
-            }
+          "confirm": {
+            "title": "应用 {name} 上的待处理配置更改",
+            "description": "OpenMediaVault 服务器 **{name}** 有未应用的配置更改（`Config dirty`）。要完成系统升级或应用待处理的更改，请点击**提交**。{error_detail}"
+          }
+        },
+        "error": {
+          "apply_failed": "无法确认待处理的更改是否已应用（OpenMediaVault 可能仍在重启服务）。请稍后重试或打开 OMV Web 界面。",
+          "apply_command_failed": "OpenMediaVault 未能应用待处理的配置更改（Salt/命令错误）。请打开 OpenMediaVault Web 界面查看完整错误输出。"
+        },
+        "abort": {
+          "not_found": "OpenMediaVault 集成条目未加载。"
         }
+      }
     },
-    "entity": {
-        "sensor": {
-            "cpu_load": {
-                "name": "CPU 负载"
-            },
-            "cpu_temperature": {
-                "name": "CPU 温度"
-            },
-            "memory": {
-                "name": "内存"
-            },
-            "uptime": {
-                "name": "运行时间"
-            },
-            "fs_available": {
-                "name": "{name} 可用空间"
-            },
-            "network_tx": {
-                "name": "{name} 发送"
-            },
-            "network_rx": {
-                "name": "{name} 接收"
-            },
-            "raid_progress": {
-                "name": "{name} 进度"
-            },
-            "cpu_load_1m": {
-                "name": "平均负载 (1分钟)"
-            },
-            "cpu_load_5m": {
-                "name": "平均负载 (5分钟)"
-            },
-            "cpu_load_15m": {
-                "name": "平均负载 (15分钟)"
-            },
-            "memory_used": {
-                "name": "已用内存"
-            },
-            "memory_free": {
-                "name": "可用内存"
-            },
-            "compose_total": {
-                "name": "容器总数"
-            },
-            "compose_running": {
-                "name": "运行中的容器"
-            },
-            "compose_stopped": {
-                "name": "已停止的容器"
-            }
-        },
-        "binary_sensor": {
-            "reboot_pending": {
-                "name": "待重启"
-            },
-            "config_dirty": {
-                "name": "待应用配置"
-            },
-            "disk_smart_problem": {
-                "name": "{name} S.M.A.R.T. 故障"
-            },
-            "service": {
-                "name": "{name} 服务"
-            },
-            "raid_problem": {
-                "name": "{name} RAID 故障"
-            },
-            "network_link": {
-                "name": "{name} 链路"
-            }
-        },
-        "button": {
-            "system_reboot": {
-                "name": "重启"
-            },
-            "system_shutdown": {
-                "name": "关机"
-            },
-            "system_standby": {
-                "name": "待机"
-            },
-            "system_check_updates": {
-                "name": "检查更新"
-            },
-            "compose_start": {
-                "name": "{name}: 启动"
-            },
-            "compose_stop": {
-                "name": "{name}: 停止"
-            },
-            "compose_restart": {
-                "name": "{name}: 重启"
-            },
-            "kvm_start": {
-                "name": "{name}: 启动"
-            },
-            "kvm_stop": {
-                "name": "{name}: 停止"
-            },
-            "kvm_restart": {
-                "name": "{name}: 重启"
-            },
-            "kvm_snapshot": {
-                "name": "{name}: 快照"
-            },
-            "compose_stack_pull": {
-                "name": "{name} 堆栈：拉取"
-            },
-            "compose_stack_up": {
-                "name": "{name} 堆栈：启动"
-            },
-            "compose_stack_down": {
-                "name": "{name} 堆栈：停止"
-            },
-            "system_wol": {
-                "name": "网络唤醒 (Wake on LAN)"
-            },
-            "compose_prune_images": {
-                "name": "清理未使用的镜像"
-            },
-            "compose_prune_containers": {
-                "name": "清理已停止的容器"
-            }
-        },
-        "update": {
-            "system_updates": {
-                "name": "系统更新"
-            }
-        }
+    "disk_smart_problem": {
+      "title": "{name} ({disk}) 存在 S.M.A.R.T. 健康问题",
+      "description": "OpenMediaVault 服务器 **{name}** 上的磁盘 **{disk}** 报告了 S.M.A.R.T. 警告或重映射扇区。请检查磁盘健康状态和备份。"
     },
-    "services": {
-        "system_reboot": {
-            "name": "重启 OpenMediaVault",
-            "description": "重启 OpenMediaVault 系统（目标为 Uptime 传感器）。"
-        },
-        "system_shutdown": {
-            "name": "关闭 OpenMediaVault",
-            "description": "关闭 OpenMediaVault 系统（目标为 Uptime 传感器）。"
-        },
-        "kvm_start": {
-            "name": "启动 KVM 虚拟机",
-            "description": "启动已关机的 KVM 虚拟机。"
-        },
-        "kvm_stop": {
-            "name": "停止 KVM 虚拟机",
-            "description": "停止正在运行的 KVM 虚拟机。"
-        },
-        "kvm_restart": {
-            "name": "重启 KVM 虚拟机",
-            "description": "重启正在运行的 KVM 虚拟机。"
-        },
-        "kvm_snapshot": {
-            "name": "创建 KVM 快照",
-            "description": "为 KVM 虚拟机创建快照。"
-        },
-        "compose_start": {
-            "name": "启动 Docker 容器",
-            "description": "启动 OpenMediaVault Compose Docker 容器。"
-        },
-        "compose_stop": {
-            "name": "停止 Docker 容器",
-            "description": "停止 OpenMediaVault Compose Docker 容器。"
-        },
-        "compose_restart": {
-            "name": "重启 Docker 容器",
-            "description": "重启 OpenMediaVault Compose Docker 容器。"
-        }
+    "raid_problem": {
+      "title": "{name} ({raid}) 存在 RAID 健康问题",
+      "description": "OpenMediaVault 服务器 **{name}** 上的软件 RAID 阵列 **{raid}** 已降级或有故障设备。请检查 RAID 状态和备份。"
     },
-    "exceptions": {
-        "not_connected": {
-            "message": "OpenMediaVault 当前未连接。"
-        },
-        "vm_not_powered_off": {
-            "message": "虚拟机 {vm} 未关机。"
-        },
-        "vm_not_running": {
-            "message": "虚拟机 {vm} 未在运行。"
-        },
-        "update_failed": {
-            "message": "安装 OpenMediaVault 系统更新失败。"
-        }
-    },
-    "issues": {
-        "reboot_required": {
-            "title": "{name} 需要重启",
-            "fix_flow": {
-                "step": {
-                    "confirm": {
-                        "title": "重启 {name}",
-                        "description": "OpenMediaVault 服务器 **{name}** 需要重启以完成待处理的系统更新。点击**提交**立即重启服务器。"
-                    }
-                },
-                "error": {
-                    "reboot_failed": "OpenMediaVault 当前未连接。请在服务器可访问后重试。"
-                },
-                "abort": {
-                    "not_found": "OpenMediaVault 集成条目未加载。"
-                }
-            }
-        },
-        "config_dirty": {
-            "title": "{name} 有待应用的配置更改 (Config dirty)",
-            "fix_flow": {
-                "step": {
-                    "confirm": {
-                        "title": "应用 {name} 上的待处理配置更改",
-                        "description": "OpenMediaVault 服务器 **{name}** 有未应用的配置更改（`Config dirty`）。要完成系统升级或应用待处理的更改，请点击**提交**。"
-                    }
-                },
-                "error": {
-                    "apply_failed": "无法确认待处理的更改是否已应用（OpenMediaVault 可能仍在重启服务）。请稍后重试或打开 OMV Web 界面。"
-                },
-                "abort": {
-                    "not_found": "OpenMediaVault 集成条目未加载。"
-                }
-            }
-        },
-        "disk_smart_problem": {
-            "title": "{name} ({disk}) 存在 S.M.A.R.T. 健康问题",
-            "description": "OpenMediaVault 服务器 **{name}** 上的磁盘 **{disk}** 报告了 S.M.A.R.T. 警告或重映射扇区。请检查磁盘健康状态和备份。"
-        },
-        "raid_problem": {
-            "title": "{name} ({raid}) 存在 RAID 健康问题",
-            "description": "OpenMediaVault 服务器 **{name}** 上的软件 RAID 阵列 **{raid}** 已降级或有故障设备。请检查 RAID 状态和备份。"
-        }
+    "k8s_workload_problem": {
+      "title": "{name} 上的 Kubernetes 工作负载 {workload} 状态异常",
+      "description": "OpenMediaVault 服务器 **{name}** 上的 Kubernetes 工作负载 **{workload}** 已处于 **{state}** 状态超过 5 分钟。请在 OpenMediaVault 中检查其 Pod 和事件。"
     }
+  }
 }

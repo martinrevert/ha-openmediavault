@@ -2,12 +2,38 @@
 
 from __future__ import annotations
 
+import json
+import re
 from typing import Any
 
 from homeassistant.components.repairs import ConfirmRepairFlow, RepairsFlow
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.exceptions import HomeAssistantError
+
+
+def _format_omv_error_detail(raw_body: str, max_len: int = 350) -> str:
+    """Extract and sanitize the OMV RPC error message for display in Repairs."""
+    if not raw_body or not raw_body.strip():
+        return ""
+    msg = raw_body.strip()
+    try:
+        data = json.loads(raw_body)
+        if (
+            isinstance(data, dict)
+            and isinstance(data.get("error"), dict)
+            and data["error"].get("message")
+        ):
+            msg = str(data["error"]["message"])
+    except ValueError:
+        pass
+    msg = re.sub(r"export\s+[A-Z_]+=[^;]*;\s*", "", msg)
+    msg = re.sub(r"[ \t]+", " ", msg).strip()
+    if not msg:
+        return ""
+    if len(msg) > max_len:
+        msg = msg[: max_len - 3].rstrip() + "..."
+    return f"\n\n```\n{msg}\n```"
 
 
 class OMVConfigDirtyRepairFlow(RepairsFlow):
@@ -34,18 +60,27 @@ class OMVConfigDirtyRepairFlow(RepairsFlow):
             return self.async_abort(reason="not_found")
 
         errors: dict[str, str] = {}
+        error_detail = ""
         if user_input is not None:
             try:
                 await controller.async_apply_config_changes()
-            except HomeAssistantError:
-                errors["base"] = "apply_failed"
+            except HomeAssistantError as err:
+                if getattr(err, "translation_key", None) == "command_failed":
+                    errors["base"] = "apply_command_failed"
+                    raw_err = str(
+                        getattr(getattr(controller, "api", None), "last_error_body", "")
+                        or ""
+                    )
+                    error_detail = _format_omv_error_detail(raw_err)
+                else:
+                    errors["base"] = "apply_failed"
             else:
                 await controller.async_request_refresh()
                 return self.async_create_entry(title="", data={})
 
         return self.async_show_form(
             step_id="confirm",
-            description_placeholders={"name": self._name},
+            description_placeholders={"name": self._name, "error_detail": error_detail},
             errors=errors,
         )
 

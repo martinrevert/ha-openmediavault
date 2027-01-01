@@ -30,6 +30,12 @@ DEFAULT_STORAGE_SCAN_INTERVAL = 0
 CONF_SMART_DISABLE = "smart_disable"
 DEFAULT_SMART_DISABLE = False
 
+CONF_SELECTED_DISKS = "selected_disks"
+CONF_SELECTED_FILESYSTEMS = "selected_filesystems"
+CONF_SELECTED_COMPOSE = "selected_compose"
+CONF_SELECTED_KVM = "selected_kvm"
+CONF_SELECTED_K8S = "selected_k8s"
+
 TO_REDACT = {
     "username",
     "password",

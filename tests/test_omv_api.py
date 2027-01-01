@@ -10,6 +10,7 @@ import aiohttp
 import pytest
 
 from custom_components.openmediavault.omv_api import (
+    OMVTimeoutError,
     OpenMediaVaultAPI,
     _filter_login_cookies,
     _host_storage_key,
@@ -275,6 +276,29 @@ async def test_query_network_error_disconnects() -> None:
         assert await api.async_query("System", "getInformation") is None
         assert api.connected() is False
         assert fake_session.detached is True
+
+
+@pytest.mark.asyncio
+async def test_query_timeout_keeps_session_when_requested() -> None:
+    """A per-call timeout raises OMVTimeoutError without dropping the session."""
+    api = OpenMediaVaultAPI(MagicMock(), "192.168.1.10", "admin", "secret")
+    login_ok = _FakeResponse(
+        200,
+        {"response": {"username": "admin", "status": "authenticated"}, "error": None},
+    )
+    fake_session = _FakeSession([login_ok, TimeoutError(), TimeoutError()])
+    with patch("aiohttp.ClientSession", return_value=fake_session):
+        assert await api.async_connect() is True
+        with pytest.raises(OMVTimeoutError):
+            await api.async_query(
+                "Kubectl", "delete", timeout=10.0, disconnect_on_timeout=False
+            )
+        assert api.connected() is True
+        assert fake_session.detached is False
+
+        # Default behaviour (no opt-out) still disconnects on timeout
+        assert await api.async_query("System", "getInformation", timeout=5.0) is None
+        assert api.connected() is False
 
 
 @pytest.mark.asyncio

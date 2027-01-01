@@ -48,6 +48,27 @@
             },
             "compose_stopped": {
                 "default": "mdi:stop-circle-outline"
+            },
+            "k8s_state": {
+                "default": "mdi:kubernetes"
+            },
+            "k8s_restarts": {
+                "default": "mdi:restart-alert"
+            },
+            "k8s_cpu": {
+                "default": "mdi:cpu-64-bit"
+            },
+            "k8s_memory": {
+                "default": "mdi:memory"
+            },
+            "k8s_total": {
+                "default": "mdi:kubernetes"
+            },
+            "k8s_running": {
+                "default": "mdi:check-circle-outline"
+            },
+            "k8s_not_running": {
+                "default": "mdi:alert-circle-outline"
             }
         },
         "binary_sensor": {
@@ -133,6 +154,9 @@
             },
             "kvm_snapshot": {
                 "default": "mdi:camera-burst"
+            },
+            "k8s_recreate_pods": {
+                "default": "mdi:restart"
             }
         },
         "update": {

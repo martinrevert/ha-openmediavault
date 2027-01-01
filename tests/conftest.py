@@ -71,6 +71,7 @@ def _install_ha_stubs() -> None:
 
     class UnitOfInformation(StrEnum):
         GIGABYTES = "GB"
+        MEBIBYTES = "MiB"
 
     ha_const.Platform = Platform
     ha_const.EntityCategory = EntityCategory
@@ -167,6 +168,7 @@ def _install_ha_stubs() -> None:
 
     # homeassistant.components.sensor
     class SensorDeviceClass(StrEnum):
+        ENUM = "enum"
         TIMESTAMP = "timestamp"
         TEMPERATURE = "temperature"
         DATA_RATE = "data_rate"
@@ -188,6 +190,7 @@ def _install_ha_stubs() -> None:
         state_class: Any = None
         entity_category: Any = None
         entity_registry_enabled_default: bool = True
+        options: list[str] | None = None
 
     class SensorEntity:
         _attr_extra_state_attributes: dict[str, Any] = {}
@@ -366,9 +369,33 @@ def _install_ha_stubs() -> None:
         def __call__(self, value: Any) -> Any:
             return value
 
+    class SelectSelectorMode(StrEnum):
+        DROPDOWN = "dropdown"
+        LIST = "list"
+
+    class SelectOptionDict(dict):
+        pass
+
+    @dataclass
+    class SelectSelectorConfig:
+        options: list[Any]
+        multiple: bool = False
+        mode: Any = SelectSelectorMode.DROPDOWN
+
+    class SelectSelector:
+        def __init__(self, config: Any) -> None:
+            self.config = config
+
+        def __call__(self, value: Any) -> Any:
+            return value
+
     ha_sel.NumberSelector = NumberSelector
     ha_sel.NumberSelectorConfig = NumberSelectorConfig
     ha_sel.NumberSelectorMode = NumberSelectorMode
+    ha_sel.SelectOptionDict = SelectOptionDict
+    ha_sel.SelectSelector = SelectSelector
+    ha_sel.SelectSelectorConfig = SelectSelectorConfig
+    ha_sel.SelectSelectorMode = SelectSelectorMode
     ha_sel.TextSelector = TextSelector
     ha_sel.TextSelectorConfig = TextSelectorConfig
     ha_sel.TextSelectorType = TextSelectorType

@@ -202,6 +202,7 @@ async def async_setup_entry(
     registered_compose: dict[str, OMVComposeButton] = {}
     registered_compose_stack: dict[str, OMVComposeStackButton] = {}
     registered_compose_prune: dict[str, OMVComposePruneButton] = {}
+    registered_k8s: dict[str, OMVK8sRecreateButton] = {}
     registered_kvm: dict[str, OMVKVMButton] = {}
 
     @callback
@@ -232,6 +233,11 @@ async def async_setup_entry(
                     sbtn = OMVComposeStackButton(inst, uid, controller, description)
                     registered_compose_stack[key] = sbtn
                     new_entities.append(sbtn)
+        for uid in controller.data.get("k8s", {}):
+            if uid not in registered_k8s:
+                k8s_btn = OMVK8sRecreateButton(inst, uid, controller)
+                registered_k8s[uid] = k8s_btn
+                new_entities.append(k8s_btn)
         for uid in controller.data.get("kvm", {}):
             for description in KVM_BUTTON_DESCRIPTIONS:
                 key = f"{description.key}-{uid}"
@@ -378,6 +384,43 @@ class OMVComposeButton(CoordinatorEntity[OMVControllerData], ButtonEntity):
                 "command2": "",
             },
         )
+        await self.coordinator.async_request_refresh()
+
+
+class OMVK8sRecreateButton(CoordinatorEntity[OMVControllerData], ButtonEntity):
+    """Recreate all pods of a Kubernetes workload (Kubernetes restarts them)."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "k8s_recreate_pods"
+    _attr_device_class = ButtonDeviceClass.RESTART
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, inst: str, uid: str, controller: OMVControllerData) -> None:
+        """Initialize the Kubernetes Recreate pods button."""
+        super().__init__(controller)
+        self._inst = inst
+        self._uid = uid
+        self._ctrl = controller
+        wl = controller.data.get("k8s", {}).get(uid, {})
+        display_name = str(wl.get("display_name", uid))
+        self._attr_unique_id = f"{inst.lower()}-k8s_recreate_pods-{uid.lower()}"
+        self._attr_translation_placeholders = {"name": display_name}
+        controller.active_unique_ids.add(self._attr_unique_id)
+
+    @property
+    def available(self) -> bool:
+        """Return True when connected and the workload has pods to delete."""
+        wl = self._ctrl.data.get("k8s", {}).get(self._uid, {})
+        return bool(super().available and self._ctrl.connected() and wl.get("pods"))
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Attach button to the OpenMediaVault Kubernetes device."""
+        return build_subdevice_info(self._ctrl, self._inst, "Kubernetes")
+
+    async def async_press(self) -> None:
+        """Delete the workload pods."""
+        await self._ctrl.async_recreate_k8s_pods(self._uid)
         await self.coordinator.async_request_refresh()
 
 

@@ -1,307 +1,351 @@
 {
-    "config": {
-        "flow_title": "{name} ({host})",
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "Настройка OpenMediaVault",
+        "description": "Настройка интеграции OpenMediaVault.",
+        "data": {
+          "name": "Название интеграции",
+          "host": "Хост",
+          "username": "Имя пользователя",
+          "password": "Пароль",
+          "ssl": "Использовать SSL",
+          "verify_ssl": "Проверять SSL-сертификат"
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "Обнаружен сервер OpenMediaVault",
+        "description": "Введите учётные данные для подключения к OpenMediaVault по адресу {host}.",
+        "data": {
+          "name": "Название интеграции",
+          "username": "Имя пользователя",
+          "password": "Пароль",
+          "ssl": "Использовать SSL",
+          "verify_ssl": "Проверять SSL-сертификат"
+        }
+      },
+      "reconfigure": {
+        "title": "Перенастроить OpenMediaVault",
+        "description": "Обновите параметры подключения к серверу OpenMediaVault.",
+        "data": {
+          "name": "Название",
+          "host": "Хост",
+          "username": "Имя пользователя",
+          "password": "Пароль",
+          "ssl": "Использовать SSL",
+          "verify_ssl": "Проверять SSL-сертификат"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Повторная аутентификация OpenMediaVault",
+        "description": "Ваши учётные данные OpenMediaVault больше не действительны. Введите обновлённые данные.",
+        "data": {
+          "username": "Имя пользователя",
+          "password": "Пароль"
+        }
+      }
+    },
+    "error": {
+      "name_exists": "Имя уже существует.",
+      "cannot_connect": "Не удалось подключиться к OpenMediaVault.",
+      "wrong_login": "Неверное имя пользователя или пароль.",
+      "ssl_verify_failed": "Ошибка проверки SSL-сертификата.",
+      "no_respose": "Нет ответа от хоста.",
+      "400": "Неверный запрос.",
+      "401": "Нет авторизации для этой конечной точки.",
+      "404": "API не найден на этом хосте.",
+      "500": "Внутренняя ошибка.",
+      "501": "Сервер не поддерживает эту функцию.",
+      "5001": "Превышено время ожидания подключения к OpenMediaVault."
+    },
+    "abort": {
+      "already_configured": "Этот хост OpenMediaVault уже настроен.",
+      "reauth_successful": "Повторная аутентификация прошла успешно.",
+      "reconfigure_successful": "Перенастройка прошла успешно."
+    }
+  },
+  "options": {
+    "step": {
+      "basic_options": {
+        "data": {
+          "scan_interval": "Интервал опроса",
+          "smart_disable": "Отключить S.M.A.R.T.",
+          "storage_scan_interval": "Интервал опроса хранилища и S.M.A.R.T. (0 = как основной интервал)",
+          "selected_disks": "Диски для мониторинга (оставьте пустым для всех)",
+          "selected_filesystems": "Файловые системы для мониторинга (оставьте пустым для всех)",
+          "selected_compose": "Контейнеры Compose для мониторинга (оставьте пустым для всех)",
+          "selected_kvm": "Виртуальные машины KVM для мониторинга (оставьте пустым для всех)",
+          "selected_k8s": "Рабочие нагрузки Kubernetes для мониторинга (оставьте пустым для всех)"
+        },
+        "title": "Параметры OpenMediaVault",
+        "description": "Настроить интеграцию"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "cpu_load": {
+        "name": "Загрузка ЦП"
+      },
+      "cpu_temperature": {
+        "name": "Температура ЦП"
+      },
+      "memory": {
+        "name": "Память"
+      },
+      "uptime": {
+        "name": "Время работы"
+      },
+      "fs_available": {
+        "name": "{name} доступно"
+      },
+      "network_tx": {
+        "name": "{name} TX"
+      },
+      "network_rx": {
+        "name": "{name} RX"
+      },
+      "raid_progress": {
+        "name": "{name} прогресс"
+      },
+      "cpu_load_1m": {
+        "name": "Средняя нагрузка (1м)"
+      },
+      "cpu_load_5m": {
+        "name": "Средняя нагрузка (5м)"
+      },
+      "cpu_load_15m": {
+        "name": "Средняя нагрузка (15м)"
+      },
+      "memory_used": {
+        "name": "Используемая память"
+      },
+      "memory_free": {
+        "name": "Свободная память"
+      },
+      "compose_total": {
+        "name": "Всего контейнеров"
+      },
+      "compose_running": {
+        "name": "Запущенных контейнеров"
+      },
+      "compose_stopped": {
+        "name": "Остановленных контейнеров"
+      },
+      "k8s_state": {
+        "name": "{name}: Состояние",
+        "state": {
+          "running": "Работает",
+          "progressing": "Обновляется",
+          "degraded": "Деградировано",
+          "unavailable": "Недоступно",
+          "scaled_down": "Масштабировано до нуля"
+        }
+      },
+      "k8s_restarts": {
+        "name": "{name}: Перезапуски"
+      },
+      "k8s_cpu": {
+        "name": "{name}: ЦП"
+      },
+      "k8s_memory": {
+        "name": "{name}: Память"
+      },
+      "k8s_total": {
+        "name": "Рабочие нагрузки Kubernetes"
+      },
+      "k8s_running": {
+        "name": "Запущенные нагрузки Kubernetes"
+      },
+      "k8s_not_running": {
+        "name": "Незапущенные нагрузки Kubernetes"
+      }
+    },
+    "binary_sensor": {
+      "reboot_pending": {
+        "name": "Требуется перезагрузка"
+      },
+      "config_dirty": {
+        "name": "Неприменённые изменения"
+      },
+      "disk_smart_problem": {
+        "name": "{name} проблема S.M.A.R.T."
+      },
+      "service": {
+        "name": "Служба {name}"
+      },
+      "raid_problem": {
+        "name": "{name} проблема RAID"
+      },
+      "network_link": {
+        "name": "Соединение {name}"
+      }
+    },
+    "button": {
+      "system_reboot": {
+        "name": "Перезагрузить"
+      },
+      "system_shutdown": {
+        "name": "Выключить"
+      },
+      "system_standby": {
+        "name": "Спящий режим"
+      },
+      "system_check_updates": {
+        "name": "Проверить обновления"
+      },
+      "compose_start": {
+        "name": "{name}: Запустить"
+      },
+      "compose_stop": {
+        "name": "{name}: Остановить"
+      },
+      "compose_restart": {
+        "name": "{name}: Перезапустить"
+      },
+      "kvm_start": {
+        "name": "{name}: Запустить"
+      },
+      "kvm_stop": {
+        "name": "{name}: Остановить"
+      },
+      "kvm_restart": {
+        "name": "{name}: Перезапустить"
+      },
+      "kvm_snapshot": {
+        "name": "{name}: Снимок"
+      },
+      "compose_stack_pull": {
+        "name": "Стек {name}: Pull"
+      },
+      "compose_stack_up": {
+        "name": "Стек {name}: Up"
+      },
+      "compose_stack_down": {
+        "name": "Стек {name}: Down"
+      },
+      "system_wol": {
+        "name": "Wake on LAN"
+      },
+      "compose_prune_images": {
+        "name": "Очистить неиспользуемые образы"
+      },
+      "compose_prune_containers": {
+        "name": "Очистить остановленные контейнеры"
+      },
+      "k8s_recreate_pods": {
+        "name": "{name}: Пересоздать поды"
+      }
+    },
+    "update": {
+      "system_updates": {
+        "name": "Обновления системы"
+      }
+    }
+  },
+  "services": {
+    "system_reboot": {
+      "name": "Перезагрузить OpenMediaVault",
+      "description": "Перезагрузить систему OpenMediaVault (укажите сенсор Uptime)."
+    },
+    "system_shutdown": {
+      "name": "Выключить OpenMediaVault",
+      "description": "Выключить систему OpenMediaVault (укажите сенсор Uptime)."
+    },
+    "kvm_start": {
+      "name": "Запустить виртуальную машину KVM",
+      "description": "Запустить выключенную виртуальную машину KVM."
+    },
+    "kvm_stop": {
+      "name": "Остановить виртуальную машину KVM",
+      "description": "Остановить запущенную виртуальную машину KVM."
+    },
+    "kvm_restart": {
+      "name": "Перезапустить виртуальную машину KVM",
+      "description": "Перезапустить запущенную виртуальную машину KVM."
+    },
+    "kvm_snapshot": {
+      "name": "Создать снимок KVM",
+      "description": "Создать снимок виртуальной машины KVM."
+    },
+    "compose_start": {
+      "name": "Запустить контейнер Docker",
+      "description": "Запустить контейнер Docker OpenMediaVault Compose."
+    },
+    "compose_stop": {
+      "name": "Остановить контейнер Docker",
+      "description": "Остановить контейнер Docker OpenMediaVault Compose."
+    },
+    "compose_restart": {
+      "name": "Перезапустить контейнер Docker",
+      "description": "Перезапустить контейнер Docker OpenMediaVault Compose."
+    }
+  },
+  "exceptions": {
+    "not_connected": {
+      "message": "OpenMediaVault в данный момент не подключён."
+    },
+    "vm_not_powered_off": {
+      "message": "Виртуальная машина {vm} не выключена."
+    },
+    "vm_not_running": {
+      "message": "Виртуальная машина {vm} не запущена."
+    },
+    "update_failed": {
+      "message": "Не удалось установить обновления системы OpenMediaVault."
+    },
+    "command_failed": {
+      "message": "OpenMediaVault сообщил об ошибке команды при выполнении действия. Подробности смотрите в веб-интерфейсе OpenMediaVault."
+    }
+  },
+  "issues": {
+    "reboot_required": {
+      "title": "Требуется перезагрузка {name}",
+      "fix_flow": {
         "step": {
-            "user": {
-                "title": "Настройка OpenMediaVault",
-                "description": "Настройка интеграции OpenMediaVault.",
-                "data": {
-                    "name": "Название интеграции",
-                    "host": "Хост",
-                    "username": "Имя пользователя",
-                    "password": "Пароль",
-                    "ssl": "Использовать SSL",
-                    "verify_ssl": "Проверять SSL-сертификат"
-                }
-            },
-            "zeroconf_confirm": {
-                "title": "Обнаружен сервер OpenMediaVault",
-                "description": "Введите учётные данные для подключения к OpenMediaVault по адресу {host}.",
-                "data": {
-                    "name": "Название интеграции",
-                    "username": "Имя пользователя",
-                    "password": "Пароль",
-                    "ssl": "Использовать SSL",
-                    "verify_ssl": "Проверять SSL-сертификат"
-                }
-            },
-            "reconfigure": {
-                "title": "Перенастроить OpenMediaVault",
-                "description": "Обновите параметры подключения к серверу OpenMediaVault.",
-                "data": {
-                    "name": "Название",
-                    "host": "Хост",
-                    "username": "Имя пользователя",
-                    "password": "Пароль",
-                    "ssl": "Использовать SSL",
-                    "verify_ssl": "Проверять SSL-сертификат"
-                }
-            },
-            "reauth_confirm": {
-                "title": "Повторная аутентификация OpenMediaVault",
-                "description": "Ваши учётные данные OpenMediaVault больше не действительны. Введите обновлённые данные.",
-                "data": {
-                    "username": "Имя пользователя",
-                    "password": "Пароль"
-                }
-            }
+          "confirm": {
+            "title": "Перезагрузить {name}",
+            "description": "Сервер OpenMediaVault **{name}** требует перезагрузки для завершения ожидающих обновлений системы. Нажмите **Подтвердить**, чтобы перезагрузить сервер сейчас."
+          }
         },
         "error": {
-            "name_exists": "Имя уже существует.",
-            "cannot_connect": "Не удалось подключиться к OpenMediaVault.",
-            "wrong_login": "Неверное имя пользователя или пароль.",
-            "ssl_verify_failed": "Ошибка проверки SSL-сертификата.",
-            "no_respose": "Нет ответа от хоста.",
-            "400": "Неверный запрос.",
-            "401": "Нет авторизации для этой конечной точки.",
-            "404": "API не найден на этом хосте.",
-            "500": "Внутренняя ошибка.",
-            "501": "Сервер не поддерживает эту функцию.",
-            "5001": "Превышено время ожидания подключения к OpenMediaVault."
+          "reboot_failed": "OpenMediaVault в данный момент не подключён. Повторите попытку, когда сервер станет доступен."
         },
         "abort": {
-            "already_configured": "Этот хост OpenMediaVault уже настроен.",
-            "reauth_successful": "Повторная аутентификация прошла успешно.",
-            "reconfigure_successful": "Перенастройка прошла успешно."
+          "not_found": "Запись интеграции OpenMediaVault не загружена."
         }
+      }
     },
-    "options": {
+    "config_dirty": {
+      "title": "Ожидающие изменения конфигурации (Config dirty) на {name}",
+      "fix_flow": {
         "step": {
-            "basic_options": {
-                "data": {
-                    "scan_interval": "Интервал опроса",
-                    "smart_disable": "Отключить S.M.A.R.T.",
-                    "storage_scan_interval": "Интервал опроса хранилища и S.M.A.R.T. (0 = как основной интервал)"
-                },
-                "title": "Параметры OpenMediaVault",
-                "description": "Настроить интеграцию"
-            }
+          "confirm": {
+            "title": "Применить ожидающие изменения на {name}",
+            "description": "На сервере OpenMediaVault **{name}** есть неприменённые изменения конфигурации (`Config dirty`). Чтобы завершить обновление системы или применить изменения, нажмите **Подтвердить**.{error_detail}"
+          }
+        },
+        "error": {
+          "apply_failed": "Не удалось подтвердить применение ожидающих изменений (OpenMediaVault, возможно, ещё перезапускает службы). Проверьте через несколько секунд или откройте веб-интерфейс OMV.",
+          "apply_command_failed": "OpenMediaVault не удалось применить ожидающие изменения конфигурации (ошибка Salt/команды). Откройте веб-интерфейс OpenMediaVault, чтобы просмотреть полный текст ошибки."
+        },
+        "abort": {
+          "not_found": "Запись интеграции OpenMediaVault не загружена."
         }
+      }
     },
-    "entity": {
-        "sensor": {
-            "cpu_load": {
-                "name": "Загрузка ЦП"
-            },
-            "cpu_temperature": {
-                "name": "Температура ЦП"
-            },
-            "memory": {
-                "name": "Память"
-            },
-            "uptime": {
-                "name": "Время работы"
-            },
-            "fs_available": {
-                "name": "{name} доступно"
-            },
-            "network_tx": {
-                "name": "{name} TX"
-            },
-            "network_rx": {
-                "name": "{name} RX"
-            },
-            "raid_progress": {
-                "name": "{name} прогресс"
-            },
-            "cpu_load_1m": {
-                "name": "Средняя нагрузка (1м)"
-            },
-            "cpu_load_5m": {
-                "name": "Средняя нагрузка (5м)"
-            },
-            "cpu_load_15m": {
-                "name": "Средняя нагрузка (15м)"
-            },
-            "memory_used": {
-                "name": "Используемая память"
-            },
-            "memory_free": {
-                "name": "Свободная память"
-            },
-            "compose_total": {
-                "name": "Всего контейнеров"
-            },
-            "compose_running": {
-                "name": "Запущенных контейнеров"
-            },
-            "compose_stopped": {
-                "name": "Остановленных контейнеров"
-            }
-        },
-        "binary_sensor": {
-            "reboot_pending": {
-                "name": "Требуется перезагрузка"
-            },
-            "config_dirty": {
-                "name": "Неприменённые изменения"
-            },
-            "disk_smart_problem": {
-                "name": "{name} проблема S.M.A.R.T."
-            },
-            "service": {
-                "name": "Служба {name}"
-            },
-            "raid_problem": {
-                "name": "{name} проблема RAID"
-            },
-            "network_link": {
-                "name": "Соединение {name}"
-            }
-        },
-        "button": {
-            "system_reboot": {
-                "name": "Перезагрузить"
-            },
-            "system_shutdown": {
-                "name": "Выключить"
-            },
-            "system_standby": {
-                "name": "Спящий режим"
-            },
-            "system_check_updates": {
-                "name": "Проверить обновления"
-            },
-            "compose_start": {
-                "name": "{name}: Запустить"
-            },
-            "compose_stop": {
-                "name": "{name}: Остановить"
-            },
-            "compose_restart": {
-                "name": "{name}: Перезапустить"
-            },
-            "kvm_start": {
-                "name": "{name}: Запустить"
-            },
-            "kvm_stop": {
-                "name": "{name}: Остановить"
-            },
-            "kvm_restart": {
-                "name": "{name}: Перезапустить"
-            },
-            "kvm_snapshot": {
-                "name": "{name}: Снимок"
-            },
-            "compose_stack_pull": {
-                "name": "Стек {name}: Pull"
-            },
-            "compose_stack_up": {
-                "name": "Стек {name}: Up"
-            },
-            "compose_stack_down": {
-                "name": "Стек {name}: Down"
-            },
-            "system_wol": {
-                "name": "Wake on LAN"
-            },
-            "compose_prune_images": {
-                "name": "Очистить неиспользуемые образы"
-            },
-            "compose_prune_containers": {
-                "name": "Очистить остановленные контейнеры"
-            }
-        },
-        "update": {
-            "system_updates": {
-                "name": "Обновления системы"
-            }
-        }
+    "disk_smart_problem": {
+      "title": "Проблема S.M.A.R.T. на {name} ({disk})",
+      "description": "Диск **{disk}** на сервере OpenMediaVault **{name}** сообщил о предупреждении S.M.A.R.T. или переназначенных секторах. Проверьте состояние диска и резервные копии."
     },
-    "services": {
-        "system_reboot": {
-            "name": "Перезагрузить OpenMediaVault",
-            "description": "Перезагрузить систему OpenMediaVault (укажите сенсор Uptime)."
-        },
-        "system_shutdown": {
-            "name": "Выключить OpenMediaVault",
-            "description": "Выключить систему OpenMediaVault (укажите сенсор Uptime)."
-        },
-        "kvm_start": {
-            "name": "Запустить виртуальную машину KVM",
-            "description": "Запустить выключенную виртуальную машину KVM."
-        },
-        "kvm_stop": {
-            "name": "Остановить виртуальную машину KVM",
-            "description": "Остановить запущенную виртуальную машину KVM."
-        },
-        "kvm_restart": {
-            "name": "Перезапустить виртуальную машину KVM",
-            "description": "Перезапустить запущенную виртуальную машину KVM."
-        },
-        "kvm_snapshot": {
-            "name": "Создать снимок KVM",
-            "description": "Создать снимок виртуальной машины KVM."
-        },
-        "compose_start": {
-            "name": "Запустить контейнер Docker",
-            "description": "Запустить контейнер Docker OpenMediaVault Compose."
-        },
-        "compose_stop": {
-            "name": "Остановить контейнер Docker",
-            "description": "Остановить контейнер Docker OpenMediaVault Compose."
-        },
-        "compose_restart": {
-            "name": "Перезапустить контейнер Docker",
-            "description": "Перезапустить контейнер Docker OpenMediaVault Compose."
-        }
+    "raid_problem": {
+      "title": "Проблема RAID на {name} ({raid})",
+      "description": "Программный RAID-массив **{raid}** на сервере OpenMediaVault **{name}** деградирован или имеет неисправные диски. Проверьте состояние RAID и резервные копии."
     },
-    "exceptions": {
-        "not_connected": {
-            "message": "OpenMediaVault в данный момент не подключён."
-        },
-        "vm_not_powered_off": {
-            "message": "Виртуальная машина {vm} не выключена."
-        },
-        "vm_not_running": {
-            "message": "Виртуальная машина {vm} не запущена."
-        },
-        "update_failed": {
-            "message": "Не удалось установить обновления системы OpenMediaVault."
-        }
-    },
-    "issues": {
-        "reboot_required": {
-            "title": "Требуется перезагрузка {name}",
-            "fix_flow": {
-                "step": {
-                    "confirm": {
-                        "title": "Перезагрузить {name}",
-                        "description": "Сервер OpenMediaVault **{name}** требует перезагрузки для завершения ожидающих обновлений системы. Нажмите **Подтвердить**, чтобы перезагрузить сервер сейчас."
-                    }
-                },
-                "error": {
-                    "reboot_failed": "OpenMediaVault в данный момент не подключён. Повторите попытку, когда сервер станет доступен."
-                },
-                "abort": {
-                    "not_found": "Запись интеграции OpenMediaVault не загружена."
-                }
-            }
-        },
-        "config_dirty": {
-            "title": "Ожидающие изменения конфигурации (Config dirty) на {name}",
-            "fix_flow": {
-                "step": {
-                    "confirm": {
-                        "title": "Применить ожидающие изменения на {name}",
-                        "description": "На сервере OpenMediaVault **{name}** есть неприменённые изменения конфигурации (`Config dirty`). Чтобы завершить обновление системы или применить изменения, нажмите **Подтвердить**."
-                    }
-                },
-                "error": {
-                    "apply_failed": "Не удалось подтвердить применение ожидающих изменений (OpenMediaVault, возможно, ещё перезапускает службы). Проверьте через несколько секунд или откройте веб-интерфейс OMV."
-                },
-                "abort": {
-                    "not_found": "Запись интеграции OpenMediaVault не загружена."
-                }
-            }
-        },
-        "disk_smart_problem": {
-            "title": "Проблема S.M.A.R.T. на {name} ({disk})",
-            "description": "Диск **{disk}** на сервере OpenMediaVault **{name}** сообщил о предупреждении S.M.A.R.T. или переназначенных секторах. Проверьте состояние диска и резервные копии."
-        },
-        "raid_problem": {
-            "title": "Проблема RAID на {name} ({raid})",
-            "description": "Программный RAID-массив **{raid}** на сервере OpenMediaVault **{name}** деградирован или имеет неисправные диски. Проверьте состояние RAID и резервные копии."
-        }
+    "k8s_workload_problem": {
+      "title": "Рабочая нагрузка Kubernetes {workload} неисправна на {name}",
+      "description": "Рабочая нагрузка Kubernetes **{workload}** на сервере OpenMediaVault **{name}** находится в состоянии **{state}** более 5 минут. Проверьте её поды и события в OpenMediaVault."
     }
+  }
 }

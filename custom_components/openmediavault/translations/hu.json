@@ -1,307 +1,351 @@
 {
-    "config": {
-        "flow_title": "{name} ({host})",
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "OpenMediaVault beállítása",
+        "description": "OpenMediaVault integráció beállítása.",
+        "data": {
+          "name": "Integráció neve",
+          "host": "Állomás",
+          "username": "Felhasználónév",
+          "password": "Jelszó",
+          "ssl": "SSL használata",
+          "verify_ssl": "SSL-tanúsítvány ellenőrzése"
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "OpenMediaVault szerver észlelve",
+        "description": "Adja meg a hitelesítő adatokat a(z) {host} címen lévő OpenMediaVault eléréséhez.",
+        "data": {
+          "name": "Integráció neve",
+          "username": "Felhasználónév",
+          "password": "Jelszó",
+          "ssl": "SSL használata",
+          "verify_ssl": "SSL-tanúsítvány ellenőrzése"
+        }
+      },
+      "reconfigure": {
+        "title": "OpenMediaVault újrakonfigurálása",
+        "description": "Frissítse OpenMediaVault szervere csatlakozási adatait.",
+        "data": {
+          "name": "Név",
+          "host": "Állomás",
+          "username": "Felhasználónév",
+          "password": "Jelszó",
+          "ssl": "SSL használata",
+          "verify_ssl": "SSL-tanúsítvány ellenőrzése"
+        }
+      },
+      "reauth_confirm": {
+        "title": "OpenMediaVault újrahitelesítése",
+        "description": "OpenMediaVault hitelesítő adatai már nem érvényesek. Kérjük, adja meg a frissített adatokat.",
+        "data": {
+          "username": "Felhasználónév",
+          "password": "Jelszó"
+        }
+      }
+    },
+    "error": {
+      "name_exists": "A név már létezik.",
+      "cannot_connect": "Nem sikerült csatlakozni az OpenMediaVault szerverhez.",
+      "wrong_login": "Érvénytelen felhasználónév vagy jelszó.",
+      "ssl_verify_failed": "Az SSL-tanúsítvány ellenőrzése sikertelen.",
+      "no_respose": "Nincs válasz az állomástól.",
+      "400": "Hibás kérés.",
+      "401": "Nincs jogosultság ehhez a végponthoz.",
+      "404": "Az API nem található ezen az állomáson.",
+      "500": "Belső hiba.",
+      "501": "A szerver nem támogatja ezt a funkciót.",
+      "5001": "OpenMediaVault csatlakozási időtúllépés."
+    },
+    "abort": {
+      "already_configured": "Ez az OpenMediaVault állomás már konfigurálva van.",
+      "reauth_successful": "Az újrahitelesítés sikeres volt.",
+      "reconfigure_successful": "Az újrakonfigurálás sikeres volt."
+    }
+  },
+  "options": {
+    "step": {
+      "basic_options": {
+        "data": {
+          "scan_interval": "Lekérdezési időköz",
+          "smart_disable": "S.M.A.R.T. letiltása",
+          "storage_scan_interval": "Tárhely és S.M.A.R.T. lekérdezési időköz (0 = azonos a lekérdezési időközzel)",
+          "selected_disks": "Figyelendő lemezek (hagyja üresen az összeshez)",
+          "selected_filesystems": "Figyelendő fájlrendszerek (hagyja üresen az összeshez)",
+          "selected_compose": "Figyelendő Compose konténerek (hagyja üresen az összeshez)",
+          "selected_kvm": "Figyelendő KVM virtuális gépek (hagyja üresen az összeshez)",
+          "selected_k8s": "Figyelendő Kubernetes munkaterhelések (hagyja üresen az összeshez)"
+        },
+        "title": "OpenMediaVault beállítások",
+        "description": "Integráció konfigurálása"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "cpu_load": {
+        "name": "CPU terhelés"
+      },
+      "cpu_temperature": {
+        "name": "CPU hőmérséklet"
+      },
+      "memory": {
+        "name": "Memória"
+      },
+      "uptime": {
+        "name": "Üzemidő"
+      },
+      "fs_available": {
+        "name": "{name} szabad hely"
+      },
+      "network_tx": {
+        "name": "{name} TX"
+      },
+      "network_rx": {
+        "name": "{name} RX"
+      },
+      "raid_progress": {
+        "name": "{name} folyamat"
+      },
+      "cpu_load_1m": {
+        "name": "Átlagos terhelés (1p)"
+      },
+      "cpu_load_5m": {
+        "name": "Átlagos terhelés (5p)"
+      },
+      "cpu_load_15m": {
+        "name": "Átlagos terhelés (15p)"
+      },
+      "memory_used": {
+        "name": "Használt memória"
+      },
+      "memory_free": {
+        "name": "Szabad memória"
+      },
+      "compose_total": {
+        "name": "Összes konténer"
+      },
+      "compose_running": {
+        "name": "Futó konténerek"
+      },
+      "compose_stopped": {
+        "name": "Leállított konténerek"
+      },
+      "k8s_state": {
+        "name": "{name}: Állapot",
+        "state": {
+          "running": "Fut",
+          "progressing": "Folyamatban",
+          "degraded": "Csökkent teljesítményű",
+          "unavailable": "Nem elérhető",
+          "scaled_down": "Nullára skálázva"
+        }
+      },
+      "k8s_restarts": {
+        "name": "{name}: Újraindítások"
+      },
+      "k8s_cpu": {
+        "name": "{name}: CPU"
+      },
+      "k8s_memory": {
+        "name": "{name}: Memória"
+      },
+      "k8s_total": {
+        "name": "Kubernetes munkaterhelések"
+      },
+      "k8s_running": {
+        "name": "Futó Kubernetes munkaterhelések"
+      },
+      "k8s_not_running": {
+        "name": "Nem futó Kubernetes munkaterhelések"
+      }
+    },
+    "binary_sensor": {
+      "reboot_pending": {
+        "name": "Újraindítás függőben"
+      },
+      "config_dirty": {
+        "name": "Alkalmazatlan módosítások"
+      },
+      "disk_smart_problem": {
+        "name": "{name} S.M.A.R.T. probléma"
+      },
+      "service": {
+        "name": "{name} szolgáltatás"
+      },
+      "raid_problem": {
+        "name": "{name} RAID probléma"
+      },
+      "network_link": {
+        "name": "{name} kapcsolat"
+      }
+    },
+    "button": {
+      "system_reboot": {
+        "name": "Újraindítás"
+      },
+      "system_shutdown": {
+        "name": "Leállítás"
+      },
+      "system_standby": {
+        "name": "Készenlét"
+      },
+      "system_check_updates": {
+        "name": "Frissítések keresése"
+      },
+      "compose_start": {
+        "name": "{name}: Indítás"
+      },
+      "compose_stop": {
+        "name": "{name}: Leállítás"
+      },
+      "compose_restart": {
+        "name": "{name}: Újraindítás"
+      },
+      "kvm_start": {
+        "name": "{name}: Indítás"
+      },
+      "kvm_stop": {
+        "name": "{name}: Leállítás"
+      },
+      "kvm_restart": {
+        "name": "{name}: Újraindítás"
+      },
+      "kvm_snapshot": {
+        "name": "{name}: Pillanatkép"
+      },
+      "compose_stack_pull": {
+        "name": "{name} stack: Pull"
+      },
+      "compose_stack_up": {
+        "name": "{name} stack: Up"
+      },
+      "compose_stack_down": {
+        "name": "{name} stack: Down"
+      },
+      "system_wol": {
+        "name": "Wake on LAN"
+      },
+      "compose_prune_images": {
+        "name": "Használatlan képfájlok törlése"
+      },
+      "compose_prune_containers": {
+        "name": "Leállított konténerek törlése"
+      },
+      "k8s_recreate_pods": {
+        "name": "{name}: Podok újralétrehozása"
+      }
+    },
+    "update": {
+      "system_updates": {
+        "name": "Rendszerfrissítések"
+      }
+    }
+  },
+  "services": {
+    "system_reboot": {
+      "name": "OpenMediaVault újraindítása",
+      "description": "Az OpenMediaVault rendszer újraindítása (válassza az üzemidő érzékelőt)."
+    },
+    "system_shutdown": {
+      "name": "OpenMediaVault leállítása",
+      "description": "Az OpenMediaVault rendszer leállítása (válassza az üzemidő érzékelőt)."
+    },
+    "kvm_start": {
+      "name": "KVM virtuális gép indítása",
+      "description": "Kikapcsolt KVM virtuális gép elindítása."
+    },
+    "kvm_stop": {
+      "name": "KVM virtuális gép leállítása",
+      "description": "Futó KVM virtuális gép leállítása."
+    },
+    "kvm_restart": {
+      "name": "KVM virtuális gép újraindítása",
+      "description": "Futó KVM virtuális gép újraindítása."
+    },
+    "kvm_snapshot": {
+      "name": "KVM pillanatkép létrehozása",
+      "description": "Pillanatkép létrehozása egy KVM virtuális gépről."
+    },
+    "compose_start": {
+      "name": "Docker konténer indítása",
+      "description": "OpenMediaVault Compose Docker konténer elindítása."
+    },
+    "compose_stop": {
+      "name": "Docker konténer leállítása",
+      "description": "OpenMediaVault Compose Docker konténer leállítása."
+    },
+    "compose_restart": {
+      "name": "Docker konténer újraindítása",
+      "description": "OpenMediaVault Compose Docker konténer újraindítása."
+    }
+  },
+  "exceptions": {
+    "not_connected": {
+      "message": "Az OpenMediaVault jelenleg nincs csatlakoztatva."
+    },
+    "vm_not_powered_off": {
+      "message": "A(z) {vm} virtuális gép nincs kikapcsolva."
+    },
+    "vm_not_running": {
+      "message": "A(z) {vm} virtuális gép nem fut."
+    },
+    "update_failed": {
+      "message": "Nem sikerült telepíteni az OpenMediaVault rendszerfrissítéseket."
+    },
+    "command_failed": {
+      "message": "Az OpenMediaVault parancshibát jelentett a művelet végrehajtása közben. A részletekért ellenőrizze az OpenMediaVault webes felületét."
+    }
+  },
+  "issues": {
+    "reboot_required": {
+      "title": "Újraindítás szükséges: {name}",
+      "fix_flow": {
         "step": {
-            "user": {
-                "title": "OpenMediaVault beállítása",
-                "description": "OpenMediaVault integráció beállítása.",
-                "data": {
-                    "name": "Integráció neve",
-                    "host": "Állomás",
-                    "username": "Felhasználónév",
-                    "password": "Jelszó",
-                    "ssl": "SSL használata",
-                    "verify_ssl": "SSL-tanúsítvány ellenőrzése"
-                }
-            },
-            "zeroconf_confirm": {
-                "title": "OpenMediaVault szerver észlelve",
-                "description": "Adja meg a hitelesítő adatokat a(z) {host} címen lévő OpenMediaVault eléréséhez.",
-                "data": {
-                    "name": "Integráció neve",
-                    "username": "Felhasználónév",
-                    "password": "Jelszó",
-                    "ssl": "SSL használata",
-                    "verify_ssl": "SSL-tanúsítvány ellenőrzése"
-                }
-            },
-            "reconfigure": {
-                "title": "OpenMediaVault újrakonfigurálása",
-                "description": "Frissítse OpenMediaVault szervere csatlakozási adatait.",
-                "data": {
-                    "name": "Név",
-                    "host": "Állomás",
-                    "username": "Felhasználónév",
-                    "password": "Jelszó",
-                    "ssl": "SSL használata",
-                    "verify_ssl": "SSL-tanúsítvány ellenőrzése"
-                }
-            },
-            "reauth_confirm": {
-                "title": "OpenMediaVault újrahitelesítése",
-                "description": "OpenMediaVault hitelesítő adatai már nem érvényesek. Kérjük, adja meg a frissített adatokat.",
-                "data": {
-                    "username": "Felhasználónév",
-                    "password": "Jelszó"
-                }
-            }
+          "confirm": {
+            "title": "{name} újraindítása",
+            "description": "A(z) **{name}** OpenMediaVault szerver újraindítása szükséges a függőben lévő rendszerfrissítések befejezéséhez. Válassza a **Küldés** gombot a szerver azonnali újraindításához."
+          }
         },
         "error": {
-            "name_exists": "A név már létezik.",
-            "cannot_connect": "Nem sikerült csatlakozni az OpenMediaVault szerverhez.",
-            "wrong_login": "Érvénytelen felhasználónév vagy jelszó.",
-            "ssl_verify_failed": "Az SSL-tanúsítvány ellenőrzése sikertelen.",
-            "no_respose": "Nincs válasz az állomástól.",
-            "400": "Hibás kérés.",
-            "401": "Nincs jogosultság ehhez a végponthoz.",
-            "404": "Az API nem található ezen az állomáson.",
-            "500": "Belső hiba.",
-            "501": "A szerver nem támogatja ezt a funkciót.",
-            "5001": "OpenMediaVault csatlakozási időtúllépés."
+          "reboot_failed": "Az OpenMediaVault jelenleg nincs csatlakoztatva. Kérjük, próbálja újra, amikor a szerver elérhető."
         },
         "abort": {
-            "already_configured": "Ez az OpenMediaVault állomás már konfigurálva van.",
-            "reauth_successful": "Az újrahitelesítés sikeres volt.",
-            "reconfigure_successful": "Az újrakonfigurálás sikeres volt."
+          "not_found": "Az OpenMediaVault integráció nincs betöltve."
         }
+      }
     },
-    "options": {
+    "config_dirty": {
+      "title": "Függőben lévő konfigurációs módosítások (Config dirty): {name}",
+      "fix_flow": {
         "step": {
-            "basic_options": {
-                "data": {
-                    "scan_interval": "Lekérdezési időköz",
-                    "smart_disable": "S.M.A.R.T. letiltása",
-                    "storage_scan_interval": "Tárhely és S.M.A.R.T. lekérdezési időköz (0 = azonos a lekérdezési időközzel)"
-                },
-                "title": "OpenMediaVault beállítások",
-                "description": "Integráció konfigurálása"
-            }
+          "confirm": {
+            "title": "Függőben lévő konfigurációs módosítások alkalmazása: {name}",
+            "description": "A(z) **{name}** OpenMediaVault szerveren alkalmazatlan konfigurációs módosítások vannak (`Config dirty`). A rendszerfrissítés befejezéséhez vagy a függőben lévő módosítások alkalmazásához válassza a **Küldés** gombot.{error_detail}"
+          }
+        },
+        "error": {
+          "apply_failed": "Nem sikerült megerősíteni a függőben lévő módosítások alkalmazását (az OpenMediaVault még szolgáltatásokat indíthat újra). Ellenőrizze újra hamarosan, vagy nyissa meg az OpenMediaVault webes felületét.",
+          "apply_command_failed": "Az OpenMediaVault nem tudta alkalmazni a függőben lévő konfigurációs módosításokat (Salt-/parancshiba). Nyissa meg az OpenMediaVault webes felületét a teljes hibaüzenet megtekintéséhez."
+        },
+        "abort": {
+          "not_found": "Az OpenMediaVault integráció nincs betöltve."
         }
+      }
     },
-    "entity": {
-        "sensor": {
-            "cpu_load": {
-                "name": "CPU terhelés"
-            },
-            "cpu_temperature": {
-                "name": "CPU hőmérséklet"
-            },
-            "memory": {
-                "name": "Memória"
-            },
-            "uptime": {
-                "name": "Üzemidő"
-            },
-            "fs_available": {
-                "name": "{name} szabad hely"
-            },
-            "network_tx": {
-                "name": "{name} TX"
-            },
-            "network_rx": {
-                "name": "{name} RX"
-            },
-            "raid_progress": {
-                "name": "{name} folyamat"
-            },
-            "cpu_load_1m": {
-                "name": "Átlagos terhelés (1p)"
-            },
-            "cpu_load_5m": {
-                "name": "Átlagos terhelés (5p)"
-            },
-            "cpu_load_15m": {
-                "name": "Átlagos terhelés (15p)"
-            },
-            "memory_used": {
-                "name": "Használt memória"
-            },
-            "memory_free": {
-                "name": "Szabad memória"
-            },
-            "compose_total": {
-                "name": "Összes konténer"
-            },
-            "compose_running": {
-                "name": "Futó konténerek"
-            },
-            "compose_stopped": {
-                "name": "Leállított konténerek"
-            }
-        },
-        "binary_sensor": {
-            "reboot_pending": {
-                "name": "Újraindítás függőben"
-            },
-            "config_dirty": {
-                "name": "Alkalmazatlan módosítások"
-            },
-            "disk_smart_problem": {
-                "name": "{name} S.M.A.R.T. probléma"
-            },
-            "service": {
-                "name": "{name} szolgáltatás"
-            },
-            "raid_problem": {
-                "name": "{name} RAID probléma"
-            },
-            "network_link": {
-                "name": "{name} kapcsolat"
-            }
-        },
-        "button": {
-            "system_reboot": {
-                "name": "Újraindítás"
-            },
-            "system_shutdown": {
-                "name": "Leállítás"
-            },
-            "system_standby": {
-                "name": "Készenlét"
-            },
-            "system_check_updates": {
-                "name": "Frissítések keresése"
-            },
-            "compose_start": {
-                "name": "{name}: Indítás"
-            },
-            "compose_stop": {
-                "name": "{name}: Leállítás"
-            },
-            "compose_restart": {
-                "name": "{name}: Újraindítás"
-            },
-            "kvm_start": {
-                "name": "{name}: Indítás"
-            },
-            "kvm_stop": {
-                "name": "{name}: Leállítás"
-            },
-            "kvm_restart": {
-                "name": "{name}: Újraindítás"
-            },
-            "kvm_snapshot": {
-                "name": "{name}: Pillanatkép"
-            },
-            "compose_stack_pull": {
-                "name": "{name} stack: Pull"
-            },
-            "compose_stack_up": {
-                "name": "{name} stack: Up"
-            },
-            "compose_stack_down": {
-                "name": "{name} stack: Down"
-            },
-            "system_wol": {
-                "name": "Wake on LAN"
-            },
-            "compose_prune_images": {
-                "name": "Használatlan képfájlok törlése"
-            },
-            "compose_prune_containers": {
-                "name": "Leállított konténerek törlése"
-            }
-        },
-        "update": {
-            "system_updates": {
-                "name": "Rendszerfrissítések"
-            }
-        }
+    "disk_smart_problem": {
+      "title": "S.M.A.R.T. állapotprobléma: {name} ({disk})",
+      "description": "A(z) **{name}** OpenMediaVault szerveren lévő **{disk}** lemez S.M.A.R.T. figyelmeztetést vagy áthelyezett szektorokat jelentett. Ellenőrizze a lemez állapotát és a biztonsági mentéseket."
     },
-    "services": {
-        "system_reboot": {
-            "name": "OpenMediaVault újraindítása",
-            "description": "Az OpenMediaVault rendszer újraindítása (válassza az üzemidő érzékelőt)."
-        },
-        "system_shutdown": {
-            "name": "OpenMediaVault leállítása",
-            "description": "Az OpenMediaVault rendszer leállítása (válassza az üzemidő érzékelőt)."
-        },
-        "kvm_start": {
-            "name": "KVM virtuális gép indítása",
-            "description": "Kikapcsolt KVM virtuális gép elindítása."
-        },
-        "kvm_stop": {
-            "name": "KVM virtuális gép leállítása",
-            "description": "Futó KVM virtuális gép leállítása."
-        },
-        "kvm_restart": {
-            "name": "KVM virtuális gép újraindítása",
-            "description": "Futó KVM virtuális gép újraindítása."
-        },
-        "kvm_snapshot": {
-            "name": "KVM pillanatkép létrehozása",
-            "description": "Pillanatkép létrehozása egy KVM virtuális gépről."
-        },
-        "compose_start": {
-            "name": "Docker konténer indítása",
-            "description": "OpenMediaVault Compose Docker konténer elindítása."
-        },
-        "compose_stop": {
-            "name": "Docker konténer leállítása",
-            "description": "OpenMediaVault Compose Docker konténer leállítása."
-        },
-        "compose_restart": {
-            "name": "Docker konténer újraindítása",
-            "description": "OpenMediaVault Compose Docker konténer újraindítása."
-        }
+    "raid_problem": {
+      "title": "RAID állapotprobléma: {name} ({raid})",
+      "description": "A(z) **{name}** OpenMediaVault szerveren lévő **{raid}** szoftveres RAID tömb leromlott vagy hibás meghajtókat tartalmaz. Ellenőrizze a RAID állapotát és a biztonsági mentéseket."
     },
-    "exceptions": {
-        "not_connected": {
-            "message": "Az OpenMediaVault jelenleg nincs csatlakoztatva."
-        },
-        "vm_not_powered_off": {
-            "message": "A(z) {vm} virtuális gép nincs kikapcsolva."
-        },
-        "vm_not_running": {
-            "message": "A(z) {vm} virtuális gép nem fut."
-        },
-        "update_failed": {
-            "message": "Nem sikerült telepíteni az OpenMediaVault rendszerfrissítéseket."
-        }
-    },
-    "issues": {
-        "reboot_required": {
-            "title": "Újraindítás szükséges: {name}",
-            "fix_flow": {
-                "step": {
-                    "confirm": {
-                        "title": "{name} újraindítása",
-                        "description": "A(z) **{name}** OpenMediaVault szerver újraindítása szükséges a függőben lévő rendszerfrissítések befejezéséhez. Válassza a **Küldés** gombot a szerver azonnali újraindításához."
-                    }
-                },
-                "error": {
-                    "reboot_failed": "Az OpenMediaVault jelenleg nincs csatlakoztatva. Kérjük, próbálja újra, amikor a szerver elérhető."
-                },
-                "abort": {
-                    "not_found": "Az OpenMediaVault integráció nincs betöltve."
-                }
-            }
-        },
-        "config_dirty": {
-            "title": "Függőben lévő konfigurációs módosítások (Config dirty): {name}",
-            "fix_flow": {
-                "step": {
-                    "confirm": {
-                        "title": "Függőben lévő konfigurációs módosítások alkalmazása: {name}",
-                        "description": "A(z) **{name}** OpenMediaVault szerveren alkalmazatlan konfigurációs módosítások vannak (`Config dirty`). A rendszerfrissítés befejezéséhez vagy a függőben lévő módosítások alkalmazásához válassza a **Küldés** gombot."
-                    }
-                },
-                "error": {
-                    "apply_failed": "Nem sikerült megerősíteni a függőben lévő módosítások alkalmazását (az OpenMediaVault még szolgáltatásokat indíthat újra). Ellenőrizze újra hamarosan, vagy nyissa meg az OpenMediaVault webes felületét."
-                },
-                "abort": {
-                    "not_found": "Az OpenMediaVault integráció nincs betöltve."
-                }
-            }
-        },
-        "disk_smart_problem": {
-            "title": "S.M.A.R.T. állapotprobléma: {name} ({disk})",
-            "description": "A(z) **{name}** OpenMediaVault szerveren lévő **{disk}** lemez S.M.A.R.T. figyelmeztetést vagy áthelyezett szektorokat jelentett. Ellenőrizze a lemez állapotát és a biztonsági mentéseket."
-        },
-        "raid_problem": {
-            "title": "RAID állapotprobléma: {name} ({raid})",
-            "description": "A(z) **{name}** OpenMediaVault szerveren lévő **{raid}** szoftveres RAID tömb leromlott vagy hibás meghajtókat tartalmaz. Ellenőrizze a RAID állapotát és a biztonsági mentéseket."
-        }
+    "k8s_workload_problem": {
+      "title": "A(z) {workload} Kubernetes munkaterhelés nem egészséges itt: {name}",
+      "description": "A(z) **{name}** OpenMediaVault szerver **{workload}** Kubernetes munkaterhelése több mint 5 perce **{state}** állapotban van. Ellenőrizze a podjait és eseményeit az OpenMediaVaultban."
     }
+  }
 }
