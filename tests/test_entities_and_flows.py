@@ -255,15 +255,25 @@ async def test_update_entity_and_zeroconf_discovery() -> None:
     assert upd.release_summary is None
     assert upd.device_info["configuration_url"] == "https://192.168.1.10:90"
 
-    # With pending packages
+    # With pending packages including openmediavault itself
+    ctrl.data["hwinfo"]["version"] = "8.11.0-1 (Synchrony)"
     ctrl.data["hwinfo"]["pkgUpdatesAvailable"] = True
+    ctrl.data["hwinfo"]["availablePkgUpdates"] = 1
+    ctrl.data["apt"] = [{"name": "openmediavault", "version": "8.11.0-3"}]
+    assert upd.latest_version == "8.11.0-3 (Synchrony)"
+
     ctrl.data["hwinfo"]["availablePkgUpdates"] = 2
     ctrl.data["apt"] = [
-        {"name": "openmediavault", "version": "8.8.4-1"},
+        {"name": "openmediavault", "version": "8.11.0-3"},
         {"name": "docker-ce", "version": "29.10.2"},
     ]
-    assert upd.latest_version == "8.8.3-1 (+2 pkg)"
-    assert "openmediavault (8.8.4-1)" in (upd.release_summary or "")
+    assert upd.latest_version == "8.11.0-3 (Synchrony) (+1 pkg)"
+    assert "openmediavault (8.11.0-3)" in (upd.release_summary or "")
+
+    # With pending non-OMV packages only
+    ctrl.data["hwinfo"]["availablePkgUpdates"] = 1
+    ctrl.data["apt"] = [{"name": "docker-ce", "version": "29.10.2"}]
+    assert upd.latest_version == "8.11.0-1 (Synchrony) (+1 pkg)"
     assert upd.release_url == "https://192.168.1.10:90/#/system/updatemgmt/updates"
     assert upd.in_progress is False
 

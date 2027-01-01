@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from homeassistant.components.update import UpdateEntity, UpdateEntityFeature
@@ -79,16 +80,33 @@ class OMVSystemUpdate(CoordinatorEntity[OMVControllerData], UpdateEntity):
 
     @property
     def latest_version(self) -> str | None:
-        """Return latest version string indicating pending package count when updates exist."""
+        """Return latest OMV version (or installed + pending APT package count)."""
         installed = self.installed_version
         if not installed:
             return None
         hwinfo = self.coordinator.data.get("hwinfo", {})
         if not hwinfo.get("pkgUpdatesAvailable"):
             return installed
-        count = int(hwinfo.get("availablePkgUpdates", 0)) or len(
-            self.coordinator.data.get("apt", [])
+        packages = self.coordinator.data.get("apt", [])
+        count = int(hwinfo.get("availablePkgUpdates", 0)) or len(packages)
+
+        omv_pkg = next(
+            (
+                pkg
+                for pkg in packages
+                if isinstance(pkg, dict)
+                and pkg.get("name") == "openmediavault"
+                and pkg.get("version")
+            ),
+            None,
         )
+        if omv_pkg is not None:
+            codename_match = re.search(r"(\s*\([^)]+\))\s*$", installed)
+            codename = codename_match.group(1) if codename_match else ""
+            target = f"{omv_pkg['version']}{codename}"
+            other_count = max(0, count - 1)
+            return f"{target} (+{other_count} pkg)" if other_count > 0 else target
+
         suffix = f"+{count} pkg" if count > 0 else "update available"
         return f"{installed} ({suffix})"
 
