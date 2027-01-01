@@ -348,7 +348,7 @@ def build_subdevice_info(
             manufacturer="OpenMediaVault",
             model=ctrl.omv_model,
             sw_version=ctrl.omv_version,
-            via_device_id=sys_dev_id,
+            via_device_id=sys_dev_id,  # type: ignore[typeddict-unknown-key]
         )
 
     return DeviceInfo(
