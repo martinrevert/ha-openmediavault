@@ -70,7 +70,8 @@
             "basic_options": {
                 "data": {
                     "scan_interval": "스캔 간격",
-                    "smart_disable": "S.M.A.R.T. 비활성화"
+                    "smart_disable": "S.M.A.R.T. 비활성화",
+                    "storage_scan_interval": "스토리지 및 S.M.A.R.T. 스캔 간격 (0 = 기본 스캔 간격과 동일)"
                 },
                 "title": "OpenMediaVault 옵션",
                 "description": "통합 구성"
@@ -117,6 +118,15 @@
             },
             "memory_free": {
                 "name": "여유 메모리"
+            },
+            "compose_total": {
+                "name": "전체 컨테이너"
+            },
+            "compose_running": {
+                "name": "실행 중인 컨테이너"
+            },
+            "compose_stopped": {
+                "name": "중지된 컨테이너"
             }
         },
         "binary_sensor": {
@@ -181,6 +191,15 @@
             },
             "compose_stack_down": {
                 "name": "{name} 스택: Down"
+            },
+            "system_wol": {
+                "name": "Wake on LAN"
+            },
+            "compose_prune_images": {
+                "name": "미사용 이미지 정리"
+            },
+            "compose_prune_containers": {
+                "name": "중지된 컨테이너 정리"
             }
         },
         "update": {

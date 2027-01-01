@@ -70,7 +70,8 @@
             "basic_options": {
                 "data": {
                     "scan_interval": "Interval d'escaneig",
-                    "smart_disable": "Desactiva S.M.A.R.T."
+                    "smart_disable": "Desactiva S.M.A.R.T.",
+                    "storage_scan_interval": "Interval d'escaneig d'emmagatzematge i S.M.A.R.T. (0 = igual que l'interval d'escaneig)"
                 },
                 "title": "Opcions d'OpenMediaVault",
                 "description": "Configura la integració"
@@ -117,6 +118,15 @@
             },
             "memory_free": {
                 "name": "Memòria lliure"
+            },
+            "compose_total": {
+                "name": "Contenidors totals"
+            },
+            "compose_running": {
+                "name": "Contenidors en execució"
+            },
+            "compose_stopped": {
+                "name": "Contenidors aturats"
             }
         },
         "binary_sensor": {
@@ -181,6 +191,15 @@
             },
             "compose_stack_down": {
                 "name": "Pila {name}: Down"
+            },
+            "system_wol": {
+                "name": "Wake on LAN"
+            },
+            "compose_prune_images": {
+                "name": "Neteja imatges no utilitzades"
+            },
+            "compose_prune_containers": {
+                "name": "Neteja contenidors aturats"
             }
         },
         "update": {

@@ -22,7 +22,7 @@ jobs:
       - name: Lint with ruff
         run: ruff check custom_components tests
 
-      - name: Type-check with mypy
+      - name: Type-check with mypy (strict via pyproject.toml)
         run: mypy custom_components/openmediavault
 
       - name: Run unit tests (100% pass rate & >=95% coverage)
@@ -42,6 +42,24 @@ jobs:
           if tests == 0 or rate < 100.0:
               sys.exit('ABORT: 100% test pass rate required.')
           "
+
+  ha-core-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Home Assistant Core test harness
+        run: pip install pytest-homeassistant-custom-component mypy
+
+      - name: Type-check against real Home Assistant Core types
+        run: mypy custom_components/openmediavault
+
+      - name: Run real Home Assistant Core integration tests
+        run: pytest tests_ha_core -v --no-cov
 
   hassfest:
     runs-on: ubuntu-latest

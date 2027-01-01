@@ -70,7 +70,8 @@
             "basic_options": {
                 "data": {
                     "scan_interval": "Sökningsintervall",
-                    "smart_disable": "Inaktivera S.M.A.R.T."
+                    "smart_disable": "Inaktivera S.M.A.R.T.",
+                    "storage_scan_interval": "Sökningsintervall för lagring och S.M.A.R.T. (0 = samma som sökningsintervall)"
                 },
                 "title": "OpenMediaVault-alternativ",
                 "description": "Konfigurera integration"
@@ -117,6 +118,15 @@
             },
             "memory_free": {
                 "name": "Ledigt minne"
+            },
+            "compose_total": {
+                "name": "Containrar totalt"
+            },
+            "compose_running": {
+                "name": "Körande containrar"
+            },
+            "compose_stopped": {
+                "name": "Stoppade containrar"
             }
         },
         "binary_sensor": {
@@ -181,6 +191,15 @@
             },
             "compose_stack_down": {
                 "name": "{name}-stack: Down"
+            },
+            "system_wol": {
+                "name": "Wake on LAN"
+            },
+            "compose_prune_images": {
+                "name": "Rensa oanvända avbildningar"
+            },
+            "compose_prune_containers": {
+                "name": "Rensa stoppade containrar"
             }
         },
         "update": {

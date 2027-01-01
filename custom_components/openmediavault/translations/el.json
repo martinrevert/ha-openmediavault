@@ -70,7 +70,8 @@
             "basic_options": {
                 "data": {
                     "scan_interval": "Διάστημα σάρωσης",
-                    "smart_disable": "Απενεργοποίηση S.M.A.R.T."
+                    "smart_disable": "Απενεργοποίηση S.M.A.R.T.",
+                    "storage_scan_interval": "Διάστημα σάρωσης αποθήκευσης & S.M.A.R.T. (0 = ίδιο με το διάστημα σάρωσης)"
                 },
                 "title": "Επιλογές OpenMediaVault",
                 "description": "Διαμόρφωση ενσωμάτωσης"
@@ -117,6 +118,15 @@
             },
             "memory_free": {
                 "name": "Ελεύθερη μνήμη"
+            },
+            "compose_total": {
+                "name": "Σύνολο κοντέινερ"
+            },
+            "compose_running": {
+                "name": "Εκτελούμενα κοντέινερ"
+            },
+            "compose_stopped": {
+                "name": "Σταματημένα κοντέινερ"
             }
         },
         "binary_sensor": {
@@ -181,6 +191,15 @@
             },
             "compose_stack_down": {
                 "name": "Στοίβα {name}: Down"
+            },
+            "system_wol": {
+                "name": "Wake on LAN"
+            },
+            "compose_prune_images": {
+                "name": "Εκκαθάριση αχρησιμοποίητων εικόνων"
+            },
+            "compose_prune_containers": {
+                "name": "Εκκαθάριση σταματημένων κοντέινερ"
             }
         },
         "update": {

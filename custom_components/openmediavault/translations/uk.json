@@ -70,7 +70,8 @@
             "basic_options": {
                 "data": {
                     "scan_interval": "Інтервал опитування",
-                    "smart_disable": "Вимкнути S.M.A.R.T."
+                    "smart_disable": "Вимкнути S.M.A.R.T.",
+                    "storage_scan_interval": "Інтервал опитування сховища та S.M.A.R.T. (0 = як основний інтервал)"
                 },
                 "title": "Параметри OpenMediaVault",
                 "description": "Налаштувати інтеграцію"
@@ -117,6 +118,15 @@
             },
             "memory_free": {
                 "name": "Вільна пам'ять"
+            },
+            "compose_total": {
+                "name": "Усього контейнерів"
+            },
+            "compose_running": {
+                "name": "Запущених контейнерів"
+            },
+            "compose_stopped": {
+                "name": "Зупинених контейнерів"
             }
         },
         "binary_sensor": {
@@ -181,6 +191,15 @@
             },
             "compose_stack_down": {
                 "name": "Стек {name}: Down"
+            },
+            "system_wol": {
+                "name": "Wake on LAN"
+            },
+            "compose_prune_images": {
+                "name": "Очистити невикористані образи"
+            },
+            "compose_prune_containers": {
+                "name": "Очистити зупинені контейнери"
             }
         },
         "update": {

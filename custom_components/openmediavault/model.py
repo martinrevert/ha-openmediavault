@@ -122,6 +122,11 @@ def model_update_items(
         else:
             uid_data = omv_controller.data.get(uid_sensor.data_path, {})
             for uid in uid_data:
+                if (
+                    uid_sensor.key == "disk_smart_problem"
+                    and uid_data[uid].get("smart_supported") is False
+                ):
+                    continue
                 item_id = (
                     f"{inst}-{sensor}-{str(uid_data[uid].get(uid_sensor.data_reference, uid)).lower()}"
                 )

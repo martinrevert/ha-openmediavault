@@ -70,7 +70,8 @@
             "basic_options": {
                 "data": {
                     "scan_interval": "Scaninterval",
-                    "smart_disable": "S.M.A.R.T. uitschakelen"
+                    "smart_disable": "S.M.A.R.T. uitschakelen",
+                    "storage_scan_interval": "Opslag- & S.M.A.R.T.-scaninterval (0 = gelijk aan scaninterval)"
                 },
                 "title": "OpenMediaVault-opties",
                 "description": "Integratie configureren"
@@ -117,6 +118,15 @@
             },
             "memory_free": {
                 "name": "Vrij geheugen"
+            },
+            "compose_total": {
+                "name": "Containers totaal"
+            },
+            "compose_running": {
+                "name": "Actieve containers"
+            },
+            "compose_stopped": {
+                "name": "Gestopte containers"
             }
         },
         "binary_sensor": {
@@ -181,6 +191,15 @@
             },
             "compose_stack_down": {
                 "name": "{name} stack: Down"
+            },
+            "system_wol": {
+                "name": "Wake on LAN"
+            },
+            "compose_prune_images": {
+                "name": "Ongebruikte images opschonen"
+            },
+            "compose_prune_containers": {
+                "name": "Gestopte containers opschonen"
             }
         },
         "update": {

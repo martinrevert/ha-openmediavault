@@ -438,12 +438,15 @@ async def test_button_platform_and_stale_device_removal() -> None:
     ctrl.async_wait_bg_task = AsyncMock()
     added: list = []
     await button_async_setup_entry(hass, entry, added.extend)
-    assert len(added) == 11
+    assert len(added) == 14
     assert {b.unique_id for b in added} == {
         "omv-system_reboot",
         "omv-system_shutdown",
         "omv-system_standby",
+        "omv-system_wol",
         "omv-system_check_updates",
+        "omv-compose_prune_images",
+        "omv-compose_prune_containers",
         "omv-compose_start-portainer",
         "omv-compose_stop-portainer",
         "omv-compose_restart-portainer",
@@ -544,7 +547,11 @@ async def test_options_flow_steps() -> None:
     res_save = await handler.async_step_basic_options(
         {CONF_SCAN_INTERVAL: 120, CONF_SMART_DISABLE: True}
     )
-    assert res_save["data"] == {CONF_SCAN_INTERVAL: 120, CONF_SMART_DISABLE: True}
+    assert res_save["data"] == {
+        CONF_SCAN_INTERVAL: 120,
+        "storage_scan_interval": 0,
+        CONF_SMART_DISABLE: True,
+    }
 
 
 @pytest.mark.asyncio

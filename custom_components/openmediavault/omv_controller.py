@@ -31,8 +31,10 @@ from .apiparser import parse_api
 from .const import (
     CONF_SCAN_INTERVAL,
     CONF_SMART_DISABLE,
+    CONF_STORAGE_SCAN_INTERVAL,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_SMART_DISABLE,
+    DEFAULT_STORAGE_SCAN_INTERVAL,
     DOMAIN,
 )
 from .omv_api import OpenMediaVaultAPI
@@ -43,6 +45,50 @@ HWINFO_REFRESH_INTERVAL = 3600
 BG_TASK_POLL_INTERVAL = 3.0
 BG_TASK_TIMEOUT = 900.0
 BG_TASK_MAX_CONSECUTIVE_ERRORS = 20
+
+# Standardized SMART numeric ID -> canonical attribute name fallback (e.g. vendor SSD names)
+SMART_ID_FALLBACK: dict[int, str] = {
+    5: "Reallocated_Sector_Ct",
+    9: "Power_On_Hours",
+    12: "Power_Cycle_Count",
+    177: "Wear_Leveling_Count",
+    197: "Current_Pending_Sector",
+    198: "Offline_Uncorrectable",
+    199: "UDMA_CRC_Error_Count",
+    202: "Percent_Lifetime_Remain",
+    233: "Media_Wearout_Indicator",
+}
+
+SMART_UNSUPPORTED_PREFIXES = ("mmcblk", "sr", "bcache")
+
+
+def _sanitize_background_path(bg_filename: str) -> str:
+    """Validate OMV background task filename against path traversal."""
+    if not isinstance(bg_filename, str) or not bg_filename.strip():
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="update_failed",
+        )
+    parts = bg_filename.replace("\\", "/").split("/")
+    if ".." in parts:
+        _LOGGER.warning("Rejected unsafe background task path: %s", bg_filename)
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="update_failed",
+        )
+    return bg_filename
+
+
+def _parse_compose_health(status_text: str) -> str:
+    """Extract Docker container health state from its status string."""
+    lower = status_text.lower()
+    if "(healthy)" in lower:
+        return "healthy"
+    if "(unhealthy)" in lower:
+        return "unhealthy"
+    if "(health: starting)" in lower or "(starting)" in lower:
+        return "starting"
+    return "none"
 
 
 def _slugify(text: str) -> str:
@@ -166,6 +212,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             "kvm": {},
             "compose": {},
             "compose_stack": {},
+            "compose_summary": {},
             "raid": {},
             "apt": [],
         }
@@ -179,6 +226,8 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             config_entry.data[CONF_VERIFY_SSL],
         )
         self._last_hwinfo_refresh: float | None = None
+        self._last_storage_refresh: float | None = None
+        self.wol_mac: str | None = None
 
     @property
     def option_scan_interval(self) -> timedelta:
@@ -193,6 +242,15 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         """Config entry option smart disable."""
         return bool(
             self.config_entry.options.get(CONF_SMART_DISABLE, DEFAULT_SMART_DISABLE)
+        )
+
+    @property
+    def option_storage_scan_interval(self) -> int:
+        """Config entry option storage/SMART scan interval in seconds (0 = normal)."""
+        return int(
+            self.config_entry.options.get(
+                CONF_STORAGE_SCAN_INTERVAL, DEFAULT_STORAGE_SCAN_INTERVAL
+            )
         )
 
     async def async_reset(self) -> bool:
@@ -288,18 +346,25 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         self, bg_filename: str, timeout: float = BG_TASK_TIMEOUT
     ) -> None:
         """Wait for an OpenMediaVault background RPC process to finish."""
+        safe_filename = _sanitize_background_path(bg_filename)
         deadline = monotonic() + timeout
         consecutive_errors = 0
         while monotonic() < deadline:
             await asyncio.sleep(BG_TASK_POLL_INTERVAL)
             status = await self.api.async_query(
-                "Exec", "isRunning", {"filename": bg_filename}
+                "Exec", "isRunning", {"filename": safe_filename}
             )
             if isinstance(status, dict):
                 consecutive_errors = 0
                 if not status.get("running", False):
                     return
             else:
+                last_err = str(getattr(self.api, "last_error_body", "") or "")
+                if "Failed to execute command" in last_err:
+                    raise HomeAssistantError(
+                        translation_domain=DOMAIN,
+                        translation_key="update_failed",
+                    )
                 consecutive_errors += 1
                 if consecutive_errors >= BG_TASK_MAX_CONSECUTIVE_ERRORS:
                     raise HomeAssistantError(
@@ -371,13 +436,21 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             await self.async_get_hwinfo()
 
         if self.api.connected():
+            storage_interval = self.option_storage_scan_interval
+            need_storage_refresh = (
+                storage_interval <= 0
+                or self._last_storage_refresh is None
+                or not self.data["fs"]
+                or (now - self._last_storage_refresh) >= storage_interval
+            )
             tasks = [
-                self.async_get_fs(),
                 self.async_get_network(),
                 self.async_get_service(),
             ]
-            if not self.option_smart_disable:
-                tasks.append(self.async_get_smart())
+            if need_storage_refresh:
+                tasks.append(self.async_get_fs())
+                if not self.option_smart_disable:
+                    tasks.append(self.async_get_smart())
             if (
                 "openmediavault-kvm" in self.data["plugin"]
                 and self.data["plugin"]["openmediavault-kvm"]["installed"]
@@ -402,6 +475,8 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 self.data["apt"] = []
 
             await asyncio.gather(*tasks)
+            if need_storage_refresh and self.api.connected() and not self._partial_failure:
+                self._last_storage_refresh = now
 
         if not self.api.connected():
             if self.api.error == "wrong_login":
@@ -708,7 +783,15 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         self.data["hwinfo"]["cpuUsage"] = round(self.data["hwinfo"]["cpuUsage"], 1)
         mem_total = int(self.data["hwinfo"]["memTotal"])
         mem_used = int(self.data["hwinfo"]["memUsed"])
-        mem = (mem_used / mem_total) * 100 if mem_total > 0 else 0
+        raw_mem_util = raw_hwinfo.get("memUtilization")
+        if raw_mem_util is not None:
+            try:
+                util_f = float(raw_mem_util)
+                mem = util_f * 100.0 if util_f <= 1.0 else util_f
+            except (TypeError, ValueError):
+                mem = (mem_used / mem_total) * 100 if mem_total > 0 else 0.0
+        else:
+            mem = (mem_used / mem_total) * 100 if mem_total > 0 else 0.0
         self.data["hwinfo"]["memUsage"] = round(mem, 1)
         self.data["hwinfo"]["memUsedGB"] = round(mem_used / 1073741824, 1)
         self.data["hwinfo"]["memFreeGB"] = round(
@@ -731,6 +814,10 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         for entry in raw_disks:
             if isinstance(entry, dict):
                 entry["stable_id"] = _disk_stable_id(entry)
+                devname = str(entry.get("devicename") or "")
+                entry["smart_supported"] = not devname.startswith(
+                    SMART_UNSUPPORTED_PREFIXES
+                )
         self.data["disk"] = parse_api(
             data={},
             source=raw_disks,
@@ -748,6 +835,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 {"name": "israid", "type": "bool", "default": False},
                 {"name": "isroot", "type": "bool", "default": False},
                 {"name": "isreadonly", "type": "bool", "default": False},
+                {"name": "smart_supported", "type": "bool", "default": True},
             ],
             ensure_vals=[
                 {"name": "temperature", "default": 0},
@@ -758,10 +846,17 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 {"name": "Spin_Up_Time", "default": "unknown"},
                 {"name": "Start_Stop_Count", "default": "unknown"},
                 {"name": "Reallocated_Sector_Ct", "default": "unknown"},
+                {"name": "Power_On_Hours", "default": "unknown"},
+                {"name": "Power_Cycle_Count", "default": "unknown"},
                 {"name": "Seek_Error_Rate", "default": "unknown"},
                 {"name": "Load_Cycle_Count", "default": "unknown"},
+                {"name": "Current_Pending_Sector", "default": "unknown"},
+                {"name": "Offline_Uncorrectable", "default": "unknown"},
                 {"name": "UDMA_CRC_Error_Count", "default": "unknown"},
                 {"name": "Multi_Zone_Error_Rate", "default": "unknown"},
+                {"name": "Wear_Leveling_Count", "default": "unknown"},
+                {"name": "Percent_Lifetime_Remain", "default": "unknown"},
+                {"name": "Media_Wearout_Indicator", "default": "unknown"},
             ],
         )
 
@@ -808,50 +903,52 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             ):
                 continue
 
-            tmp_data = parse_api(
-                data={},
-                source=await self.api.async_query(
-                    "Smart",
-                    "getAttributes",
-                    {"devicefile": self.data["disk"][uid]["canonicaldevicefile"]},
-                ),
-                key="attrname",
-                vals=[
-                    {"name": "attrname"},
-                    {"name": "threshold", "default": 0},
-                    {"name": "rawvalue", "default": 0},
-                ],
+            raw_attrs = await self.api.async_query(
+                "Smart",
+                "getAttributes",
+                {"devicefile": self.data["disk"][uid]["canonicaldevicefile"]},
             )
-            if not tmp_data:
+            if not isinstance(raw_attrs, list) or not raw_attrs:
                 continue
 
-            vals = [
+            tracked_attrs = {
                 "Raw_Read_Error_Rate",
                 "Spin_Up_Time",
                 "Start_Stop_Count",
                 "Reallocated_Sector_Ct",
+                "Power_On_Hours",
+                "Power_Cycle_Count",
                 "Seek_Error_Rate",
                 "Load_Cycle_Count",
+                "Current_Pending_Sector",
+                "Offline_Uncorrectable",
                 "UDMA_CRC_Error_Count",
                 "Multi_Zone_Error_Rate",
-            ]
-
-            for tmp_val in vals:
-                if tmp_val in tmp_data:
-                    if (
-                        isinstance(tmp_data[tmp_val]["rawvalue"], str)
-                        and " " in tmp_data[tmp_val]["rawvalue"]
-                    ):
-                        tmp_data[tmp_val]["rawvalue"] = tmp_data[tmp_val][
-                            "rawvalue"
-                        ].split(" ")[0]
-
-                    self.data["disk"][uid][tmp_val] = tmp_data[tmp_val]["rawvalue"]
+                "Wear_Leveling_Count",
+                "Percent_Lifetime_Remain",
+                "Media_Wearout_Indicator",
+            }
+            for attr in raw_attrs:
+                if not isinstance(attr, dict):
+                    continue
+                attr_name = str(attr.get("attrname") or "")
+                if attr_name not in tracked_attrs:
+                    try:
+                        attr_id = int(attr.get("id", -1))
+                    except (TypeError, ValueError):
+                        attr_id = -1
+                    attr_name = SMART_ID_FALLBACK.get(attr_id, "")
+                if not attr_name:
+                    continue
+                raw_val = attr.get("rawvalue", 0)
+                if isinstance(raw_val, str) and " " in raw_val:
+                    raw_val = raw_val.split(" ")[0]
+                self.data["disk"][uid][attr_name] = raw_val
 
         for uid, disk in self.data["disk"].items():
             # OMV explicitly marks virtual/unmonitored devices with monitor=false;
             # keep them visible for telemetry but do not raise a SMART problem.
-            if not disk.get("monitor", True):
+            if not disk.get("monitor", True) or not disk.get("smart_supported", True):
                 disk["smart_problem"] = False
                 continue
 
@@ -866,11 +963,19 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 "SELF_ASSESSMENT_NOT_SUPPORTED",
                 "NOT_SUPPORTED",
             )
-            try:
-                reallocated = int(disk.get("Reallocated_Sector_Ct", 0))
-            except (TypeError, ValueError):
-                reallocated = 0
-            disk["smart_problem"] = bad_status or reallocated > 0
+            bad_sectors = False
+            for counter_key in (
+                "Reallocated_Sector_Ct",
+                "Current_Pending_Sector",
+                "Offline_Uncorrectable",
+            ):
+                try:
+                    if int(disk.get(counter_key, 0)) > 0:
+                        bad_sectors = True
+                        break
+                except (TypeError, ValueError):
+                    pass
+            disk["smart_problem"] = bad_status or bad_sectors
 
     # ---------------------------
     #   async_get_fs
@@ -997,6 +1102,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 {"name": "mtu", "default": 0},
                 {"name": "link", "type": "bool", "default": False},
                 {"name": "wol", "type": "bool", "default": False},
+                {"name": "macaddress", "default": ""},
                 {"name": "rx-current", "source": "stats/rx_bytes", "default": 0.0},
                 {"name": "tx-current", "source": "stats/tx_bytes", "default": 0.0},
             ],
@@ -1038,6 +1144,20 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 delta_rx / self.option_scan_interval.seconds, 2
             )
             self.data["network"][uid]["rx-previous"] = current_rx
+
+        # Remember best MAC address for Wake-on-LAN (prefer NIC with wol=True)
+        fallback_mac: str | None = None
+        for vals in self.data["network"].values():
+            mac = str(vals.get("macaddress") or "").strip()
+            if len(re.sub(r"[^0-9a-fA-F]", "", mac)) == 12:
+                if vals.get("wol"):
+                    self.wol_mac = mac
+                    break
+                if fallback_mac is None:
+                    fallback_mac = mac
+        else:
+            if fallback_mac is not None:
+                self.wol_mac = fallback_mac
 
     # ---------------------------
     #   async_get_kvm
@@ -1091,8 +1211,22 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 {"name": "service", "default": "unknown"},
                 {"name": "created", "default": "unknown"},
                 {"name": "state", "default": "unknown"},
+                {"name": "status", "default": ""},
             ],
         )
+        running = 0
+        for container in self.data["compose"].values():
+            container["health"] = _parse_compose_health(
+                str(container.get("status", ""))
+            )
+            if str(container.get("state", "")).lower() == "running":
+                running += 1
+        total = len(self.data["compose"])
+        self.data["compose_summary"] = {
+            "total": total,
+            "running": running,
+            "stopped": total - running,
+        }
 
     async def async_get_compose_stacks(self) -> None:
         """Get OMV compose files/stacks via compose.getFileList."""

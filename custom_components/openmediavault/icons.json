@@ -1,0 +1,173 @@
+{
+    "entity": {
+        "sensor": {
+            "cpu_load": {
+                "default": "mdi:speedometer"
+            },
+            "cpu_load_1m": {
+                "default": "mdi:speedometer"
+            },
+            "cpu_load_5m": {
+                "default": "mdi:speedometer"
+            },
+            "cpu_load_15m": {
+                "default": "mdi:speedometer"
+            },
+            "cpu_temperature": {
+                "default": "mdi:thermometer"
+            },
+            "memory": {
+                "default": "mdi:memory"
+            },
+            "memory_used": {
+                "default": "mdi:memory"
+            },
+            "memory_free": {
+                "default": "mdi:memory"
+            },
+            "uptime": {
+                "default": "mdi:clock-outline"
+            },
+            "fs_available": {
+                "default": "mdi:harddisk"
+            },
+            "network_tx": {
+                "default": "mdi:upload-network-outline"
+            },
+            "network_rx": {
+                "default": "mdi:download-network-outline"
+            },
+            "raid_progress": {
+                "default": "mdi:progress-wrench"
+            },
+            "compose_total": {
+                "default": "mdi:docker"
+            },
+            "compose_running": {
+                "default": "mdi:play-circle-outline"
+            },
+            "compose_stopped": {
+                "default": "mdi:stop-circle-outline"
+            }
+        },
+        "binary_sensor": {
+            "reboot_pending": {
+                "default": "mdi:restart-alert"
+            },
+            "config_dirty": {
+                "default": "mdi:content-save-alert"
+            },
+            "disk_smart_problem": {
+                "default": "mdi:harddisk",
+                "state": {
+                    "on": "mdi:harddisk-remove"
+                }
+            },
+            "service": {
+                "default": "mdi:cog-off",
+                "state": {
+                    "on": "mdi:cog"
+                }
+            },
+            "raid_problem": {
+                "default": "mdi:check-circle",
+                "state": {
+                    "on": "mdi:alert-circle"
+                }
+            },
+            "network_link": {
+                "default": "mdi:ethernet-off",
+                "state": {
+                    "on": "mdi:ethernet"
+                }
+            }
+        },
+        "button": {
+            "system_reboot": {
+                "default": "mdi:restart"
+            },
+            "system_shutdown": {
+                "default": "mdi:power"
+            },
+            "system_standby": {
+                "default": "mdi:power-sleep"
+            },
+            "system_wol": {
+                "default": "mdi:lan-connect"
+            },
+            "system_check_updates": {
+                "default": "mdi:package-up"
+            },
+            "compose_start": {
+                "default": "mdi:play"
+            },
+            "compose_stop": {
+                "default": "mdi:stop"
+            },
+            "compose_restart": {
+                "default": "mdi:restart"
+            },
+            "compose_stack_pull": {
+                "default": "mdi:cloud-download"
+            },
+            "compose_stack_up": {
+                "default": "mdi:arrow-up-bold-box-outline"
+            },
+            "compose_stack_down": {
+                "default": "mdi:arrow-down-bold-box-outline"
+            },
+            "compose_prune_images": {
+                "default": "mdi:broom"
+            },
+            "compose_prune_containers": {
+                "default": "mdi:delete-sweep-outline"
+            },
+            "kvm_start": {
+                "default": "mdi:play"
+            },
+            "kvm_stop": {
+                "default": "mdi:stop"
+            },
+            "kvm_restart": {
+                "default": "mdi:restart"
+            },
+            "kvm_snapshot": {
+                "default": "mdi:camera-burst"
+            }
+        },
+        "update": {
+            "system_updates": {
+                "default": "mdi:package-up"
+            }
+        }
+    },
+    "services": {
+        "system_reboot": {
+            "service": "mdi:restart"
+        },
+        "system_shutdown": {
+            "service": "mdi:power"
+        },
+        "kvm_start": {
+            "service": "mdi:play"
+        },
+        "kvm_stop": {
+            "service": "mdi:stop"
+        },
+        "kvm_restart": {
+            "service": "mdi:restart"
+        },
+        "kvm_snapshot": {
+            "service": "mdi:camera-burst"
+        },
+        "compose_start": {
+            "service": "mdi:play"
+        },
+        "compose_stop": {
+            "service": "mdi:stop"
+        },
+        "compose_restart": {
+            "service": "mdi:restart"
+        }
+    }
+}

@@ -115,12 +115,12 @@ jobs:
       - name: Lint with ruff
         run: ruff check custom_components tests
 
-      - name: Type-check with mypy
+      - name: Type-check with mypy (strict via pyproject.toml)
         run: mypy custom_components/openmediavault
 
-      - name: Enforce 100% test pass rate and >=85% coverage
+      - name: Enforce 100% test pass rate and >=95% coverage
         run: |
-          pytest -v --cov=custom_components/openmediavault --cov-report=term-missing --cov-fail-under=85 --junitxml=junit.xml
+          pytest -v --cov=custom_components/openmediavault --cov-report=term-missing --cov-fail-under=95 --junitxml=junit.xml
           python3 - <<'PY'
           import sys
           import xml.etree.ElementTree as ET
@@ -142,16 +142,33 @@ jobs:
       - name: Validate with hassfest
         uses: home-assistant/actions/hassfest@master
 
-      # -----------------------------------------------------------------------
-      # HACS validation gate (disabled for now — uncomment for HACS releases)
-      # -----------------------------------------------------------------------
-      # - name: Validate with HACS
-      #   uses: hacs/action@main
-      #   with:
-      #     category: integration
+      - name: Validate with HACS
+        uses: hacs/action@main
+        with:
+          category: integration
+
+  ha-core-verify:
+    needs: evaluate
+    if: needs.evaluate.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Home Assistant Core test harness
+        run: pip install pytest-homeassistant-custom-component mypy
+
+      - name: Type-check against real Home Assistant Core types
+        run: mypy custom_components/openmediavault
+
+      - name: Run real Home Assistant Core integration tests
+        run: pytest tests_ha_core -v --no-cov
 
   release:
-    needs: [evaluate, verify]
+    needs: [evaluate, verify, ha-core-verify]
     if: needs.evaluate.outputs.should_release == 'true'
     runs-on: ubuntu-latest
     steps:

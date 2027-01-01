@@ -70,7 +70,8 @@
             "basic_options": {
                 "data": {
                     "scan_interval": "Tarama aralığı",
-                    "smart_disable": "S.M.A.R.T. devre dışı bırak"
+                    "smart_disable": "S.M.A.R.T. devre dışı bırak",
+                    "storage_scan_interval": "Depolama ve S.M.A.R.T. tarama aralığı (0 = tarama aralığıyla aynı)"
                 },
                 "title": "OpenMediaVault seçenekleri",
                 "description": "Entegrasyonu yapılandır"
@@ -117,6 +118,15 @@
             },
             "memory_free": {
                 "name": "Boş bellek"
+            },
+            "compose_total": {
+                "name": "Toplam kapsayıcı"
+            },
+            "compose_running": {
+                "name": "Çalışan kapsayıcılar"
+            },
+            "compose_stopped": {
+                "name": "Durdurulan kapsayıcılar"
             }
         },
         "binary_sensor": {
@@ -181,6 +191,15 @@
             },
             "compose_stack_down": {
                 "name": "{name} yığını: Down"
+            },
+            "system_wol": {
+                "name": "Wake on LAN"
+            },
+            "compose_prune_images": {
+                "name": "Kullanılmayan imajları temizle"
+            },
+            "compose_prune_containers": {
+                "name": "Durdurulan kapsayıcıları temizle"
             }
         },
         "update": {

@@ -70,7 +70,8 @@
             "basic_options": {
                 "data": {
                     "scan_interval": "掃描間隔",
-                    "smart_disable": "停用 S.M.A.R.T."
+                    "smart_disable": "停用 S.M.A.R.T.",
+                    "storage_scan_interval": "儲存與 S.M.A.R.T. 掃描間隔（0 = 與掃描間隔相同）"
                 },
                 "title": "OpenMediaVault 選項",
                 "description": "設定整合"
@@ -117,6 +118,15 @@
             },
             "memory_free": {
                 "name": "可用記憶體"
+            },
+            "compose_total": {
+                "name": "容器總數"
+            },
+            "compose_running": {
+                "name": "執行中的容器"
+            },
+            "compose_stopped": {
+                "name": "已停止的容器"
             }
         },
         "binary_sensor": {
@@ -181,6 +191,15 @@
             },
             "compose_stack_down": {
                 "name": "{name} 堆疊：停止"
+            },
+            "system_wol": {
+                "name": "網路喚醒 (Wake on LAN)"
+            },
+            "compose_prune_images": {
+                "name": "清理未使用的映像檔"
+            },
+            "compose_prune_containers": {
+                "name": "清理已停止的容器"
             }
         },
         "update": {

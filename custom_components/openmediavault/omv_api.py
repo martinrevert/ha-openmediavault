@@ -74,6 +74,7 @@ class OpenMediaVaultAPI:
         self._connected = False
         self._reconnected = False
         self.error: str | int | None = None
+        self.last_error_body: str = ""
         self.connection_error_reported = False
 
     def _detach_session(self) -> None:
@@ -294,6 +295,7 @@ class OpenMediaVaultAPI:
         status_code: int | None = None
         body_text = ""
         data: dict[str, Any] | None = None
+        self.last_error_body = ""
 
         try:
             _LOGGER.debug(
@@ -319,8 +321,11 @@ class OpenMediaVaultAPI:
             if status_code == 200:
                 data = json.loads(body_text)
                 _LOGGER.debug("OpenMediaVault %s query response: %s", self._host, data)
+                if isinstance(data, dict) and data.get("error"):
+                    self.last_error_body = body_text
             else:
                 error = True
+                self.last_error_body = body_text
 
         except (aiohttp.ClientError, TimeoutError, ValueError) as api_error:
             _LOGGER.warning("OpenMediaVault %s unable to fetch data", self._host)

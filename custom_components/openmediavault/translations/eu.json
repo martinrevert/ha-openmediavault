@@ -70,7 +70,8 @@
             "basic_options": {
                 "data": {
                     "scan_interval": "Eskaneatze-tartea",
-                    "smart_disable": "Desgaitu S.M.A.R.T."
+                    "smart_disable": "Desgaitu S.M.A.R.T.",
+                    "storage_scan_interval": "Biltegiratze eta S.M.A.R.T. eskaneatze-tartea (0 = eskaneatze-tarte bera)"
                 },
                 "title": "OpenMediaVault aukerak",
                 "description": "Konfiguratu integrazioa"
@@ -117,6 +118,15 @@
             },
             "memory_free": {
                 "name": "Memoria librea"
+            },
+            "compose_total": {
+                "name": "Edukiontziak guztira"
+            },
+            "compose_running": {
+                "name": "Martxan dauden edukiontziak"
+            },
+            "compose_stopped": {
+                "name": "Gelditutako edukiontziak"
             }
         },
         "binary_sensor": {
@@ -181,6 +191,15 @@
             },
             "compose_stack_down": {
                 "name": "{name} pila: Down"
+            },
+            "system_wol": {
+                "name": "Wake on LAN"
+            },
+            "compose_prune_images": {
+                "name": "Garbitu erabili gabeko irudiak"
+            },
+            "compose_prune_containers": {
+                "name": "Garbitu gelditutako edukiontziak"
             }
         },
         "update": {

@@ -25,12 +25,19 @@ DEFAULT_SSL_VERIFY = True
 
 CONF_SCAN_INTERVAL = "scan_interval"
 DEFAULT_SCAN_INTERVAL = 60
+CONF_STORAGE_SCAN_INTERVAL = "storage_scan_interval"
+DEFAULT_STORAGE_SCAN_INTERVAL = 0
 CONF_SMART_DISABLE = "smart_disable"
 DEFAULT_SMART_DISABLE = False
 
 TO_REDACT = {
     "username",
     "password",
+    "serialnumber",
+    "address",
+    "netmask",
+    "gateway",
+    "macaddress",
 }
 
 

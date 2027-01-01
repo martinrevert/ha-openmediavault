@@ -70,6 +70,7 @@
             "basic_options": {
                 "data": {
                     "scan_interval": "Scan interval",
+                    "storage_scan_interval": "Storage & S.M.A.R.T. scan interval (0 = same as scan interval)",
                     "smart_disable": "Disable S.M.A.R.T."
                 },
                 "title": "OpenMediaVault options",
@@ -117,6 +118,15 @@
             },
             "raid_progress": {
                 "name": "{name} progress"
+            },
+            "compose_total": {
+                "name": "Containers total"
+            },
+            "compose_running": {
+                "name": "Containers running"
+            },
+            "compose_stopped": {
+                "name": "Containers stopped"
             }
         },
         "binary_sensor": {
@@ -149,6 +159,9 @@
             "system_standby": {
                 "name": "Standby"
             },
+            "system_wol": {
+                "name": "Wake on LAN"
+            },
             "system_check_updates": {
                 "name": "Check for updates"
             },
@@ -169,6 +182,12 @@
             },
             "compose_stack_down": {
                 "name": "{name} stack: Down"
+            },
+            "compose_prune_images": {
+                "name": "Prune unused images"
+            },
+            "compose_prune_containers": {
+                "name": "Prune stopped containers"
             },
             "kvm_start": {
                 "name": "{name}: Start"

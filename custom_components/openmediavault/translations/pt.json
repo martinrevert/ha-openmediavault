@@ -70,7 +70,8 @@
             "basic_options": {
                 "data": {
                     "scan_interval": "Intervalo de atualização",
-                    "smart_disable": "Desativar S.M.A.R.T."
+                    "smart_disable": "Desativar S.M.A.R.T.",
+                    "storage_scan_interval": "Intervalo de verificação de armazenamento e S.M.A.R.T. (0 = igual ao intervalo de verificação)"
                 },
                 "title": "Opções do OpenMediaVault",
                 "description": "Configurar integração"
@@ -117,6 +118,15 @@
             },
             "memory_free": {
                 "name": "Memória livre"
+            },
+            "compose_total": {
+                "name": "Contentores totais"
+            },
+            "compose_running": {
+                "name": "Contentores em execução"
+            },
+            "compose_stopped": {
+                "name": "Contentores parados"
             }
         },
         "binary_sensor": {
@@ -181,6 +191,15 @@
             },
             "compose_stack_down": {
                 "name": "Stack {name}: Down"
+            },
+            "system_wol": {
+                "name": "Wake on LAN"
+            },
+            "compose_prune_images": {
+                "name": "Limpar imagens não utilizadas"
+            },
+            "compose_prune_containers": {
+                "name": "Limpar contentores parados"
             }
         },
         "update": {

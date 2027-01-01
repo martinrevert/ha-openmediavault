@@ -70,7 +70,8 @@
             "basic_options": {
                 "data": {
                     "scan_interval": "Lekérdezési időköz",
-                    "smart_disable": "S.M.A.R.T. letiltása"
+                    "smart_disable": "S.M.A.R.T. letiltása",
+                    "storage_scan_interval": "Tárhely és S.M.A.R.T. lekérdezési időköz (0 = azonos a lekérdezési időközzel)"
                 },
                 "title": "OpenMediaVault beállítások",
                 "description": "Integráció konfigurálása"
@@ -117,6 +118,15 @@
             },
             "memory_free": {
                 "name": "Szabad memória"
+            },
+            "compose_total": {
+                "name": "Összes konténer"
+            },
+            "compose_running": {
+                "name": "Futó konténerek"
+            },
+            "compose_stopped": {
+                "name": "Leállított konténerek"
             }
         },
         "binary_sensor": {
@@ -181,6 +191,15 @@
             },
             "compose_stack_down": {
                 "name": "{name} stack: Down"
+            },
+            "system_wol": {
+                "name": "Wake on LAN"
+            },
+            "compose_prune_images": {
+                "name": "Használatlan képfájlok törlése"
+            },
+            "compose_prune_containers": {
+                "name": "Leállított konténerek törlése"
             }
         },
         "update": {

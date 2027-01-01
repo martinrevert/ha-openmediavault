@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
+import socket
 
 from homeassistant.components.button import (
     ButtonDeviceClass,
@@ -151,6 +153,36 @@ COMPOSE_STACK_BUTTON_DESCRIPTIONS: tuple[OMVButtonEntityDescription, ...] = (
     ),
 )
 
+COMPOSE_PRUNE_BUTTON_DESCRIPTIONS: tuple[OMVButtonEntityDescription, ...] = (
+    OMVButtonEntityDescription(
+        key="compose_prune_images",
+        translation_key="compose_prune_images",
+        icon="mdi:broom",
+        entity_category=EntityCategory.CONFIG,
+        rpc_service="compose",
+        rpc_method="image prune",
+    ),
+    OMVButtonEntityDescription(
+        key="compose_prune_containers",
+        translation_key="compose_prune_containers",
+        icon="mdi:delete-sweep-outline",
+        entity_category=EntityCategory.CONFIG,
+        rpc_service="compose",
+        rpc_method="container prune",
+    ),
+)
+
+
+def _send_wol_packet(mac_address: str) -> None:
+    """Broadcast a Wake-on-LAN magic packet for the given MAC address."""
+    mac_hex = re.sub(r"[^0-9a-fA-F]", "", mac_address)
+    if len(mac_hex) != 12:
+        raise ValueError(f"Invalid MAC address: {mac_address}")
+    payload = b"\xff" * 6 + bytes.fromhex(mac_hex) * 16
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        sock.sendto(payload, ("255.255.255.255", 9))
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -160,18 +192,32 @@ async def async_setup_entry(
     """Set up OpenMediaVault button entities."""
     inst = config_entry.data[CONF_NAME]
     controller = config_entry.runtime_data
-    async_add_entities(
+    system_buttons: list[ButtonEntity] = [
         OMVSystemButton(inst, controller, description)
         for description in BUTTON_DESCRIPTIONS
-    )
+    ]
+    system_buttons.append(OMVWakeOnLANButton(inst, controller))
+    async_add_entities(system_buttons)
 
     registered_compose: dict[str, OMVComposeButton] = {}
     registered_compose_stack: dict[str, OMVComposeStackButton] = {}
+    registered_compose_prune: dict[str, OMVComposePruneButton] = {}
     registered_kvm: dict[str, OMVKVMButton] = {}
 
     @callback
     def _sync_dynamic_buttons() -> None:
         new_entities: list[ButtonEntity] = []
+        compose_installed = bool(
+            controller.data.get("plugin", {})
+            .get("openmediavault-compose", {})
+            .get("installed")
+        )
+        if compose_installed or controller.data.get("compose"):
+            for description in COMPOSE_PRUNE_BUTTON_DESCRIPTIONS:
+                if description.key not in registered_compose_prune:
+                    pbtn = OMVComposePruneButton(inst, controller, description)
+                    registered_compose_prune[description.key] = pbtn
+                    new_entities.append(pbtn)
         for uid in controller.data.get("compose", {}):
             for description in COMPOSE_BUTTON_DESCRIPTIONS:
                 key = f"{description.key}-{uid}"
@@ -467,6 +513,110 @@ class OMVComposeStackButton(CoordinatorEntity[OMVControllerData], ButtonEntity):
                 "command": self.entity_description.rpc_method,
                 "command2": "",
             },
+        )
+        if isinstance(bg_filename, str) and bg_filename:
+            await self._ctrl.async_wait_bg_task(bg_filename)
+        await self.coordinator.async_request_refresh()
+
+
+class OMVWakeOnLANButton(CoordinatorEntity[OMVControllerData], ButtonEntity):
+    """Wake-on-LAN button for waking an offline/standby OpenMediaVault server."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "system_wol"
+    _attr_icon = "mdi:lan-connect"
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, inst: str, controller: OMVControllerData) -> None:
+        """Initialize the Wake-on-LAN button."""
+        super().__init__(controller)
+        self._inst = inst
+        self._ctrl = controller
+        self._attr_unique_id = f"{inst.lower()}-system_wol"
+        controller.active_unique_ids.add(self._attr_unique_id)
+
+    @property
+    def available(self) -> bool:
+        """Remain available even when OMV is offline as long as a MAC is known."""
+        wol_mac = getattr(self._ctrl, "wol_mac", None)
+        return isinstance(wol_mac, str) and bool(wol_mac)
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Attach button to the main OpenMediaVault System device."""
+        raw_sys = getattr(self._ctrl, "system_identifier", None)
+        sys_key = (
+            raw_sys
+            if isinstance(raw_sys, str) and raw_sys
+            else str(self._ctrl.data.get("hwinfo", {}).get("hostname", self._inst))
+        )
+        protocol = (
+            "https" if self._ctrl.config_entry.data.get(CONF_SSL, False) else "http"
+        )
+        target_name = f"{self._ctrl.instance_name} System"
+        self._ctrl.device_names[(DOMAIN, sys_key)] = target_name
+        return DeviceInfo(
+            connections={(DOMAIN, sys_key)},
+            identifiers={(DOMAIN, sys_key)},
+            name=target_name,
+            manufacturer="OpenMediaVault",
+            model=self._ctrl.omv_model,
+            sw_version=self._ctrl.omv_version,
+            configuration_url=f"{protocol}://{self._ctrl.config_entry.data[CONF_HOST]}",
+        )
+
+    async def async_press(self) -> None:
+        """Send a Wake-on-LAN magic packet to the server's MAC address."""
+        wol_mac = getattr(self._ctrl, "wol_mac", None)
+        if not isinstance(wol_mac, str) or not wol_mac:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="not_connected",
+            )
+        await self.hass.async_add_executor_job(_send_wol_packet, wol_mac)
+
+
+class OMVComposePruneButton(CoordinatorEntity[OMVControllerData], ButtonEntity):
+    """Prune unused Docker images or containers via openmediavault-compose."""
+
+    entity_description: OMVButtonEntityDescription
+    _attr_has_entity_name = True
+
+    def __init__(
+        self,
+        inst: str,
+        controller: OMVControllerData,
+        description: OMVButtonEntityDescription,
+    ) -> None:
+        """Initialize the Docker Compose prune button."""
+        super().__init__(controller)
+        self.entity_description = description
+        self._inst = inst
+        self._ctrl = controller
+        self._attr_unique_id = f"{inst.lower()}-{description.key}"
+        controller.active_unique_ids.add(self._attr_unique_id)
+
+    @property
+    def available(self) -> bool:
+        """Return True when the coordinator is connected."""
+        return super().available and self._ctrl.connected()
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Attach button to the OpenMediaVault Compose device."""
+        return build_subdevice_info(self._ctrl, self._inst, "Compose")
+
+    async def async_press(self) -> None:
+        """Execute compose.doPrune and wait for the background job."""
+        if not self._ctrl.connected():
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="not_connected",
+            )
+        bg_filename = await self._ctrl.api.async_query(
+            "compose",
+            "doPrune",
+            {"command": self.entity_description.rpc_method},
         )
         if isinstance(bg_filename, str) and bg_filename:
             await self._ctrl.async_wait_bg_task(bg_filename)

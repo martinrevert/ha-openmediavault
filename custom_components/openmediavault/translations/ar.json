@@ -70,7 +70,8 @@
             "basic_options": {
                 "data": {
                     "scan_interval": "الفاصل الزمني للفحص",
-                    "smart_disable": "تعطيل S.M.A.R.T."
+                    "smart_disable": "تعطيل S.M.A.R.T.",
+                    "storage_scan_interval": "فاصل فحص التخزين و S.M.A.R.T. (0 = نفس فاصل الفحص)"
                 },
                 "title": "خيارات OpenMediaVault",
                 "description": "تهيئة التكامل"
@@ -117,6 +118,15 @@
             },
             "memory_free": {
                 "name": "الذاكرة الحرة"
+            },
+            "compose_total": {
+                "name": "إجمالي الحاويات"
+            },
+            "compose_running": {
+                "name": "الحاويات قيد التشغيل"
+            },
+            "compose_stopped": {
+                "name": "الحاويات المتوقفة"
             }
         },
         "binary_sensor": {
@@ -181,6 +191,15 @@
             },
             "compose_stack_down": {
                 "name": "حزمة {name}: إيقاف"
+            },
+            "system_wol": {
+                "name": "Wake on LAN"
+            },
+            "compose_prune_images": {
+                "name": "تنظيف الصور غير المستخدمة"
+            },
+            "compose_prune_containers": {
+                "name": "تنظيف الحاويات المتوقفة"
             }
         },
         "update": {

@@ -36,12 +36,14 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from .const import (
     CONF_SCAN_INTERVAL,
     CONF_SMART_DISABLE,
+    CONF_STORAGE_SCAN_INTERVAL,
     DEFAULT_DEVICE_NAME,
     DEFAULT_HOST,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_SMART_DISABLE,
     DEFAULT_SSL,
     DEFAULT_SSL_VERIFY,
+    DEFAULT_STORAGE_SCAN_INTERVAL,
     DEFAULT_USERNAME,
     DOMAIN,
 )
@@ -321,6 +323,11 @@ class OMVOptionsFlowHandler(OptionsFlow):
         if user_input is not None:
             options = dict(self.config_entry.options)
             options[CONF_SCAN_INTERVAL] = int(user_input[CONF_SCAN_INTERVAL])
+            options[CONF_STORAGE_SCAN_INTERVAL] = int(
+                user_input.get(
+                    CONF_STORAGE_SCAN_INTERVAL, DEFAULT_STORAGE_SCAN_INTERVAL
+                )
+            )
             options[CONF_SMART_DISABLE] = bool(user_input[CONF_SMART_DISABLE])
             return self.async_create_entry(title="", data=options)
 
@@ -338,6 +345,20 @@ class OMVOptionsFlowHandler(OptionsFlow):
                         NumberSelectorConfig(
                             min=10,
                             max=3600,
+                            step=1,
+                            mode=NumberSelectorMode.BOX,
+                            unit_of_measurement="s",
+                        )
+                    ),
+                    vol.Optional(
+                        CONF_STORAGE_SCAN_INTERVAL,
+                        default=self.config_entry.options.get(
+                            CONF_STORAGE_SCAN_INTERVAL, DEFAULT_STORAGE_SCAN_INTERVAL
+                        ),
+                    ): NumberSelector(
+                        NumberSelectorConfig(
+                            min=0,
+                            max=86400,
                             step=1,
                             mode=NumberSelectorMode.BOX,
                             unit_of_measurement="s",
