@@ -140,6 +140,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         self.device_names: dict[tuple[str, str], str] = {}
         self.previous_device_names: set[str] = set()
         self.system_device_id: str | None = None
+        self.system_identifier: str | None = None
         self._known_version: str | None = None
         self._partial_failure: bool = False
         self.host = config_entry.data[CONF_HOST]
@@ -414,6 +415,13 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
     # ---------------------------
     #   OMV version identification
     # ---------------------------
+    @property
+    def system_device_key(self) -> str:
+        """Return unique identifier for this instance's System device."""
+        if self.system_identifier:
+            return self.system_identifier
+        return str(self.data.get("hwinfo", {}).get("hostname", self.instance_name))
+
     @property
     def omv_version(self) -> str:
         """Return the full OMV version string, e.g. ``8.8.3-1 (Synchrony)``."""

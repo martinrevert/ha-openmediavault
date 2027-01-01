@@ -206,10 +206,15 @@ class OMVEntity(CoordinatorEntity[OMVControllerData]):
         dev_connection = DOMAIN
         dev_connection_value = f"{self._inst}_{self.entity_description.ha_group}"
         dev_group = self.entity_description.ha_group
-        hostname = self._ctrl.data.get("hwinfo", {}).get("hostname", self._inst)
+        raw_sys = getattr(self._ctrl, "system_identifier", None)
+        sys_key = (
+            raw_sys
+            if isinstance(raw_sys, str) and raw_sys
+            else self._ctrl.data.get("hwinfo", {}).get("hostname", self._inst)
+        )
 
         if self.entity_description.ha_group == "System":
-            dev_connection_value = hostname
+            dev_connection_value = str(sys_key)
 
         if self.entity_description.ha_group.startswith("data__"):
             dev_group = self.entity_description.ha_group[6:]
@@ -322,14 +327,19 @@ def build_subdevice_info(
     conn_val = dev_connection_value or f"{inst}_{dev_group}"
     target_name = f"{ctrl.instance_name} {dev_group}"
     ctrl.device_names[(dev_connection, conn_val)] = target_name
-    hostname = ctrl.data.get("hwinfo", {}).get("hostname", inst)
+    raw_sys = getattr(ctrl, "system_identifier", None)
+    sys_key = (
+        raw_sys
+        if isinstance(raw_sys, str) and raw_sys
+        else ctrl.data.get("hwinfo", {}).get("hostname", inst)
+    )
 
     extra: dict[str, Any] = {}
     sys_dev_id = getattr(ctrl, "system_device_id", None)
     if _SUPPORTS_VIA_DEVICE_ID and isinstance(sys_dev_id, str) and sys_dev_id:
         extra["via_device_id"] = sys_dev_id
     else:
-        extra["via_device"] = (DOMAIN, f"{hostname}")
+        extra["via_device"] = (DOMAIN, f"{sys_key}")
 
     return DeviceInfo(
         connections={(dev_connection, conn_val)},

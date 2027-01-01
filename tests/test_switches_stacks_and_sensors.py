@@ -292,3 +292,74 @@ def test_optional_disabled_by_default_sensors_and_fs_readonly_entity() -> None:
     assert net_desc.entity_registry_enabled_default is False
     net_ent = OMVBinarySensor("OMV", "eth0", ctrl, net_desc)
     assert net_ent.is_on is True
+
+
+@pytest.mark.asyncio
+async def test_multi_nas_services_and_duplicate_hostname_isolation() -> None:
+    """Multiple OMV instances get isolated Services and duplicate-hostname System devices."""
+    from unittest.mock import patch
+
+    from custom_components.openmediavault import async_setup_entry
+    from custom_components.openmediavault.const import DOMAIN
+
+    ctrl1 = _make_ctrl()
+    ctrl1.instance_name = "NAS1"
+    ctrl1.system_identifier = None
+    ctrl1.data["service"] = {"ssh": {"name": "ssh", "title": "SSH", "running": True}}
+    ctrl2 = _make_ctrl()
+    ctrl2.instance_name = "NAS2"
+    ctrl2.system_identifier = None
+    ctrl2.data["service"] = {"ssh": {"name": "ssh", "title": "SSH", "running": True}}
+
+    svc1 = OMVBinarySensor("NAS1", "ssh", ctrl1, BINARY_SENSOR_TYPES["service"])
+    svc2 = OMVBinarySensor("NAS2", "ssh", ctrl2, BINARY_SENSOR_TYPES["service"])
+    assert svc1.device_info["connections"] == {(DOMAIN, "NAS1_Services")}
+    assert svc2.device_info["connections"] == {(DOMAIN, "NAS2_Services")}
+
+    # Second OMV with the same default hostname ("openmediavault") disambiguates System device
+    hass = MagicMock()
+    hass.config_entries.async_forward_entry_setups = AsyncMock()
+    entry2 = ConfigEntry(
+        entry_id="entry_2",
+        title="NAS2",
+        data={
+            CONF_NAME: "NAS2",
+            CONF_HOST: "192.168.1.20",
+            CONF_USERNAME: "admin",
+            CONF_PASSWORD: "secret",
+            CONF_SSL: False,
+            CONF_VERIFY_SSL: True,
+        },
+    )
+    existing_sys_dev = MagicMock()
+    existing_sys_dev.config_entries = {"entry_1"}
+    fake_dev_reg = MagicMock()
+    fake_dev_reg.async_get_device.return_value = existing_sys_dev
+    fake_dev_reg.async_get_or_create.return_value = MagicMock(id="sys-dev-2")
+
+    with (
+        patch("custom_components.openmediavault.OMVControllerData") as mock_ctrl_cls,
+        patch(
+            "custom_components.openmediavault.dr.async_get", return_value=fake_dev_reg
+        ),
+        patch(
+            "custom_components.openmediavault.dr.async_entries_for_config_entry",
+            return_value=[],
+        ),
+    ):
+        mock_ctrl = mock_ctrl_cls.return_value
+        mock_ctrl.instance_name = "NAS2"
+        mock_ctrl.omv_model = "OpenMediaVault 8 (Synchrony)"
+        mock_ctrl.omv_version = "8.11.0-3 (Synchrony)"
+        mock_ctrl.device_names = {}
+        mock_ctrl.data = {"hwinfo": {"hostname": "openmediavault"}}
+        mock_ctrl.async_config_entry_first_refresh = AsyncMock()
+        mock_ctrl.async_migrate_disk_unique_ids = MagicMock()
+        mock_ctrl.async_cleanup_registries = MagicMock()
+
+        assert await async_setup_entry(hass, entry2) is True
+        assert mock_ctrl.system_identifier == "openmediavault_NAS2"
+        create_kwargs = fake_dev_reg.async_get_or_create.call_args.kwargs
+        assert create_kwargs["identifiers"] == {(DOMAIN, "openmediavault_NAS2")}
+        assert create_kwargs["connections"] == {(DOMAIN, "openmediavault_NAS2")}
+

@@ -228,15 +228,20 @@ class OMVSystemButton(CoordinatorEntity[OMVControllerData], ButtonEntity):
     @property
     def device_info(self) -> DeviceInfo:
         """Attach button to the main OpenMediaVault System device."""
-        hostname = self._ctrl.data.get("hwinfo", {}).get("hostname", self._inst)
+        raw_sys = getattr(self._ctrl, "system_identifier", None)
+        sys_key = (
+            raw_sys
+            if isinstance(raw_sys, str) and raw_sys
+            else str(self._ctrl.data.get("hwinfo", {}).get("hostname", self._inst))
+        )
         protocol = (
             "https" if self._ctrl.config_entry.data.get(CONF_SSL, False) else "http"
         )
         target_name = f"{self._ctrl.instance_name} System"
-        self._ctrl.device_names[(DOMAIN, f"{hostname}")] = target_name
+        self._ctrl.device_names[(DOMAIN, sys_key)] = target_name
         return DeviceInfo(
-            connections={(DOMAIN, f"{hostname}")},
-            identifiers={(DOMAIN, f"{hostname}")},
+            connections={(DOMAIN, sys_key)},
+            identifiers={(DOMAIN, sys_key)},
             name=target_name,
             manufacturer="OpenMediaVault",
             model=self._ctrl.omv_model,

@@ -7,8 +7,6 @@ from homeassistant.components.binary_sensor import (
 )
 from homeassistant.const import EntityCategory
 
-from .const import DOMAIN
-
 
 DEVICE_ATTRIBUTES_SERVICE = [
     "name",
@@ -85,8 +83,6 @@ SENSOR_TYPES = {
         device_class=None,
         entity_category=EntityCategory.DIAGNOSTIC,
         ha_group="Services",
-        ha_connection=DOMAIN,
-        ha_connection_value="Services",
         data_path="service",
         data_is_on="running",
         data_name="title",

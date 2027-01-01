@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, CONF_SSL
+from homeassistant.const import CONF_HOST, CONF_NAME, CONF_SSL
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, issue_registry as ir
 
@@ -29,13 +29,26 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: OMVConfigEntry) -
 
     config_entry.runtime_data = controller
 
-    hostname = controller.data.get("hwinfo", {}).get(
-        "hostname", controller.instance_name
+    hostname = str(
+        controller.data.get("hwinfo", {}).get("hostname", controller.instance_name)
     )
     protocol = "https" if config_entry.data.get(CONF_SSL, False) else "http"
     system_name = f"{controller.instance_name} System"
-    controller.device_names[(DOMAIN, str(hostname))] = system_name
     dev_reg = dr.async_get(hass)
+    sys_key = hostname
+    existing_dev = (
+        dev_reg.async_get_device(identifiers={(DOMAIN, hostname)})
+        if hasattr(dev_reg, "async_get_device")
+        else None
+    )
+    if (
+        existing_dev is not None
+        and isinstance(getattr(existing_dev, "config_entries", None), (set, list, tuple))
+        and config_entry.entry_id not in existing_dev.config_entries
+    ):
+        sys_key = f"{hostname}_{config_entry.data.get(CONF_NAME, config_entry.entry_id)}"
+    controller.system_identifier = sys_key
+    controller.device_names[(DOMAIN, sys_key)] = system_name
     controller.previous_device_names = {
         dev.name
         for dev in dr.async_entries_for_config_entry(dev_reg, config_entry.entry_id)
@@ -43,8 +56,8 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: OMVConfigEntry) -
     }
     system_device = dev_reg.async_get_or_create(
         config_entry_id=config_entry.entry_id,
-        connections={(DOMAIN, str(hostname))},
-        identifiers={(DOMAIN, str(hostname))},
+        connections={(DOMAIN, sys_key)},
+        identifiers={(DOMAIN, sys_key)},
         name=system_name,
         manufacturer="OpenMediaVault",
         model=controller.omv_model,
@@ -72,9 +85,14 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: OMVConfigEntry) -
         device = dev_reg.async_get(event.data["device_id"])
         if device is None or config_entry.entry_id not in device.config_entries:
             return
-        hostname = controller.data.get("hwinfo", {}).get("hostname")
+        raw_sys = getattr(controller, "system_identifier", None)
+        sys_key = (
+            raw_sys
+            if isinstance(raw_sys, str) and raw_sys
+            else controller.data.get("hwinfo", {}).get("hostname")
+        )
         is_system = bool(
-            hostname and (DOMAIN, str(hostname)) in device.identifiers
+            sys_key and (DOMAIN, str(sys_key)) in device.identifiers
         ) or (isinstance(device.name, str) and device.name.endswith(" System"))
         if not is_system or not device.name_by_user:
             return
@@ -128,8 +146,13 @@ async def async_remove_config_entry_device(
     if controller is None:
         return True
 
-    hostname = controller.data.get("hwinfo", {}).get("hostname")
-    if hostname and (DOMAIN, str(hostname)) in device_entry.identifiers:
+    raw_sys = getattr(controller, "system_identifier", None)
+    sys_key = (
+        raw_sys
+        if isinstance(raw_sys, str) and raw_sys
+        else controller.data.get("hwinfo", {}).get("hostname")
+    )
+    if sys_key and (DOMAIN, str(sys_key)) in device_entry.identifiers:
         return False
 
     return True
