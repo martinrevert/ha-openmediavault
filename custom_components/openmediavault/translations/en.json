@@ -128,14 +128,32 @@
             "system_shutdown": {
                 "name": "Shutdown"
             },
+            "system_standby": {
+                "name": "Standby"
+            },
+            "system_check_updates": {
+                "name": "Check for updates"
+            },
             "compose_start": {
-                "name": "Start {name}"
+                "name": "{name}: Start"
             },
             "compose_stop": {
-                "name": "Stop {name}"
+                "name": "{name}: Stop"
             },
             "compose_restart": {
-                "name": "Restart {name}"
+                "name": "{name}: Restart"
+            },
+            "kvm_start": {
+                "name": "{name}: Start"
+            },
+            "kvm_stop": {
+                "name": "{name}: Stop"
+            },
+            "kvm_restart": {
+                "name": "{name}: Restart"
+            },
+            "kvm_snapshot": {
+                "name": "{name}: Snapshot"
             }
         },
         "update": {
@@ -199,7 +217,20 @@
     "issues": {
         "reboot_required": {
             "title": "Reboot required on {name}",
-            "description": "OpenMediaVault server **{name}** requires a reboot to complete pending system updates."
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Reboot {name}",
+                        "description": "OpenMediaVault server **{name}** requires a reboot to complete pending system updates. Select **Submit** to reboot the server now."
+                    }
+                },
+                "error": {
+                    "reboot_failed": "OpenMediaVault is currently not connected. Please try again once the server is reachable."
+                },
+                "abort": {
+                    "not_found": "OpenMediaVault integration entry is not loaded."
+                }
+            }
         },
         "config_dirty": {
             "title": "Pending configuration changes (Config dirty) on {name}",

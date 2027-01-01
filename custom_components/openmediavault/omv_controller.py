@@ -212,10 +212,11 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 self.hass,
                 DOMAIN,
                 reboot_id,
-                is_fixable=False,
+                is_fixable=True,
                 severity=ir.IssueSeverity.WARNING,
                 translation_key="reboot_required",
                 translation_placeholders={"name": self.instance_name},
+                data={"entry_id": entry_id, "name": self.instance_name},
             )
         else:
             ir.async_delete_issue(self.hass, DOMAIN, reboot_id)

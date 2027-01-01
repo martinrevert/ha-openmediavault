@@ -18,11 +18,11 @@
                 "title": "Discovered OpenMediaVault server",
                 "description": "Enter credentials to connect to OpenMediaVault at {host}.",
                 "data": {
-                    "name": "Name of the integration",
-                    "username": "Username",
-                    "password": "Password",
-                    "ssl": "Use SSL",
-                    "verify_ssl": "Verify SSL certificate"
+                    "name": "[%key:component::openmediavault::config::step::user::data::name%]",
+                    "username": "[%key:component::openmediavault::config::step::user::data::username%]",
+                    "password": "[%key:component::openmediavault::config::step::user::data::password%]",
+                    "ssl": "[%key:component::openmediavault::config::step::user::data::ssl%]",
+                    "verify_ssl": "[%key:component::openmediavault::config::step::user::data::verify_ssl%]"
                 }
             },
             "reconfigure": {
@@ -30,19 +30,19 @@
                 "description": "Update connection details for your OpenMediaVault server.",
                 "data": {
                     "name": "Name",
-                    "host": "Host",
-                    "username": "Username",
-                    "password": "Password",
-                    "ssl": "Use SSL",
-                    "verify_ssl": "Verify SSL certificate"
+                    "host": "[%key:component::openmediavault::config::step::user::data::host%]",
+                    "username": "[%key:component::openmediavault::config::step::user::data::username%]",
+                    "password": "[%key:component::openmediavault::config::step::user::data::password%]",
+                    "ssl": "[%key:component::openmediavault::config::step::user::data::ssl%]",
+                    "verify_ssl": "[%key:component::openmediavault::config::step::user::data::verify_ssl%]"
                 }
             },
             "reauth_confirm": {
                 "title": "Reauthenticate OpenMediaVault",
                 "description": "Your OpenMediaVault credentials are no longer valid. Please enter updated credentials.",
                 "data": {
-                    "username": "Username",
-                    "password": "Password"
+                    "username": "[%key:component::openmediavault::config::step::user::data::username%]",
+                    "password": "[%key:component::openmediavault::config::step::user::data::password%]"
                 }
             }
         },
@@ -128,14 +128,32 @@
             "system_shutdown": {
                 "name": "Shutdown"
             },
+            "system_standby": {
+                "name": "Standby"
+            },
+            "system_check_updates": {
+                "name": "Check for updates"
+            },
             "compose_start": {
-                "name": "Start {name}"
+                "name": "{name}: Start"
             },
             "compose_stop": {
-                "name": "Stop {name}"
+                "name": "{name}: Stop"
             },
             "compose_restart": {
-                "name": "Restart {name}"
+                "name": "{name}: Restart"
+            },
+            "kvm_start": {
+                "name": "{name}: Start"
+            },
+            "kvm_stop": {
+                "name": "{name}: Stop"
+            },
+            "kvm_restart": {
+                "name": "{name}: Restart"
+            },
+            "kvm_snapshot": {
+                "name": "{name}: Snapshot"
             }
         },
         "update": {
@@ -199,7 +217,20 @@
     "issues": {
         "reboot_required": {
             "title": "Reboot required on {name}",
-            "description": "OpenMediaVault server **{name}** requires a reboot to complete pending system updates."
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Reboot {name}",
+                        "description": "OpenMediaVault server **{name}** requires a reboot to complete pending system updates. Select **Submit** to reboot the server now."
+                    }
+                },
+                "error": {
+                    "reboot_failed": "OpenMediaVault is currently not connected. Please try again once the server is reachable."
+                },
+                "abort": {
+                    "not_found": "[%key:component::openmediavault::issues::config_dirty::fix_flow::abort::not_found%]"
+                }
+            }
         },
         "config_dirty": {
             "title": "Pending configuration changes (Config dirty) on {name}",

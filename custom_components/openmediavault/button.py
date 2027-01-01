@@ -29,6 +29,7 @@ class OMVButtonEntityDescription(ButtonEntityDescription):
     """Describes an OpenMediaVault button entity."""
 
     rpc_method: str
+    rpc_service: str = "System"
 
 
 BUTTON_DESCRIPTIONS: tuple[OMVButtonEntityDescription, ...] = (
@@ -45,6 +46,58 @@ BUTTON_DESCRIPTIONS: tuple[OMVButtonEntityDescription, ...] = (
         icon="mdi:power",
         entity_category=EntityCategory.CONFIG,
         rpc_method="shutdown",
+    ),
+    OMVButtonEntityDescription(
+        key="system_standby",
+        translation_key="system_standby",
+        icon="mdi:power-sleep",
+        entity_category=EntityCategory.CONFIG,
+        rpc_method="standby",
+    ),
+    OMVButtonEntityDescription(
+        key="system_check_updates",
+        translation_key="system_check_updates",
+        icon="mdi:package-up",
+        entity_category=EntityCategory.CONFIG,
+        rpc_service="Apt",
+        rpc_method="update",
+    ),
+)
+
+
+KVM_BUTTON_DESCRIPTIONS: tuple[OMVButtonEntityDescription, ...] = (
+    OMVButtonEntityDescription(
+        key="kvm_start",
+        translation_key="kvm_start",
+        icon="mdi:play",
+        entity_category=EntityCategory.CONFIG,
+        rpc_service="Kvm",
+        rpc_method="poweron",
+    ),
+    OMVButtonEntityDescription(
+        key="kvm_stop",
+        translation_key="kvm_stop",
+        icon="mdi:stop",
+        entity_category=EntityCategory.CONFIG,
+        rpc_service="Kvm",
+        rpc_method="poweroff",
+    ),
+    OMVButtonEntityDescription(
+        key="kvm_restart",
+        translation_key="kvm_restart",
+        device_class=ButtonDeviceClass.RESTART,
+        icon="mdi:restart",
+        entity_category=EntityCategory.CONFIG,
+        rpc_service="Kvm",
+        rpc_method="reboot",
+    ),
+    OMVButtonEntityDescription(
+        key="kvm_snapshot",
+        translation_key="kvm_snapshot",
+        icon="mdi:camera-burst",
+        entity_category=EntityCategory.CONFIG,
+        rpc_service="Kvm",
+        rpc_method="addSnapshot",
     ),
 )
 
@@ -89,10 +142,11 @@ async def async_setup_entry(
     )
 
     registered_compose: dict[str, OMVComposeButton] = {}
+    registered_kvm: dict[str, OMVKVMButton] = {}
 
     @callback
-    def _sync_compose_buttons() -> None:
-        new_entities: list[OMVComposeButton] = []
+    def _sync_dynamic_buttons() -> None:
+        new_entities: list[ButtonEntity] = []
         for uid in controller.data.get("compose", {}):
             for description in COMPOSE_BUTTON_DESCRIPTIONS:
                 key = f"{description.key}-{uid}"
@@ -100,11 +154,18 @@ async def async_setup_entry(
                     btn = OMVComposeButton(inst, uid, controller, description)
                     registered_compose[key] = btn
                     new_entities.append(btn)
+        for uid in controller.data.get("kvm", {}):
+            for description in KVM_BUTTON_DESCRIPTIONS:
+                key = f"{description.key}-{uid}"
+                if key not in registered_kvm:
+                    kbtn = OMVKVMButton(inst, uid, controller, description)
+                    registered_kvm[key] = kbtn
+                    new_entities.append(kbtn)
         if new_entities:
             async_add_entities(new_entities)
 
-    _sync_compose_buttons()
-    config_entry.async_on_unload(controller.async_add_listener(_sync_compose_buttons))
+    _sync_dynamic_buttons()
+    config_entry.async_on_unload(controller.async_add_listener(_sync_dynamic_buttons))
 
 
 class OMVSystemButton(CoordinatorEntity[OMVControllerData], ButtonEntity):
@@ -158,8 +219,16 @@ class OMVSystemButton(CoordinatorEntity[OMVControllerData], ButtonEntity):
                 translation_domain=DOMAIN,
                 translation_key="not_connected",
             )
+        if self.entity_description.rpc_service == "Apt":
+            bg_filename = await self._ctrl.api.async_query(
+                "Apt", self.entity_description.rpc_method
+            )
+            if isinstance(bg_filename, str) and bg_filename:
+                await self._ctrl.async_wait_bg_task(bg_filename)
+            await self.coordinator.async_request_refresh()
+            return
         await self._ctrl.api.async_query(
-            "System",
+            self.entity_description.rpc_service,
             self.entity_description.rpc_method,
             {"delay": 0},
         )
@@ -226,4 +295,77 @@ class OMVComposeButton(CoordinatorEntity[OMVControllerData], ButtonEntity):
                 "command2": "",
             },
         )
+        await self.coordinator.async_request_refresh()
+
+
+class OMVKVMButton(CoordinatorEntity[OMVControllerData], ButtonEntity):
+    """Control button (start/stop/restart/snapshot) for an OpenMediaVault KVM VM."""
+
+    entity_description: OMVButtonEntityDescription
+    _attr_has_entity_name = True
+
+    def __init__(
+        self,
+        inst: str,
+        uid: str,
+        controller: OMVControllerData,
+        description: OMVButtonEntityDescription,
+    ) -> None:
+        """Initialize the KVM virtual machine button."""
+        super().__init__(controller)
+        self.entity_description = description
+        self._inst = inst
+        self._uid = uid
+        self._ctrl = controller
+        data = controller.data.get("kvm", {}).get(uid, {})
+        vm_name = str(data.get("vmname", uid))
+        self._attr_unique_id = f"{inst.lower()}-{description.key}-{vm_name.lower()}"
+        self._attr_translation_placeholders = {"name": vm_name}
+        controller.active_unique_ids.add(self._attr_unique_id)
+
+    @property
+    def available(self) -> bool:
+        """Return True if coordinator is available and VM exists."""
+        return (
+            super().available
+            and self._ctrl.connected()
+            and self._uid in self._ctrl.data.get("kvm", {})
+        )
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Attach button to the OpenMediaVault KVM device."""
+        return build_subdevice_info(self._ctrl, self._inst, "KVM")
+
+    async def async_press(self) -> None:
+        """Execute the KVM virtual machine action."""
+        if not self._ctrl.connected():
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="not_connected",
+            )
+        vm_data = self._ctrl.data.get("kvm", {}).get(self._uid, {})
+        vm_name = vm_data.get("vmname")
+        vm_type = vm_data.get("type", "")
+        if not vm_name:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="not_connected",
+            )
+        if self.entity_description.rpc_method == "addSnapshot":
+            await self._ctrl.api.async_query(
+                "Kvm",
+                "addSnapshot",
+                {"virttype": f"{vm_type}", "vmname": f"{vm_name}"},
+            )
+        else:
+            await self._ctrl.api.async_query(
+                "Kvm",
+                "doCommand",
+                {
+                    "command": self.entity_description.rpc_method,
+                    "virttype": f"{vm_type}",
+                    "name": f"{vm_name}",
+                },
+            )
         await self.coordinator.async_request_refresh()

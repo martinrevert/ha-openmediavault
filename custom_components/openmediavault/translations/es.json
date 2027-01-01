@@ -128,14 +128,32 @@
             "system_shutdown": {
                 "name": "Apagar"
             },
+            "system_standby": {
+                "name": "Suspender"
+            },
+            "system_check_updates": {
+                "name": "Buscar actualizaciones"
+            },
             "compose_start": {
-                "name": "Iniciar {name}"
+                "name": "{name}: Iniciar"
             },
             "compose_stop": {
-                "name": "Detener {name}"
+                "name": "{name}: Detener"
             },
             "compose_restart": {
-                "name": "Reiniciar {name}"
+                "name": "{name}: Reiniciar"
+            },
+            "kvm_start": {
+                "name": "{name}: Iniciar"
+            },
+            "kvm_stop": {
+                "name": "{name}: Detener"
+            },
+            "kvm_restart": {
+                "name": "{name}: Reiniciar"
+            },
+            "kvm_snapshot": {
+                "name": "{name}: Instantánea"
             }
         },
         "update": {
@@ -199,7 +217,20 @@
     "issues": {
         "reboot_required": {
             "title": "Reinicio requerido en {name}",
-            "description": "El servidor OpenMediaVault **{name}** requiere un reinicio para completar las actualizaciones pendientes."
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Reiniciar {name}",
+                        "description": "El servidor OpenMediaVault **{name}** requiere un reinicio para completar las actualizaciones pendientes. Seleccioná **Enviar** para reiniciar el servidor ahora."
+                    }
+                },
+                "error": {
+                    "reboot_failed": "OpenMediaVault no está conectado en este momento. Volvé a intentarlo cuando el servidor esté disponible."
+                },
+                "abort": {
+                    "not_found": "La integración de OpenMediaVault no está cargada."
+                }
+            }
         },
         "config_dirty": {
             "title": "Cambios de configuración pendientes (Config dirty) en {name}",

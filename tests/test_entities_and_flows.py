@@ -338,6 +338,32 @@ async def test_update_entity_and_zeroconf_discovery() -> None:
     assert (await flow_repair.async_step_confirm({}))["type"] == "create_entry"
     ctrl.async_apply_config_changes.assert_awaited_once()
 
+    # Repair flow for reboot_required reboots OMV and clears issue
+    from custom_components.openmediavault.repairs import OMVRebootRequiredRepairFlow
+
+    flow_reboot = await async_create_fix_flow(
+        hass, "entry-1_reboot_required", {"entry_id": "entry-1", "name": "OMV8"}
+    )
+    assert isinstance(flow_reboot, OMVRebootRequiredRepairFlow)
+    flow_reboot.hass = hass
+    flow_reboot.async_show_form = MagicMock(return_value={"type": "form"})
+    flow_reboot.async_create_entry = MagicMock(return_value={"type": "create_entry"})
+    flow_reboot.async_abort = MagicMock(return_value={"type": "abort"})
+
+    hass.config_entries.async_get_entry.return_value = None
+    assert (await flow_reboot.async_step_init(None))["type"] == "abort"
+
+    hass.config_entries.async_get_entry.return_value = entry
+    assert (await flow_reboot.async_step_init(None))["type"] == "form"
+
+    ctrl.connected.return_value = False
+    assert (await flow_reboot.async_step_confirm({}))["type"] == "form"
+
+    ctrl.connected.return_value = True
+    ctrl.api.async_query.reset_mock()
+    assert (await flow_reboot.async_step_confirm({}))["type"] == "create_entry"
+    ctrl.api.async_query.assert_awaited_with("System", "reboot", {"delay": 0})
+
     fallback_flow = await async_create_fix_flow(hass, "other_issue", None)
     assert not isinstance(fallback_flow, OMVConfigDirtyRepairFlow)
 
@@ -409,15 +435,22 @@ async def test_button_platform_and_stale_device_removal() -> None:
     )
     entry.runtime_data = ctrl
 
+    ctrl.async_wait_bg_task = AsyncMock()
     added: list = []
     await button_async_setup_entry(hass, entry, added.extend)
-    assert len(added) == 5
+    assert len(added) == 11
     assert {b.unique_id for b in added} == {
         "omv-system_reboot",
         "omv-system_shutdown",
+        "omv-system_standby",
+        "omv-system_check_updates",
         "omv-compose_start-portainer",
         "omv-compose_stop-portainer",
         "omv-compose_restart-portainer",
+        "omv-kvm_start-vm1",
+        "omv-kvm_stop-vm1",
+        "omv-kvm_restart-vm1",
+        "omv-kvm_snapshot-vm1",
     }
 
     reboot_btn = added[0]
@@ -425,6 +458,16 @@ async def test_button_platform_and_stale_device_removal() -> None:
     assert reboot_btn.device_info["configuration_url"] == "https://192.168.1.10:90"
     await reboot_btn.async_press()
     ctrl.api.async_query.assert_awaited_with("System", "reboot", {"delay": 0})
+
+    standby_btn = next(b for b in added if b.unique_id == "omv-system_standby")
+    await standby_btn.async_press()
+    ctrl.api.async_query.assert_awaited_with("System", "standby", {"delay": 0})
+
+    check_upd_btn = next(b for b in added if b.unique_id == "omv-system_check_updates")
+    ctrl.api.async_query.return_value = "/tmp/bgapt1"
+    await check_upd_btn.async_press()
+    ctrl.api.async_query.assert_awaited_with("Apt", "update")
+    ctrl.async_wait_bg_task.assert_awaited_once_with("/tmp/bgapt1")
 
     compose_restart_btn = next(
         b for b in added if b.unique_id == "omv-compose_restart-portainer"
@@ -437,13 +480,38 @@ async def test_button_platform_and_stale_device_removal() -> None:
         "doContainerCommand",
         {"id": "portainer", "command": "restart", "command2": ""},
     )
-    ctrl.async_request_refresh.assert_awaited_once()
+
+    kvm_start_btn = next(b for b in added if b.unique_id == "omv-kvm_start-vm1")
+    assert kvm_start_btn.available is True
+    assert kvm_start_btn.device_info["name"] == "OMV KVM"
+    await kvm_start_btn.async_press()
+    ctrl.api.async_query.assert_awaited_with(
+        "Kvm",
+        "doCommand",
+        {"command": "poweron", "virttype": "qemu", "name": "vm1"},
+    )
+
+    kvm_snap_btn = next(b for b in added if b.unique_id == "omv-kvm_snapshot-vm1")
+    await kvm_snap_btn.async_press()
+    ctrl.api.async_query.assert_awaited_with(
+        "Kvm",
+        "addSnapshot",
+        {"virttype": "qemu", "vmname": "vm1"},
+    )
+
+    # Disconnected / missing VM button raises translatable HomeAssistantError
+    ctrl.data["kvm"] = {}
+    assert kvm_start_btn.available is False
+    with pytest.raises(HomeAssistantError):
+        await kvm_start_btn.async_press()
 
     # Disconnected button raises translatable HomeAssistantError
     ctrl.connected.return_value = False
     with pytest.raises(HomeAssistantError) as err_btn:
         await reboot_btn.async_press()
     assert err_btn.value.translation_key == "not_connected"
+    with pytest.raises(HomeAssistantError):
+        await kvm_start_btn.async_press()
 
     # Stale sub-device removal allowed; active System device protected
     sys_dev = DeviceEntry(identifiers={("openmediavault", "omv8")})
@@ -616,7 +684,23 @@ def test_i18n_translations_and_entity_keys() -> None:
         (comp_dir / "translations" / "es.json").read_text(encoding="utf-8")
     )
 
-    assert strings == en
+    def _resolve_refs(obj: object, root: dict[str, object]) -> object:
+        if isinstance(obj, dict):
+            return {k: _resolve_refs(v, root) for k, v in obj.items()}
+        if (
+            isinstance(obj, str)
+            and obj.startswith("[%key:component::openmediavault::")
+            and obj.endswith("%]")
+        ):
+            parts = obj[len("[%key:component::openmediavault::") : -2].split("::")
+            cur: object = root
+            for part in parts:
+                assert isinstance(cur, dict)
+                cur = cur[part]
+            return _resolve_refs(cur, root)
+        return obj
+
+    assert _resolve_refs(strings, strings) == en
 
     def _keys(obj: dict[str, object], prefix: str = "") -> set[str]:
         out: set[str] = set()

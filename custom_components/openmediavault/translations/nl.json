@@ -128,14 +128,32 @@
             "system_shutdown": {
                 "name": "Uitschakelen"
             },
+            "system_standby": {
+                "name": "Stand-by"
+            },
+            "system_check_updates": {
+                "name": "Controleren op updates"
+            },
             "compose_start": {
-                "name": "{name} starten"
+                "name": "{name}: Starten"
             },
             "compose_stop": {
-                "name": "{name} stoppen"
+                "name": "{name}: Stoppen"
             },
             "compose_restart": {
-                "name": "{name} herstarten"
+                "name": "{name}: Herstarten"
+            },
+            "kvm_start": {
+                "name": "{name}: Starten"
+            },
+            "kvm_stop": {
+                "name": "{name}: Stoppen"
+            },
+            "kvm_restart": {
+                "name": "{name}: Herstarten"
+            },
+            "kvm_snapshot": {
+                "name": "{name}: Snapshot"
             }
         },
         "update": {
@@ -199,7 +217,20 @@
     "issues": {
         "reboot_required": {
             "title": "Herstart vereist op {name}",
-            "description": "OpenMediaVault-server **{name}** moet worden herstart om systeemupdates in behandeling te voltooien."
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "{name} herstarten",
+                        "description": "OpenMediaVault-server **{name}** moet worden herstart om systeemupdates in behandeling te voltooien. Klik op **Verzenden** om de server nu te herstarten."
+                    }
+                },
+                "error": {
+                    "reboot_failed": "OpenMediaVault is momenteel niet verbonden. Probeer het opnieuw zodra de server bereikbaar is."
+                },
+                "abort": {
+                    "not_found": "De OpenMediaVault-integratie is niet geladen."
+                }
+            }
         },
         "config_dirty": {
             "title": "Niet-toegepaste configuratiewijzigingen (Config dirty) op {name}",

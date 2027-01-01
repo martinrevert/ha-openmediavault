@@ -128,14 +128,32 @@
             "system_shutdown": {
                 "name": "Stäng av"
             },
+            "system_standby": {
+                "name": "Vänteläge"
+            },
+            "system_check_updates": {
+                "name": "Sök efter uppdateringar"
+            },
             "compose_start": {
-                "name": "Starta {name}"
+                "name": "{name}: Starta"
             },
             "compose_stop": {
-                "name": "Stoppa {name}"
+                "name": "{name}: Stoppa"
             },
             "compose_restart": {
-                "name": "Starta om {name}"
+                "name": "{name}: Starta om"
+            },
+            "kvm_start": {
+                "name": "{name}: Starta"
+            },
+            "kvm_stop": {
+                "name": "{name}: Stoppa"
+            },
+            "kvm_restart": {
+                "name": "{name}: Starta om"
+            },
+            "kvm_snapshot": {
+                "name": "{name}: Ögonblicksbild"
             }
         },
         "update": {
@@ -199,7 +217,20 @@
     "issues": {
         "reboot_required": {
             "title": "Omstart krävs på {name}",
-            "description": "OpenMediaVault-servern **{name}** behöver startas om för att slutföra väntande systemuppdateringar."
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Starta om {name}",
+                        "description": "OpenMediaVault-servern **{name}** behöver startas om för att slutföra väntande systemuppdateringar. Välj **Skicka** för att starta om servern nu."
+                    }
+                },
+                "error": {
+                    "reboot_failed": "OpenMediaVault är för närvarande inte ansluten. Försök igen när servern är nåbar."
+                },
+                "abort": {
+                    "not_found": "OpenMediaVault-integrationen är inte laddad."
+                }
+            }
         },
         "config_dirty": {
             "title": "Väntande konfigurationsändringar (Config dirty) på {name}",

@@ -50,6 +50,44 @@ class OMVConfigDirtyRepairFlow(RepairsFlow):
         )
 
 
+class OMVRebootRequiredRepairFlow(RepairsFlow):
+    """Handler for rebooting OpenMediaVault when a system reboot is required."""
+
+    def __init__(self, entry_id: str, name: str) -> None:
+        """Initialize the repair flow."""
+        self._entry_id = entry_id
+        self._name = name
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Start the confirmation step."""
+        return await self.async_step_confirm()
+
+    async def async_step_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Confirm and reboot OpenMediaVault."""
+        entry = self.hass.config_entries.async_get_entry(self._entry_id)
+        controller = getattr(entry, "runtime_data", None) if entry is not None else None
+        if controller is None:
+            return self.async_abort(reason="not_found")
+
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if not controller.connected():
+                errors["base"] = "reboot_failed"
+            else:
+                await controller.api.async_query("System", "reboot", {"delay": 0})
+                return self.async_create_entry(title="", data={})
+
+        return self.async_show_form(
+            step_id="confirm",
+            description_placeholders={"name": self._name},
+            errors=errors,
+        )
+
+
 async def async_create_fix_flow(
     hass: HomeAssistant,
     issue_id: str,
@@ -60,4 +98,8 @@ async def async_create_fix_flow(
         entry_id = str((data or {}).get("entry_id") or issue_id.removesuffix("_config_dirty"))
         name = str((data or {}).get("name") or "OpenMediaVault")
         return OMVConfigDirtyRepairFlow(entry_id, name)
+    if issue_id.endswith("_reboot_required"):
+        entry_id = str((data or {}).get("entry_id") or issue_id.removesuffix("_reboot_required"))
+        name = str((data or {}).get("name") or "OpenMediaVault")
+        return OMVRebootRequiredRepairFlow(entry_id, name)
     return ConfirmRepairFlow()
