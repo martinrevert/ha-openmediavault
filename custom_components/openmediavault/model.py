@@ -144,6 +144,7 @@ def model_update_items(
 class OMVEntity(CoordinatorEntity[OMVControllerData]):
     """Define base OpenMediaVault entity backed by DataUpdateCoordinator."""
 
+    entity_description: Any
     _attr_has_entity_name = True
 
     def __init__(
@@ -339,12 +340,16 @@ def build_subdevice_info(
         else ctrl.data.get("hwinfo", {}).get("hostname", inst)
     )
 
-    extra: dict[str, Any] = {}
     sys_dev_id = getattr(ctrl, "system_device_id", None)
     if _SUPPORTS_VIA_DEVICE_ID and isinstance(sys_dev_id, str) and sys_dev_id:
-        extra["via_device_id"] = sys_dev_id
-    else:
-        extra["via_device"] = (DOMAIN, f"{sys_key}")
+        return DeviceInfo(
+            connections={(dev_connection, conn_val)},
+            name=target_name,
+            manufacturer="OpenMediaVault",
+            model=ctrl.omv_model,
+            sw_version=ctrl.omv_version,
+            via_device_id=sys_dev_id,
+        )
 
     return DeviceInfo(
         connections={(dev_connection, conn_val)},
@@ -352,5 +357,5 @@ def build_subdevice_info(
         manufacturer="OpenMediaVault",
         model=ctrl.omv_model,
         sw_version=ctrl.omv_version,
-        **extra,
+        via_device=(DOMAIN, f"{sys_key}"),
     )

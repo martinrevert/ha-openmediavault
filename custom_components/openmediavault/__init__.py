@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_SSL
@@ -75,7 +76,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: OMVConfigEntry) -
     controller.async_cleanup_registries()
 
     @callback
-    def _on_device_registry_updated(event: Event) -> None:
+    def _on_device_registry_updated(event: Event[Any]) -> None:
         """Propagate System device rename across all sibling devices & entities."""
         if event.data.get("action") != "update":
             return

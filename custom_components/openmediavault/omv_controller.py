@@ -178,7 +178,9 @@ def utc_from_timestamp(timestamp: float) -> datetime:
 class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
     """DataUpdateCoordinator for OpenMediaVault."""
 
-    def __init__(self, hass: HomeAssistant, config_entry: ConfigEntry) -> None:
+    config_entry: ConfigEntry[Any]
+
+    def __init__(self, hass: HomeAssistant, config_entry: ConfigEntry[Any]) -> None:
         """Initialize the OpenMediaVault coordinator."""
         self.instance_name: str = config_entry.title or config_entry.data[CONF_NAME]
         self.name = self.instance_name

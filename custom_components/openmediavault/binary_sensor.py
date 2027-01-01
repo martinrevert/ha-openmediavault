@@ -8,7 +8,11 @@ from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .binary_sensor_types import SENSOR_SERVICES, SENSOR_TYPES
+from .binary_sensor_types import (
+    OMVBinarySensorEntityDescription,
+    SENSOR_SERVICES,
+    SENSOR_TYPES,
+)
 from .model import OMVEntity, model_async_setup_entry
 
 _LOGGER = getLogger(__name__)
@@ -43,6 +47,8 @@ async def async_setup_entry(
 # ---------------------------
 class OMVBinarySensor(OMVEntity, BinarySensorEntity):
     """Define an OpenMediaVault binary sensor."""
+
+    entity_description: OMVBinarySensorEntityDescription
 
     @property
     def is_on(self) -> bool | None:

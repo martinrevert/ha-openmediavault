@@ -12,9 +12,10 @@ from .const import DOMAIN
 from .helper import format_attribute
 from .model import model_async_setup_entry, OMVEntity
 from .sensor_types import (
-    SENSOR_TYPES,
-    SENSOR_SERVICES,
     DEVICE_ATTRIBUTES_DISK_SMART,
+    OMVSensorEntityDescription,
+    SENSOR_SERVICES,
+    SENSOR_TYPES,
 )
 
 _LOGGER = getLogger(__name__)
@@ -54,12 +55,14 @@ async def async_setup_entry(
 class OMVSensor(OMVEntity, SensorEntity):
     """Define an OpenMediaVault sensor."""
 
+    entity_description: OMVSensorEntityDescription
+
     def __init__(
         self,
         inst: str,
         uid: str,
         omv_controller: Any,
-        entity_description: Any,
+        entity_description: OMVSensorEntityDescription,
     ) -> None:
         super().__init__(inst, uid, omv_controller, entity_description)
         self._attr_suggested_unit_of_measurement = (
