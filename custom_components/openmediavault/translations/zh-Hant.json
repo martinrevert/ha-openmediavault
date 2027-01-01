@@ -1,0 +1,261 @@
+{
+    "config": {
+        "flow_title": "{name} ({host})",
+        "step": {
+            "user": {
+                "title": "設定 OpenMediaVault",
+                "description": "設定 OpenMediaVault 整合。",
+                "data": {
+                    "name": "整合名稱",
+                    "host": "主機",
+                    "username": "使用者名稱",
+                    "password": "密碼",
+                    "ssl": "使用 SSL",
+                    "verify_ssl": "驗證 SSL 憑證"
+                }
+            },
+            "zeroconf_confirm": {
+                "title": "已探索到 OpenMediaVault 伺服器",
+                "description": "請輸入憑證以連線至 {host} 上的 OpenMediaVault。",
+                "data": {
+                    "name": "整合名稱",
+                    "username": "使用者名稱",
+                    "password": "密碼",
+                    "ssl": "使用 SSL",
+                    "verify_ssl": "驗證 SSL 憑證"
+                }
+            },
+            "reconfigure": {
+                "title": "重新設定 OpenMediaVault",
+                "description": "更新 OpenMediaVault 伺服器的連線資訊。",
+                "data": {
+                    "name": "名稱",
+                    "host": "主機",
+                    "username": "使用者名稱",
+                    "password": "密碼",
+                    "ssl": "使用 SSL",
+                    "verify_ssl": "驗證 SSL 憑證"
+                }
+            },
+            "reauth_confirm": {
+                "title": "重新驗證 OpenMediaVault",
+                "description": "您的 OpenMediaVault 憑證已失效，請輸入更新後的憑證。",
+                "data": {
+                    "username": "使用者名稱",
+                    "password": "密碼"
+                }
+            }
+        },
+        "error": {
+            "name_exists": "名稱已存在。",
+            "cannot_connect": "無法連線至 OpenMediaVault。",
+            "wrong_login": "使用者名稱或密碼無效。",
+            "ssl_verify_failed": "SSL 憑證驗證失敗。",
+            "no_respose": "主機沒有回應。",
+            "400": "錯誤的要求。",
+            "401": "此端點未獲授權。",
+            "404": "在此主機上找不到 API。",
+            "500": "內部錯誤。",
+            "501": "伺服器不支援此功能。",
+            "5001": "OpenMediaVault 連線逾時。"
+        },
+        "abort": {
+            "already_configured": "此 OpenMediaVault 主機已設定。",
+            "reauth_successful": "重新驗證成功。",
+            "reconfigure_successful": "重新設定成功。"
+        }
+    },
+    "options": {
+        "step": {
+            "basic_options": {
+                "data": {
+                    "scan_interval": "掃描間隔",
+                    "smart_disable": "停用 S.M.A.R.T."
+                },
+                "title": "OpenMediaVault 選項",
+                "description": "設定整合"
+            }
+        }
+    },
+    "entity": {
+        "sensor": {
+            "cpu_load": {
+                "name": "CPU 負載"
+            },
+            "cpu_temperature": {
+                "name": "CPU 溫度"
+            },
+            "memory": {
+                "name": "記憶體"
+            },
+            "uptime": {
+                "name": "運作時間"
+            },
+            "fs_available": {
+                "name": "{name} 可用空間"
+            },
+            "network_tx": {
+                "name": "{name} 傳送"
+            },
+            "network_rx": {
+                "name": "{name} 接收"
+            },
+            "raid_progress": {
+                "name": "{name} 進度"
+            }
+        },
+        "binary_sensor": {
+            "reboot_pending": {
+                "name": "待重新啟動"
+            },
+            "config_dirty": {
+                "name": "待套用設定"
+            },
+            "disk_smart_problem": {
+                "name": "{name} S.M.A.R.T. 問題"
+            },
+            "service": {
+                "name": "{name} 服務"
+            },
+            "raid_problem": {
+                "name": "{name} RAID 問題"
+            }
+        },
+        "button": {
+            "system_reboot": {
+                "name": "重新啟動"
+            },
+            "system_shutdown": {
+                "name": "關機"
+            },
+            "system_standby": {
+                "name": "待命"
+            },
+            "system_check_updates": {
+                "name": "檢查更新"
+            },
+            "compose_start": {
+                "name": "{name}: 啟動"
+            },
+            "compose_stop": {
+                "name": "{name}: 停止"
+            },
+            "compose_restart": {
+                "name": "{name}: 重新啟動"
+            },
+            "kvm_start": {
+                "name": "{name}: 啟動"
+            },
+            "kvm_stop": {
+                "name": "{name}: 停止"
+            },
+            "kvm_restart": {
+                "name": "{name}: 重新啟動"
+            },
+            "kvm_snapshot": {
+                "name": "{name}: 快照"
+            }
+        },
+        "update": {
+            "system_updates": {
+                "name": "系統更新"
+            }
+        }
+    },
+    "services": {
+        "system_reboot": {
+            "name": "重新啟動 OpenMediaVault",
+            "description": "重新啟動 OpenMediaVault 系統（目標為 Uptime 感測器）。"
+        },
+        "system_shutdown": {
+            "name": "關閉 OpenMediaVault",
+            "description": "關閉 OpenMediaVault 系統（目標為 Uptime 感測器）。"
+        },
+        "kvm_start": {
+            "name": "啟動 KVM 虛擬機",
+            "description": "啟動已關機的 KVM 虛擬機。"
+        },
+        "kvm_stop": {
+            "name": "停止 KVM 虛擬機",
+            "description": "停止正在執行的 KVM 虛擬機。"
+        },
+        "kvm_restart": {
+            "name": "重新啟動 KVM 虛擬機",
+            "description": "重新啟動正在執行的 KVM 虛擬機。"
+        },
+        "kvm_snapshot": {
+            "name": "建立 KVM 快照",
+            "description": "為 KVM 虛擬機建立快照。"
+        },
+        "compose_start": {
+            "name": "啟動 Docker 容器",
+            "description": "啟動 OpenMediaVault Compose Docker 容器。"
+        },
+        "compose_stop": {
+            "name": "停止 Docker 容器",
+            "description": "停止 OpenMediaVault Compose Docker 容器。"
+        },
+        "compose_restart": {
+            "name": "重新啟動 Docker 容器",
+            "description": "重新啟動 OpenMediaVault Compose Docker 容器。"
+        }
+    },
+    "exceptions": {
+        "not_connected": {
+            "message": "OpenMediaVault 目前未連線。"
+        },
+        "vm_not_powered_off": {
+            "message": "虛擬機 {vm} 尚未關機。"
+        },
+        "vm_not_running": {
+            "message": "虛擬機 {vm} 未在執行中。"
+        },
+        "update_failed": {
+            "message": "安裝 OpenMediaVault 系統更新失敗。"
+        }
+    },
+    "issues": {
+        "reboot_required": {
+            "title": "{name} 需要重新啟動",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "重新啟動 {name}",
+                        "description": "OpenMediaVault 伺服器 **{name}** 需要重新啟動以完成待處理的系統更新。請選擇**提交**立即重新啟動伺服器。"
+                    }
+                },
+                "error": {
+                    "reboot_failed": "OpenMediaVault 目前未連線。請在伺服器可存取後重試。"
+                },
+                "abort": {
+                    "not_found": "尚未載入 OpenMediaVault 整合項目。"
+                }
+            }
+        },
+        "config_dirty": {
+            "title": "{name} 有待套用的設定變更 (Config dirty)",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "套用 {name} 上的待處理設定變更",
+                        "description": "OpenMediaVault 伺服器 **{name}** 有尚未套用的設定變更（`Config dirty`）。若要完成系統升級或套用待處理的變更，請選擇**提交**。"
+                    }
+                },
+                "error": {
+                    "apply_failed": "無法確認待處理的變更是否已套用（OpenMediaVault 可能仍在重新啟動服務）。請稍後再檢查或開啟 OMV 網頁介面。"
+                },
+                "abort": {
+                    "not_found": "尚未載入 OpenMediaVault 整合項目。"
+                }
+            }
+        },
+        "disk_smart_problem": {
+            "title": "{name} ({disk}) 發生 S.M.A.R.T. 健康問題",
+            "description": "OpenMediaVault 伺服器 **{name}** 上的磁碟 **{disk}** 回報了 S.M.A.R.T. 警告或重新配置的磁區。請檢查磁碟健康狀態與備份。"
+        },
+        "raid_problem": {
+            "title": "{name} ({raid}) 發生 RAID 健康問題",
+            "description": "OpenMediaVault 伺服器 **{name}** 上的軟體 RAID 陣列 **{raid}** 已降級或有故障裝置。請檢查 RAID 健康狀態與備份。"
+        }
+    }
+}

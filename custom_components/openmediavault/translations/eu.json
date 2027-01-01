@@ -1,0 +1,261 @@
+{
+    "config": {
+        "flow_title": "{name} ({host})",
+        "step": {
+            "user": {
+                "title": "Konfiguratu OpenMediaVault",
+                "description": "Konfiguratu OpenMediaVault integrazioa.",
+                "data": {
+                    "name": "Integrazioaren izena",
+                    "host": "Ostalaria",
+                    "username": "Erabiltzaile-izena",
+                    "password": "Pasahitza",
+                    "ssl": "Erabili SSL",
+                    "verify_ssl": "Egiaztatu SSL ziurtagiria"
+                }
+            },
+            "zeroconf_confirm": {
+                "title": "OpenMediaVault zerbitzaria aurkitu da",
+                "description": "Sartu kredentzialak {host} helbideko OpenMediaVault-era konektatzeko.",
+                "data": {
+                    "name": "Integrazioaren izena",
+                    "username": "Erabiltzaile-izena",
+                    "password": "Pasahitza",
+                    "ssl": "Erabili SSL",
+                    "verify_ssl": "Egiaztatu SSL ziurtagiria"
+                }
+            },
+            "reconfigure": {
+                "title": "Birkonfiguratu OpenMediaVault",
+                "description": "Eguneratu zure OpenMediaVault zerbitzariaren konexio-xehetasunak.",
+                "data": {
+                    "name": "Izena",
+                    "host": "Ostalaria",
+                    "username": "Erabiltzaile-izena",
+                    "password": "Pasahitza",
+                    "ssl": "Erabili SSL",
+                    "verify_ssl": "Egiaztatu SSL ziurtagiria"
+                }
+            },
+            "reauth_confirm": {
+                "title": "Berrautentifikatu OpenMediaVault",
+                "description": "Zure OpenMediaVault kredentzialak ez dira baliozkoak jada. Mesedez, sartu kredentzial eguneratuak.",
+                "data": {
+                    "username": "Erabiltzaile-izena",
+                    "password": "Pasahitza"
+                }
+            }
+        },
+        "error": {
+            "name_exists": "Izena badago lehendik.",
+            "cannot_connect": "Ezin da OpenMediaVault-era konektatu.",
+            "wrong_login": "Erabiltzaile-izen edo pasahitz baliogabea.",
+            "ssl_verify_failed": "SSL ziurtagiriaren egiaztapenak huts egin du.",
+            "no_respose": "Ostalariaren erantzunik ez.",
+            "400": "Eskaera okerra.",
+            "401": "Ez dago baimenik amaiera-puntu honetarako.",
+            "404": "Ez da APIrik aurkitu ostalari honetan.",
+            "500": "Barne-errorea.",
+            "501": "Zerbitzariak ez du funtzionalitate hau onartzen.",
+            "5001": "OpenMediaVault konexioaren denbora-muga gainditu da."
+        },
+        "abort": {
+            "already_configured": "OpenMediaVault ostalari hau konfiguratuta dago jada.",
+            "reauth_successful": "Berrautentifikazioa behar bezala burutu da.",
+            "reconfigure_successful": "Birkonfigurazioa behar bezala burutu da."
+        }
+    },
+    "options": {
+        "step": {
+            "basic_options": {
+                "data": {
+                    "scan_interval": "Eskaneatze-tartea",
+                    "smart_disable": "Desgaitu S.M.A.R.T."
+                },
+                "title": "OpenMediaVault aukerak",
+                "description": "Konfiguratu integrazioa"
+            }
+        }
+    },
+    "entity": {
+        "sensor": {
+            "cpu_load": {
+                "name": "CPU karga"
+            },
+            "cpu_temperature": {
+                "name": "CPU tenperatura"
+            },
+            "memory": {
+                "name": "Memoria"
+            },
+            "uptime": {
+                "name": "Martxan denbora"
+            },
+            "fs_available": {
+                "name": "{name} erabilgarri"
+            },
+            "network_tx": {
+                "name": "{name} TX"
+            },
+            "network_rx": {
+                "name": "{name} RX"
+            },
+            "raid_progress": {
+                "name": "{name} aurrerapena"
+            }
+        },
+        "binary_sensor": {
+            "reboot_pending": {
+                "name": "Berrabiaraztea zain"
+            },
+            "config_dirty": {
+                "name": "Aplikatu gabeko aldaketak"
+            },
+            "disk_smart_problem": {
+                "name": "{name} S.M.A.R.T. arazoa"
+            },
+            "service": {
+                "name": "{name} zerbitzua"
+            },
+            "raid_problem": {
+                "name": "{name} RAID arazoa"
+            }
+        },
+        "button": {
+            "system_reboot": {
+                "name": "Berrabiarazi"
+            },
+            "system_shutdown": {
+                "name": "Itzali"
+            },
+            "system_standby": {
+                "name": "Egonean"
+            },
+            "system_check_updates": {
+                "name": "Bilatu eguneraketak"
+            },
+            "compose_start": {
+                "name": "{name}: Hasi"
+            },
+            "compose_stop": {
+                "name": "{name}: Gelditu"
+            },
+            "compose_restart": {
+                "name": "{name}: Berrabiarazi"
+            },
+            "kvm_start": {
+                "name": "{name}: Hasi"
+            },
+            "kvm_stop": {
+                "name": "{name}: Gelditu"
+            },
+            "kvm_restart": {
+                "name": "{name}: Berrabiarazi"
+            },
+            "kvm_snapshot": {
+                "name": "{name}: Argazkia"
+            }
+        },
+        "update": {
+            "system_updates": {
+                "name": "Sistemaren eguneraketak"
+            }
+        }
+    },
+    "services": {
+        "system_reboot": {
+            "name": "Berrabiarazi OpenMediaVault",
+            "description": "Berrabiarazi OpenMediaVault sistema (hautatu martxan denbora sentsorea)."
+        },
+        "system_shutdown": {
+            "name": "Itzali OpenMediaVault",
+            "description": "Itzali OpenMediaVault sistema (hautatu martxan denbora sentsorea)."
+        },
+        "kvm_start": {
+            "name": "Hasi KVM makina birtuala",
+            "description": "Hasi itzalitako KVM makina birtual bat."
+        },
+        "kvm_stop": {
+            "name": "Gelditu KVM makina birtuala",
+            "description": "Gelditu martxan dagoen KVM makina birtual bat."
+        },
+        "kvm_restart": {
+            "name": "Berrabiarazi KVM makina birtuala",
+            "description": "Berrabiarazi martxan dagoen KVM makina birtual bat."
+        },
+        "kvm_snapshot": {
+            "name": "Sortu KVM argazkia",
+            "description": "Sortu KVM makina birtual baten argazki bat."
+        },
+        "compose_start": {
+            "name": "Hasi Docker edukiontzia",
+            "description": "Hasi OpenMediaVault Compose Docker edukiontzi bat."
+        },
+        "compose_stop": {
+            "name": "Gelditu Docker edukiontzia",
+            "description": "Gelditu OpenMediaVault Compose Docker edukiontzi bat."
+        },
+        "compose_restart": {
+            "name": "Berrabiarazi Docker edukiontzia",
+            "description": "Berrabiarazi OpenMediaVault Compose Docker edukiontzi bat."
+        }
+    },
+    "exceptions": {
+        "not_connected": {
+            "message": "OpenMediaVault ez dago konektatuta une honetan."
+        },
+        "vm_not_powered_off": {
+            "message": "{vm} makina birtuala ez dago itzalita."
+        },
+        "vm_not_running": {
+            "message": "{vm} makina birtuala ez dago martxan."
+        },
+        "update_failed": {
+            "message": "Ezin izan dira OpenMediaVault sistemaren eguneraketak instalatu."
+        }
+    },
+    "issues": {
+        "reboot_required": {
+            "title": "Berrabiaraztea beharrezkoa da hemen: {name}",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Berrabiarazi {name}",
+                        "description": "**{name}** OpenMediaVault zerbitzariak berrabiarazi behar du zain dauden sistemaren eguneraketak osatzeko. Hautatu **Bidali** zerbitzaria orain berrabiarazteko."
+                    }
+                },
+                "error": {
+                    "reboot_failed": "OpenMediaVault ez dago konektatuta une honetan. Saiatu berriro zerbitzaria eskuragarri dagoenean."
+                },
+                "abort": {
+                    "not_found": "OpenMediaVault integrazioaren sarrera ez dago kargatuta."
+                }
+            }
+        },
+        "config_dirty": {
+            "title": "Zain dauden konfigurazio-aldaketak (Config dirty) hemen: {name}",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Aplikatu zain dauden konfigurazio-aldaketak hemen: {name}",
+                        "description": "**{name}** OpenMediaVault zerbitzariak aplikatu gabeko konfigurazio-aldaketak ditu (`Config dirty`). Sistemaren bertsio-berritzea osatzeko edo zain dauden aldaketak aplikatzeko, hautatu **Bidali** orain aplikatzeko."
+                    }
+                },
+                "error": {
+                    "apply_failed": "Ezin izan da baieztatu zain dauden aldaketak aplikatu direla (OpenMediaVault zerbitzuak berrabiarazten ari daiteke oraindik). Egiaztatu berriro laster edo ireki OpenMediaVault web interfazea."
+                },
+                "abort": {
+                    "not_found": "OpenMediaVault integrazioaren sarrera ez dago kargatuta."
+                }
+            }
+        },
+        "disk_smart_problem": {
+            "title": "S.M.A.R.T. osasun-arazoa hemen: {name} ({disk})",
+            "description": "**{name}** OpenMediaVault zerbitzariko **{disk}** diskoak S.M.A.R.T. abisua edo birkokatutako sektoreak jakinarazi ditu. Egiaztatu diskoaren osasuna eta segurtasun-kopiak."
+        },
+        "raid_problem": {
+            "title": "RAID osasun-arazoa hemen: {name} ({raid})",
+            "description": "**{name}** OpenMediaVault zerbitzariko **{raid}** software RAID multzoa degradatuta dago edo huts egin duten gailuak ditu. Egiaztatu RAID osasuna eta segurtasun-kopiak."
+        }
+    }
+}

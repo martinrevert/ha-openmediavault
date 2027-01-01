@@ -1,0 +1,261 @@
+{
+    "config": {
+        "flow_title": "{name} ({host})",
+        "step": {
+            "user": {
+                "title": "Configura OpenMediaVault",
+                "description": "Configura l'integrazione OpenMediaVault.",
+                "data": {
+                    "name": "Nome dell'integrazione",
+                    "host": "Host",
+                    "username": "Nome utente",
+                    "password": "Password",
+                    "ssl": "Usa SSL",
+                    "verify_ssl": "Verifica certificato SSL"
+                }
+            },
+            "zeroconf_confirm": {
+                "title": "Server OpenMediaVault rilevato",
+                "description": "Inserisci le credenziali per connetterti a OpenMediaVault su {host}.",
+                "data": {
+                    "name": "Nome dell'integrazione",
+                    "username": "Nome utente",
+                    "password": "Password",
+                    "ssl": "Usa SSL",
+                    "verify_ssl": "Verifica certificato SSL"
+                }
+            },
+            "reconfigure": {
+                "title": "Riconfigura OpenMediaVault",
+                "description": "Aggiorna i dettagli di connessione per il tuo server OpenMediaVault.",
+                "data": {
+                    "name": "Nome",
+                    "host": "Host",
+                    "username": "Nome utente",
+                    "password": "Password",
+                    "ssl": "Usa SSL",
+                    "verify_ssl": "Verifica certificato SSL"
+                }
+            },
+            "reauth_confirm": {
+                "title": "Riautentica OpenMediaVault",
+                "description": "Le tue credenziali OpenMediaVault non sono più valide. Inserisci le credenziali aggiornate.",
+                "data": {
+                    "username": "Nome utente",
+                    "password": "Password"
+                }
+            }
+        },
+        "error": {
+            "name_exists": "Il nome esiste già.",
+            "cannot_connect": "Impossibile connettersi a OpenMediaVault.",
+            "wrong_login": "Nome utente o password non validi.",
+            "ssl_verify_failed": "Verifica del certificato SSL non riuscita.",
+            "no_respose": "Nessuna risposta dall'host.",
+            "400": "Richiesta non valida.",
+            "401": "Nessuna autorizzazione per questo endpoint.",
+            "404": "API non trovata su questo host.",
+            "500": "Errore interno.",
+            "501": "Il server non supporta questa funzionalità.",
+            "5001": "Timeout della connessione a OpenMediaVault."
+        },
+        "abort": {
+            "already_configured": "Questo host OpenMediaVault è già configurato.",
+            "reauth_successful": "Riautenticazione riuscita.",
+            "reconfigure_successful": "Riconfigurazione riuscita."
+        }
+    },
+    "options": {
+        "step": {
+            "basic_options": {
+                "data": {
+                    "scan_interval": "Intervallo di scansione",
+                    "smart_disable": "Disabilita S.M.A.R.T."
+                },
+                "title": "Opzioni OpenMediaVault",
+                "description": "Configura integrazione"
+            }
+        }
+    },
+    "entity": {
+        "sensor": {
+            "cpu_load": {
+                "name": "Carico CPU"
+            },
+            "cpu_temperature": {
+                "name": "Temperatura CPU"
+            },
+            "memory": {
+                "name": "Memoria"
+            },
+            "uptime": {
+                "name": "Tempo di attività"
+            },
+            "fs_available": {
+                "name": "{name} disponibile"
+            },
+            "network_tx": {
+                "name": "{name} TX"
+            },
+            "network_rx": {
+                "name": "{name} RX"
+            },
+            "raid_progress": {
+                "name": "{name} avanzamento"
+            }
+        },
+        "binary_sensor": {
+            "reboot_pending": {
+                "name": "Riavvio in sospeso"
+            },
+            "config_dirty": {
+                "name": "Configurazione in sospeso"
+            },
+            "disk_smart_problem": {
+                "name": "{name} problema S.M.A.R.T."
+            },
+            "service": {
+                "name": "Servizio {name}"
+            },
+            "raid_problem": {
+                "name": "{name} problema RAID"
+            }
+        },
+        "button": {
+            "system_reboot": {
+                "name": "Riavvia"
+            },
+            "system_shutdown": {
+                "name": "Spegni"
+            },
+            "system_standby": {
+                "name": "Sospendi"
+            },
+            "system_check_updates": {
+                "name": "Verifica aggiornamenti"
+            },
+            "compose_start": {
+                "name": "{name}: Avvia"
+            },
+            "compose_stop": {
+                "name": "{name}: Ferma"
+            },
+            "compose_restart": {
+                "name": "{name}: Riavvia"
+            },
+            "kvm_start": {
+                "name": "{name}: Avvia"
+            },
+            "kvm_stop": {
+                "name": "{name}: Ferma"
+            },
+            "kvm_restart": {
+                "name": "{name}: Riavvia"
+            },
+            "kvm_snapshot": {
+                "name": "{name}: Snapshot"
+            }
+        },
+        "update": {
+            "system_updates": {
+                "name": "Aggiornamenti di sistema"
+            }
+        }
+    },
+    "services": {
+        "system_reboot": {
+            "name": "Riavvia OpenMediaVault",
+            "description": "Riavvia il sistema OpenMediaVault (seleziona il sensore Uptime)."
+        },
+        "system_shutdown": {
+            "name": "Spegni OpenMediaVault",
+            "description": "Spegne il sistema OpenMediaVault (seleziona il sensore Uptime)."
+        },
+        "kvm_start": {
+            "name": "Avvia macchina virtuale KVM",
+            "description": "Avvia una macchina virtuale KVM spenta."
+        },
+        "kvm_stop": {
+            "name": "Ferma macchina virtuale KVM",
+            "description": "Ferma una macchina virtuale KVM in esecuzione."
+        },
+        "kvm_restart": {
+            "name": "Riavvia macchina virtuale KVM",
+            "description": "Riavvia una macchina virtuale KVM in esecuzione."
+        },
+        "kvm_snapshot": {
+            "name": "Crea snapshot KVM",
+            "description": "Crea uno snapshot di una macchina virtuale KVM."
+        },
+        "compose_start": {
+            "name": "Avvia container Docker",
+            "description": "Avvia un container Docker di OpenMediaVault Compose."
+        },
+        "compose_stop": {
+            "name": "Ferma container Docker",
+            "description": "Ferma un container Docker di OpenMediaVault Compose."
+        },
+        "compose_restart": {
+            "name": "Riavvia container Docker",
+            "description": "Riavvia un container Docker di OpenMediaVault Compose."
+        }
+    },
+    "exceptions": {
+        "not_connected": {
+            "message": "OpenMediaVault non è attualmente connesso."
+        },
+        "vm_not_powered_off": {
+            "message": "La macchina virtuale {vm} non è spenta."
+        },
+        "vm_not_running": {
+            "message": "La macchina virtuale {vm} non è in esecuzione."
+        },
+        "update_failed": {
+            "message": "Installazione degli aggiornamenti di sistema OpenMediaVault non riuscita."
+        }
+    },
+    "issues": {
+        "reboot_required": {
+            "title": "Riavvio richiesto su {name}",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Riavvia {name}",
+                        "description": "Il server OpenMediaVault **{name}** richiede un riavvio per completare gli aggiornamenti di sistema in sospeso. Seleziona **Invia** per riavviare il server ora."
+                    }
+                },
+                "error": {
+                    "reboot_failed": "OpenMediaVault non è attualmente connesso. Riprova quando il server sarà raggiungibile."
+                },
+                "abort": {
+                    "not_found": "L'integrazione OpenMediaVault non è caricata."
+                }
+            }
+        },
+        "config_dirty": {
+            "title": "Modifiche di configurazione in sospeso (Config dirty) su {name}",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Applica modifiche di configurazione in sospeso su {name}",
+                        "description": "Il server OpenMediaVault **{name}** ha modifiche di configurazione non applicate (`Config dirty`). Per completare un aggiornamento di sistema o applicare le modifiche in sospeso, seleziona **Invia**."
+                    }
+                },
+                "error": {
+                    "apply_failed": "Impossibile confermare l'applicazione delle modifiche in sospeso (OpenMediaVault potrebbe stare ancora riavviando i servizi). Ricontrolla tra qualche secondo o apri l'interfaccia Web di OMV."
+                },
+                "abort": {
+                    "not_found": "L'integrazione OpenMediaVault non è caricata."
+                }
+            }
+        },
+        "disk_smart_problem": {
+            "title": "Problema di salute S.M.A.R.T. su {name} ({disk})",
+            "description": "Il disco **{disk}** sul server OpenMediaVault **{name}** ha segnalato un avviso S.M.A.R.T. o settori riallocati. Controlla lo stato del disco e i backup."
+        },
+        "raid_problem": {
+            "title": "Problema di salute RAID su {name} ({raid})",
+            "description": "L'array RAID software **{raid}** sul server OpenMediaVault **{name}** è degradato o presenta dischi guasti. Controlla lo stato del RAID e i backup."
+        }
+    }
+}

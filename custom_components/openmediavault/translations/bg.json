@@ -1,0 +1,261 @@
+{
+    "config": {
+        "flow_title": "{name} ({host})",
+        "step": {
+            "user": {
+                "title": "Настройване на OpenMediaVault",
+                "description": "Настройване на интеграцията с OpenMediaVault.",
+                "data": {
+                    "name": "Име на интеграцията",
+                    "host": "Хост",
+                    "username": "Потребителско име",
+                    "password": "Парола",
+                    "ssl": "Използване на SSL",
+                    "verify_ssl": "Проверка на SSL сертификат"
+                }
+            },
+            "zeroconf_confirm": {
+                "title": "Открит е сървър OpenMediaVault",
+                "description": "Въведете данни за вход, за да се свържете с OpenMediaVault на {host}.",
+                "data": {
+                    "name": "Име на интеграцията",
+                    "username": "Потребителско име",
+                    "password": "Парола",
+                    "ssl": "Използване на SSL",
+                    "verify_ssl": "Проверка на SSL сертификат"
+                }
+            },
+            "reconfigure": {
+                "title": "Преконфигуриране на OpenMediaVault",
+                "description": "Актуализирайте данните за връзка за вашия OpenMediaVault сървър.",
+                "data": {
+                    "name": "Име",
+                    "host": "Хост",
+                    "username": "Потребителско име",
+                    "password": "Парола",
+                    "ssl": "Използване на SSL",
+                    "verify_ssl": "Проверка на SSL сертификат"
+                }
+            },
+            "reauth_confirm": {
+                "title": "Повторно удостоверяване на OpenMediaVault",
+                "description": "Вашите данни за вход в OpenMediaVault вече не са валидни. Моля, въведете актуализирани данни.",
+                "data": {
+                    "username": "Потребителско име",
+                    "password": "Парола"
+                }
+            }
+        },
+        "error": {
+            "name_exists": "Името вече съществува.",
+            "cannot_connect": "Не може да се осъществи връзка с OpenMediaVault.",
+            "wrong_login": "Невалидно потребителско име или парола.",
+            "ssl_verify_failed": "Проверката на SSL сертификата е неуспешна.",
+            "no_respose": "Няма отговор от хоста.",
+            "400": "Невалидна заявка.",
+            "401": "Няма оторизация за тази крайна точка.",
+            "404": "API не е намерен на този хост.",
+            "500": "Вътрешна грешка.",
+            "501": "Сървърът не поддържа тази функционалност.",
+            "5001": "Времето за връзка с OpenMediaVault изтече."
+        },
+        "abort": {
+            "already_configured": "Този хост на OpenMediaVault вече е конфигуриран.",
+            "reauth_successful": "Повторното удостоверяване беше успешно.",
+            "reconfigure_successful": "Преконфигурирането беше успешно."
+        }
+    },
+    "options": {
+        "step": {
+            "basic_options": {
+                "data": {
+                    "scan_interval": "Интервал на сканиране",
+                    "smart_disable": "Деактивиране на S.M.A.R.T."
+                },
+                "title": "Опции на OpenMediaVault",
+                "description": "Конфигуриране на интеграцията"
+            }
+        }
+    },
+    "entity": {
+        "sensor": {
+            "cpu_load": {
+                "name": "Натоварване на процесора"
+            },
+            "cpu_temperature": {
+                "name": "Температура на процесора"
+            },
+            "memory": {
+                "name": "Памет"
+            },
+            "uptime": {
+                "name": "Време на работа"
+            },
+            "fs_available": {
+                "name": "{name} свободно"
+            },
+            "network_tx": {
+                "name": "{name} TX"
+            },
+            "network_rx": {
+                "name": "{name} RX"
+            },
+            "raid_progress": {
+                "name": "{name} напредък"
+            }
+        },
+        "binary_sensor": {
+            "reboot_pending": {
+                "name": "Чакащо рестартиране"
+            },
+            "config_dirty": {
+                "name": "Неприложени промени"
+            },
+            "disk_smart_problem": {
+                "name": "{name} S.M.A.R.T. проблем"
+            },
+            "service": {
+                "name": "Услуга {name}"
+            },
+            "raid_problem": {
+                "name": "{name} RAID проблем"
+            }
+        },
+        "button": {
+            "system_reboot": {
+                "name": "Рестартиране"
+            },
+            "system_shutdown": {
+                "name": "Изключване"
+            },
+            "system_standby": {
+                "name": "Режим на готовност"
+            },
+            "system_check_updates": {
+                "name": "Проверка за актуализации"
+            },
+            "compose_start": {
+                "name": "{name}: Стартиране"
+            },
+            "compose_stop": {
+                "name": "{name}: Спиране"
+            },
+            "compose_restart": {
+                "name": "{name}: Рестартиране"
+            },
+            "kvm_start": {
+                "name": "{name}: Стартиране"
+            },
+            "kvm_stop": {
+                "name": "{name}: Спиране"
+            },
+            "kvm_restart": {
+                "name": "{name}: Рестартиране"
+            },
+            "kvm_snapshot": {
+                "name": "{name}: Моментна снимка"
+            }
+        },
+        "update": {
+            "system_updates": {
+                "name": "Системни актуализации"
+            }
+        }
+    },
+    "services": {
+        "system_reboot": {
+            "name": "Рестартиране на OpenMediaVault",
+            "description": "Рестартиране на системата OpenMediaVault (изберете сензора за време на работа)."
+        },
+        "system_shutdown": {
+            "name": "Изключване на OpenMediaVault",
+            "description": "Изключване на системата OpenMediaVault (изберете сензора за време на работа)."
+        },
+        "kvm_start": {
+            "name": "Стартиране на KVM виртуална машина",
+            "description": "Стартиране на изключена KVM виртуална машина."
+        },
+        "kvm_stop": {
+            "name": "Спиране на KVM виртуална машина",
+            "description": "Спиране на работеща KVM виртуална машина."
+        },
+        "kvm_restart": {
+            "name": "Рестартиране на KVM виртуална машина",
+            "description": "Рестартиране на работеща KVM виртуална машина."
+        },
+        "kvm_snapshot": {
+            "name": "Създаване на KVM моментна снимка",
+            "description": "Създаване на моментна снимка на KVM виртуална машина."
+        },
+        "compose_start": {
+            "name": "Стартиране на Docker контейнер",
+            "description": "Стартиране на OpenMediaVault Compose Docker контейнер."
+        },
+        "compose_stop": {
+            "name": "Спиране на Docker контейнер",
+            "description": "Спиране на OpenMediaVault Compose Docker контейнер."
+        },
+        "compose_restart": {
+            "name": "Рестартиране на Docker контейнер",
+            "description": "Рестартиране на OpenMediaVault Compose Docker контейнер."
+        }
+    },
+    "exceptions": {
+        "not_connected": {
+            "message": "OpenMediaVault в момента не е свързан."
+        },
+        "vm_not_powered_off": {
+            "message": "Виртуалната машина {vm} не е изключена."
+        },
+        "vm_not_running": {
+            "message": "Виртуалната машина {vm} не работи."
+        },
+        "update_failed": {
+            "message": "Неуспешно инсталиране на системните актуализации на OpenMediaVault."
+        }
+    },
+    "issues": {
+        "reboot_required": {
+            "title": "Изисква се рестартиране на {name}",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Рестартиране на {name}",
+                        "description": "Сървърът OpenMediaVault **{name}** изисква рестартиране, за да завърши чакащите системни актуализации. Изберете **Изпращане**, за да рестартирате сървъра сега."
+                    }
+                },
+                "error": {
+                    "reboot_failed": "OpenMediaVault в момента не е свързан. Моля, опитайте отново, след като сървърът е достъпен."
+                },
+                "abort": {
+                    "not_found": "Записът на интеграцията OpenMediaVault не е зареден."
+                }
+            }
+        },
+        "config_dirty": {
+            "title": "Чакащи промени в конфигурацията (Config dirty) на {name}",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Прилагане на чакащите промени в конфигурацията на {name}",
+                        "description": "Сървърът OpenMediaVault **{name}** има неприложени промени в конфигурацията (`Config dirty`). За да завършите надграждането на системата или да приложите чакащите промени, изберете **Изпращане**, за да ги приложите сега."
+                    }
+                },
+                "error": {
+                    "apply_failed": "Не може да се потвърди, че чакащите промени са приложени (OpenMediaVault може все още да рестартира услуги). Проверете отново след малко или отворете уеб интерфейса на OpenMediaVault."
+                },
+                "abort": {
+                    "not_found": "Записът на интеграцията OpenMediaVault не е зареден."
+                }
+            }
+        },
+        "disk_smart_problem": {
+            "title": "Проблем със здравето S.M.A.R.T. на {name} ({disk})",
+            "description": "Дискът **{disk}** на сървъра OpenMediaVault **{name}** съобщи за S.M.A.R.T. предупреждение или преразпределени сектори. Проверете здравето на диска и резервните копия."
+        },
+        "raid_problem": {
+            "title": "Проблем със здравето на RAID на {name} ({raid})",
+            "description": "Софтуерният RAID масив **{raid}** на сървъра OpenMediaVault **{name}** е деградирал или има повредени устройства. Проверете състоянието на RAID и резервните копия."
+        }
+    }
+}

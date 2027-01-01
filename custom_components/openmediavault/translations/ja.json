@@ -1,0 +1,261 @@
+{
+    "config": {
+        "flow_title": "{name} ({host})",
+        "step": {
+            "user": {
+                "title": "OpenMediaVault の設定",
+                "description": "OpenMediaVault 統合を設定します。",
+                "data": {
+                    "name": "統合名",
+                    "host": "ホスト",
+                    "username": "ユーザー名",
+                    "password": "パスワード",
+                    "ssl": "SSL を使用",
+                    "verify_ssl": "SSL 証明書を検証"
+                }
+            },
+            "zeroconf_confirm": {
+                "title": "OpenMediaVault サーバーを検出",
+                "description": "{host} の OpenMediaVault に接続するための認証情報を入力してください。",
+                "data": {
+                    "name": "統合名",
+                    "username": "ユーザー名",
+                    "password": "パスワード",
+                    "ssl": "SSL を使用",
+                    "verify_ssl": "SSL 証明書を検証"
+                }
+            },
+            "reconfigure": {
+                "title": "OpenMediaVault の再設定",
+                "description": "OpenMediaVault サーバーの接続情報を更新します。",
+                "data": {
+                    "name": "名前",
+                    "host": "ホスト",
+                    "username": "ユーザー名",
+                    "password": "パスワード",
+                    "ssl": "SSL を使用",
+                    "verify_ssl": "SSL 証明書を検証"
+                }
+            },
+            "reauth_confirm": {
+                "title": "OpenMediaVault の再認証",
+                "description": "OpenMediaVault の認証情報が無効になりました。最新の認証情報を入力してください。",
+                "data": {
+                    "username": "ユーザー名",
+                    "password": "パスワード"
+                }
+            }
+        },
+        "error": {
+            "name_exists": "この名前はすでに存在します。",
+            "cannot_connect": "OpenMediaVault に接続できません。",
+            "wrong_login": "ユーザー名またはパスワードが無効です。",
+            "ssl_verify_failed": "SSL 証明書の検証に失敗しました。",
+            "no_respose": "ホストから応答がありません。",
+            "400": "不正なリクエストです。",
+            "401": "このエンドポイントへの認証がありません。",
+            "404": "このホストに API が見つかりません。",
+            "500": "内部エラー。",
+            "501": "サーバーはこの機能をサポートしていません。",
+            "5001": "OpenMediaVault への接続がタイムアウトしました。"
+        },
+        "abort": {
+            "already_configured": "この OpenMediaVault ホストはすでに設定されています。",
+            "reauth_successful": "再認証に成功しました。",
+            "reconfigure_successful": "再設定に成功しました。"
+        }
+    },
+    "options": {
+        "step": {
+            "basic_options": {
+                "data": {
+                    "scan_interval": "スキャン間隔",
+                    "smart_disable": "S.M.A.R.T. を無効にする"
+                },
+                "title": "OpenMediaVault オプション",
+                "description": "統合を設定"
+            }
+        }
+    },
+    "entity": {
+        "sensor": {
+            "cpu_load": {
+                "name": "CPU 負荷"
+            },
+            "cpu_temperature": {
+                "name": "CPU 温度"
+            },
+            "memory": {
+                "name": "メモリ"
+            },
+            "uptime": {
+                "name": "稼働時間"
+            },
+            "fs_available": {
+                "name": "{name} 空き容量"
+            },
+            "network_tx": {
+                "name": "{name} TX"
+            },
+            "network_rx": {
+                "name": "{name} RX"
+            },
+            "raid_progress": {
+                "name": "{name} 進捗"
+            }
+        },
+        "binary_sensor": {
+            "reboot_pending": {
+                "name": "再起動待ち"
+            },
+            "config_dirty": {
+                "name": "未適用の設定変更"
+            },
+            "disk_smart_problem": {
+                "name": "{name} S.M.A.R.T. 異常"
+            },
+            "service": {
+                "name": "{name} サービス"
+            },
+            "raid_problem": {
+                "name": "{name} RAID 異常"
+            }
+        },
+        "button": {
+            "system_reboot": {
+                "name": "再起動"
+            },
+            "system_shutdown": {
+                "name": "シャットダウン"
+            },
+            "system_standby": {
+                "name": "スタンバイ"
+            },
+            "system_check_updates": {
+                "name": "アップデートを確認"
+            },
+            "compose_start": {
+                "name": "{name}: 開始"
+            },
+            "compose_stop": {
+                "name": "{name}: 停止"
+            },
+            "compose_restart": {
+                "name": "{name}: 再起動"
+            },
+            "kvm_start": {
+                "name": "{name}: 開始"
+            },
+            "kvm_stop": {
+                "name": "{name}: 停止"
+            },
+            "kvm_restart": {
+                "name": "{name}: 再起動"
+            },
+            "kvm_snapshot": {
+                "name": "{name}: スナップショット"
+            }
+        },
+        "update": {
+            "system_updates": {
+                "name": "システムアップデート"
+            }
+        }
+    },
+    "services": {
+        "system_reboot": {
+            "name": "OpenMediaVault を再起動",
+            "description": "OpenMediaVault システムを再起動します（Uptime センサーを指定）。"
+        },
+        "system_shutdown": {
+            "name": "OpenMediaVault をシャットダウン",
+            "description": "OpenMediaVault システムをシャットダウンします（Uptime センサーを指定）。"
+        },
+        "kvm_start": {
+            "name": "KVM 仮想マシンを開始",
+            "description": "停止中の KVM 仮想マシンを開始します。"
+        },
+        "kvm_stop": {
+            "name": "KVM 仮想マシンを停止",
+            "description": "実行中の KVM 仮想マシンを停止します。"
+        },
+        "kvm_restart": {
+            "name": "KVM 仮想マシンを再起動",
+            "description": "実行中の KVM 仮想マシンを再起動します。"
+        },
+        "kvm_snapshot": {
+            "name": "KVM スナップショットを作成",
+            "description": "KVM 仮想マシンのスナップショットを作成します。"
+        },
+        "compose_start": {
+            "name": "Docker コンテナを開始",
+            "description": "OpenMediaVault Compose の Docker コンテナを開始します。"
+        },
+        "compose_stop": {
+            "name": "Docker コンテナを停止",
+            "description": "OpenMediaVault Compose の Docker コンテナを停止します。"
+        },
+        "compose_restart": {
+            "name": "Docker コンテナを再起動",
+            "description": "OpenMediaVault Compose の Docker コンテナを再起動します。"
+        }
+    },
+    "exceptions": {
+        "not_connected": {
+            "message": "OpenMediaVault は現在接続されていません。"
+        },
+        "vm_not_powered_off": {
+            "message": "仮想マシン {vm} は電源がオフになっていません。"
+        },
+        "vm_not_running": {
+            "message": "仮想マシン {vm} は実行中ではありません。"
+        },
+        "update_failed": {
+            "message": "OpenMediaVault システムアップデートのインストールに失敗しました。"
+        }
+    },
+    "issues": {
+        "reboot_required": {
+            "title": "{name} の再起動が必要です",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "{name} を再起動",
+                        "description": "OpenMediaVault サーバー **{name}** は保留中のシステムアップデートを完了するために再起動が必要です。**送信**を選択して今すぐ再起動してください。"
+                    }
+                },
+                "error": {
+                    "reboot_failed": "OpenMediaVault は現在接続されていません。サーバーに接続できるようになってから再試行してください。"
+                },
+                "abort": {
+                    "not_found": "OpenMediaVault 統合エントリーが読み込まれていません。"
+                }
+            }
+        },
+        "config_dirty": {
+            "title": "{name} に未適用の設定変更があります (Config dirty)",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "{name} の保留中の設定変更を適用",
+                        "description": "OpenMediaVault サーバー **{name}** に未適用の設定変更（`Config dirty`）があります。システムアップグレードを完了するか設定変更を適用するには、**送信**を選択してください。"
+                    }
+                },
+                "error": {
+                    "apply_failed": "設定変更の適用を確認できませんでした（OpenMediaVault がサービスを再起動中の可能性があります）。しばらくしてから再確認するか、OMV Web UI を開いてください。"
+                },
+                "abort": {
+                    "not_found": "OpenMediaVault 統合エントリーが読み込まれていません。"
+                }
+            }
+        },
+        "disk_smart_problem": {
+            "title": "{name} ({disk}) で S.M.A.R.T. の異常",
+            "description": "OpenMediaVault サーバー **{name}** のディスク **{disk}** が S.M.A.R.T. 警告または代替処理済みセクタを報告しました。ディスクの状態とバックアップを確認してください。"
+        },
+        "raid_problem": {
+            "title": "{name} ({raid}) で RAID の異常",
+            "description": "OpenMediaVault サーバー **{name}** のソフトウェア RAID アレイ **{raid}** が縮退しているか、故障したデバイスがあります。RAID の状態とバックアップを確認してください。"
+        }
+    }
+}

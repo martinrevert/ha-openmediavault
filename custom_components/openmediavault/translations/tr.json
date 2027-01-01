@@ -1,0 +1,261 @@
+{
+    "config": {
+        "flow_title": "{name} ({host})",
+        "step": {
+            "user": {
+                "title": "OpenMediaVault kurulumu",
+                "description": "OpenMediaVault entegrasyonunu kurun.",
+                "data": {
+                    "name": "Entegrasyon adı",
+                    "host": "Sunucu",
+                    "username": "Kullanıcı adı",
+                    "password": "Şifre",
+                    "ssl": "SSL kullan",
+                    "verify_ssl": "SSL sertifikasını doğrula"
+                }
+            },
+            "zeroconf_confirm": {
+                "title": "OpenMediaVault sunucusu keşfedildi",
+                "description": "{host} adresindeki OpenMediaVault'a bağlanmak için kimlik bilgilerini girin.",
+                "data": {
+                    "name": "Entegrasyon adı",
+                    "username": "Kullanıcı adı",
+                    "password": "Şifre",
+                    "ssl": "SSL kullan",
+                    "verify_ssl": "SSL sertifikasını doğrula"
+                }
+            },
+            "reconfigure": {
+                "title": "OpenMediaVault'ı yeniden yapılandır",
+                "description": "OpenMediaVault sunucunuzun bağlantı bilgilerini güncelleyin.",
+                "data": {
+                    "name": "Ad",
+                    "host": "Sunucu",
+                    "username": "Kullanıcı adı",
+                    "password": "Şifre",
+                    "ssl": "SSL kullan",
+                    "verify_ssl": "SSL sertifikasını doğrula"
+                }
+            },
+            "reauth_confirm": {
+                "title": "OpenMediaVault'ı yeniden doğrula",
+                "description": "OpenMediaVault kimlik bilgileriniz artık geçerli değil. Lütfen güncel bilgileri girin.",
+                "data": {
+                    "username": "Kullanıcı adı",
+                    "password": "Şifre"
+                }
+            }
+        },
+        "error": {
+            "name_exists": "Bu ad zaten mevcut.",
+            "cannot_connect": "OpenMediaVault'a bağlanılamıyor.",
+            "wrong_login": "Geçersiz kullanıcı adı veya şifre.",
+            "ssl_verify_failed": "SSL sertifikası doğrulaması başarısız oldu.",
+            "no_respose": "Sunucudan yanıt alınamadı.",
+            "400": "Hatalı istek.",
+            "401": "Bu uç nokta için yetki yok.",
+            "404": "Bu sunucuda API bulunamadı.",
+            "500": "İç sunucu hatası.",
+            "501": "Sunucu bu işlevi desteklemiyor.",
+            "5001": "OpenMediaVault bağlantı zaman aşımı."
+        },
+        "abort": {
+            "already_configured": "Bu OpenMediaVault sunucusu zaten yapılandırılmış.",
+            "reauth_successful": "Yeniden kimlik doğrulama başarılı oldu.",
+            "reconfigure_successful": "Yeniden yapılandırma başarılı oldu."
+        }
+    },
+    "options": {
+        "step": {
+            "basic_options": {
+                "data": {
+                    "scan_interval": "Tarama aralığı",
+                    "smart_disable": "S.M.A.R.T. devre dışı bırak"
+                },
+                "title": "OpenMediaVault seçenekleri",
+                "description": "Entegrasyonu yapılandır"
+            }
+        }
+    },
+    "entity": {
+        "sensor": {
+            "cpu_load": {
+                "name": "CPU yükü"
+            },
+            "cpu_temperature": {
+                "name": "CPU sıcaklığı"
+            },
+            "memory": {
+                "name": "Bellek"
+            },
+            "uptime": {
+                "name": "Çalışma süresi"
+            },
+            "fs_available": {
+                "name": "{name} kullanılabilir"
+            },
+            "network_tx": {
+                "name": "{name} TX"
+            },
+            "network_rx": {
+                "name": "{name} RX"
+            },
+            "raid_progress": {
+                "name": "{name} ilerleme"
+            }
+        },
+        "binary_sensor": {
+            "reboot_pending": {
+                "name": "Yeniden başlatma bekleniyor"
+            },
+            "config_dirty": {
+                "name": "Uygulanmamış yapılandırma"
+            },
+            "disk_smart_problem": {
+                "name": "{name} S.M.A.R.T. sorunu"
+            },
+            "service": {
+                "name": "{name} hizmeti"
+            },
+            "raid_problem": {
+                "name": "{name} RAID sorunu"
+            }
+        },
+        "button": {
+            "system_reboot": {
+                "name": "Yeniden başlat"
+            },
+            "system_shutdown": {
+                "name": "Kapat"
+            },
+            "system_standby": {
+                "name": "Beklemeye al"
+            },
+            "system_check_updates": {
+                "name": "Güncellemeleri denetle"
+            },
+            "compose_start": {
+                "name": "{name}: Başlat"
+            },
+            "compose_stop": {
+                "name": "{name}: Durdur"
+            },
+            "compose_restart": {
+                "name": "{name}: Yeniden başlat"
+            },
+            "kvm_start": {
+                "name": "{name}: Başlat"
+            },
+            "kvm_stop": {
+                "name": "{name}: Durdur"
+            },
+            "kvm_restart": {
+                "name": "{name}: Yeniden başlat"
+            },
+            "kvm_snapshot": {
+                "name": "{name}: Anlık görüntü"
+            }
+        },
+        "update": {
+            "system_updates": {
+                "name": "Sistem güncellemeleri"
+            }
+        }
+    },
+    "services": {
+        "system_reboot": {
+            "name": "OpenMediaVault'ı yeniden başlat",
+            "description": "OpenMediaVault sistemini yeniden başlatır (Uptime sensörünü hedefleyin)."
+        },
+        "system_shutdown": {
+            "name": "OpenMediaVault'ı kapat",
+            "description": "OpenMediaVault sistemini kapatır (Uptime sensörünü hedefleyin)."
+        },
+        "kvm_start": {
+            "name": "KVM sanal makinesini başlat",
+            "description": "Kapalı bir KVM sanal makinesini başlatır."
+        },
+        "kvm_stop": {
+            "name": "KVM sanal makinesini durdur",
+            "description": "Çalışan bir KVM sanal makinesini durdurur."
+        },
+        "kvm_restart": {
+            "name": "KVM sanal makinesini yeniden başlat",
+            "description": "Çalışan bir KVM sanal makinesini yeniden başlatır."
+        },
+        "kvm_snapshot": {
+            "name": "KVM anlık görüntüsü oluştur",
+            "description": "Bir KVM sanal makinesinin anlık görüntüsünü oluşturur."
+        },
+        "compose_start": {
+            "name": "Docker kapsayıcısını başlat",
+            "description": "Bir OpenMediaVault Compose Docker kapsayıcısını başlatır."
+        },
+        "compose_stop": {
+            "name": "Docker kapsayıcısını durdur",
+            "description": "Bir OpenMediaVault Compose Docker kapsayıcısını durdurur."
+        },
+        "compose_restart": {
+            "name": "Docker kapsayıcısını yeniden başlat",
+            "description": "Bir OpenMediaVault Compose Docker kapsayıcısını yeniden başlatır."
+        }
+    },
+    "exceptions": {
+        "not_connected": {
+            "message": "OpenMediaVault şu anda bağlı değil."
+        },
+        "vm_not_powered_off": {
+            "message": "{vm} sanal makinesi kapalı değil."
+        },
+        "vm_not_running": {
+            "message": "{vm} sanal makinesi çalışmıyor."
+        },
+        "update_failed": {
+            "message": "OpenMediaVault sistem güncellemeleri yüklenemedi."
+        }
+    },
+    "issues": {
+        "reboot_required": {
+            "title": "{name} üzerinde yeniden başlatma gerekiyor",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "{name} yeniden başlat",
+                        "description": "OpenMediaVault sunucusu **{name}** bekleyen sistem güncellemelerini tamamlamak için yeniden başlatma gerektiriyor. Sunucuyu şimdi yeniden başlatmak için **Gönder**'i seçin."
+                    }
+                },
+                "error": {
+                    "reboot_failed": "OpenMediaVault şu anda bağlı değil. Sunucu erişilebilir olduğunda tekrar deneyin."
+                },
+                "abort": {
+                    "not_found": "OpenMediaVault entegrasyon girişi yüklü değil."
+                }
+            }
+        },
+        "config_dirty": {
+            "title": "{name} üzerinde bekleyen yapılandırma değişiklikleri (Config dirty)",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "{name} üzerindeki bekleyen değişiklikleri uygula",
+                        "description": "OpenMediaVault sunucusu **{name}** uygulanmamış yapılandırma değişikliklerine sahip (`Config dirty`). Sistem yükseltmesini tamamlamak veya bekleyen değişiklikleri uygulamak için **Gönder**'i seçin."
+                    }
+                },
+                "error": {
+                    "apply_failed": "Bekleyen değişikliklerin uygulandığı doğrulanamadı (OpenMediaVault hizmetleri yeniden başlatıyor olabilir). Birkaç saniye sonra tekrar kontrol edin veya OMV Web arayüzünü açın."
+                },
+                "abort": {
+                    "not_found": "OpenMediaVault entegrasyon girişi yüklü değil."
+                }
+            }
+        },
+        "disk_smart_problem": {
+            "title": "{name} ({disk}) üzerinde S.M.A.R.T. sağlık sorunu",
+            "description": "OpenMediaVault sunucusu **{name}** üzerindeki **{disk}** diski bir S.M.A.R.T. uyarısı veya yeniden tahsis edilmiş sektörler bildirdi. Disk sağlığını ve yedeklerinizi kontrol edin."
+        },
+        "raid_problem": {
+            "title": "{name} ({raid}) üzerinde RAID sağlık sorunu",
+            "description": "OpenMediaVault sunucusu **{name}** üzerindeki **{raid}** yazılım RAID dizisi bozulmuş veya arızalı disklere sahip. RAID durumunu ve yedeklerinizi kontrol edin."
+        }
+    }
+}

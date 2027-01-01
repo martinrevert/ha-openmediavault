@@ -1,0 +1,261 @@
+{
+    "config": {
+        "flow_title": "{name} ({host})",
+        "step": {
+            "user": {
+                "title": "Konfiguracja OpenMediaVault",
+                "description": "Skonfiguruj integrację OpenMediaVault.",
+                "data": {
+                    "name": "Nazwa integracji",
+                    "host": "Host",
+                    "username": "Nazwa użytkownika",
+                    "password": "Hasło",
+                    "ssl": "Użyj SSL",
+                    "verify_ssl": "Weryfikuj certyfikat SSL"
+                }
+            },
+            "zeroconf_confirm": {
+                "title": "Wykryto serwer OpenMediaVault",
+                "description": "Wprowadź dane logowania, aby połączyć się z OpenMediaVault pod adresem {host}.",
+                "data": {
+                    "name": "Nazwa integracji",
+                    "username": "Nazwa użytkownika",
+                    "password": "Hasło",
+                    "ssl": "Użyj SSL",
+                    "verify_ssl": "Weryfikuj certyfikat SSL"
+                }
+            },
+            "reconfigure": {
+                "title": "Ponowna konfiguracja OpenMediaVault",
+                "description": "Zaktualizuj dane połączenia z serwerem OpenMediaVault.",
+                "data": {
+                    "name": "Nazwa",
+                    "host": "Host",
+                    "username": "Nazwa użytkownika",
+                    "password": "Hasło",
+                    "ssl": "Użyj SSL",
+                    "verify_ssl": "Weryfikuj certyfikat SSL"
+                }
+            },
+            "reauth_confirm": {
+                "title": "Ponowne uwierzytelnienie OpenMediaVault",
+                "description": "Twoje dane logowania do OpenMediaVault nie są już prawidłowe. Wprowadź zaktualizowane dane.",
+                "data": {
+                    "username": "Nazwa użytkownika",
+                    "password": "Hasło"
+                }
+            }
+        },
+        "error": {
+            "name_exists": "Nazwa już istnieje.",
+            "cannot_connect": "Nie można połączyć się z OpenMediaVault.",
+            "wrong_login": "Nieprawidłowa nazwa użytkownika lub hasło.",
+            "ssl_verify_failed": "Weryfikacja certyfikatu SSL nie powiodła się.",
+            "no_respose": "Brak odpowiedzi od hosta.",
+            "400": "Nieprawidłowe żądanie.",
+            "401": "Brak autoryzacji dla tego punktu końcowego.",
+            "404": "Nie znaleziono API na tym hoście.",
+            "500": "Błąd wewnętrzny.",
+            "501": "Serwer nie obsługuje tej funkcji.",
+            "5001": "Przekroczono limit czasu połączenia z OpenMediaVault."
+        },
+        "abort": {
+            "already_configured": "Ten host OpenMediaVault jest już skonfigurowany.",
+            "reauth_successful": "Ponowne uwierzytelnienie zakończyło się powodzeniem.",
+            "reconfigure_successful": "Ponowna konfiguracja zakończyła się powodzeniem."
+        }
+    },
+    "options": {
+        "step": {
+            "basic_options": {
+                "data": {
+                    "scan_interval": "Interwał odświeżania",
+                    "smart_disable": "Wyłącz S.M.A.R.T."
+                },
+                "title": "Opcje OpenMediaVault",
+                "description": "Konfiguruj integrację"
+            }
+        }
+    },
+    "entity": {
+        "sensor": {
+            "cpu_load": {
+                "name": "Obciążenie CPU"
+            },
+            "cpu_temperature": {
+                "name": "Temperatura CPU"
+            },
+            "memory": {
+                "name": "Pamięć"
+            },
+            "uptime": {
+                "name": "Czas pracy"
+            },
+            "fs_available": {
+                "name": "{name} dostępne"
+            },
+            "network_tx": {
+                "name": "{name} TX"
+            },
+            "network_rx": {
+                "name": "{name} RX"
+            },
+            "raid_progress": {
+                "name": "{name} postęp"
+            }
+        },
+        "binary_sensor": {
+            "reboot_pending": {
+                "name": "Wymagany restart"
+            },
+            "config_dirty": {
+                "name": "Niezapisane zmiany konfiguracji"
+            },
+            "disk_smart_problem": {
+                "name": "{name} problem S.M.A.R.T."
+            },
+            "service": {
+                "name": "Usługa {name}"
+            },
+            "raid_problem": {
+                "name": "{name} problem RAID"
+            }
+        },
+        "button": {
+            "system_reboot": {
+                "name": "Uruchom ponownie"
+            },
+            "system_shutdown": {
+                "name": "Wyłącz"
+            },
+            "system_standby": {
+                "name": "Wstrzymaj"
+            },
+            "system_check_updates": {
+                "name": "Sprawdź aktualizacje"
+            },
+            "compose_start": {
+                "name": "{name}: Uruchom"
+            },
+            "compose_stop": {
+                "name": "{name}: Zatrzymaj"
+            },
+            "compose_restart": {
+                "name": "{name}: Uruchom ponownie"
+            },
+            "kvm_start": {
+                "name": "{name}: Uruchom"
+            },
+            "kvm_stop": {
+                "name": "{name}: Zatrzymaj"
+            },
+            "kvm_restart": {
+                "name": "{name}: Uruchom ponownie"
+            },
+            "kvm_snapshot": {
+                "name": "{name}: Migawka"
+            }
+        },
+        "update": {
+            "system_updates": {
+                "name": "Aktualizacje systemu"
+            }
+        }
+    },
+    "services": {
+        "system_reboot": {
+            "name": "Uruchom ponownie OpenMediaVault",
+            "description": "Uruchamia ponownie system OpenMediaVault (wybierz encję Uptime)."
+        },
+        "system_shutdown": {
+            "name": "Wyłącz OpenMediaVault",
+            "description": "Wyłącza system OpenMediaVault (wybierz encję Uptime)."
+        },
+        "kvm_start": {
+            "name": "Uruchom maszynę wirtualną KVM",
+            "description": "Uruchamia wyłączoną maszynę wirtualną KVM."
+        },
+        "kvm_stop": {
+            "name": "Zatrzymaj maszynę wirtualną KVM",
+            "description": "Zatrzymuje działającą maszynę wirtualną KVM."
+        },
+        "kvm_restart": {
+            "name": "Uruchom ponownie maszynę wirtualną KVM",
+            "description": "Uruchamia ponownie działającą maszynę wirtualną KVM."
+        },
+        "kvm_snapshot": {
+            "name": "Utwórz migawkę KVM",
+            "description": "Tworzy migawkę maszyny wirtualnej KVM."
+        },
+        "compose_start": {
+            "name": "Uruchom kontener Docker",
+            "description": "Uruchamia kontener Docker OpenMediaVault Compose."
+        },
+        "compose_stop": {
+            "name": "Zatrzymaj kontener Docker",
+            "description": "Zatrzymuje kontener Docker OpenMediaVault Compose."
+        },
+        "compose_restart": {
+            "name": "Uruchom ponownie kontener Docker",
+            "description": "Uruchamia ponownie kontener Docker OpenMediaVault Compose."
+        }
+    },
+    "exceptions": {
+        "not_connected": {
+            "message": "OpenMediaVault nie jest obecnie połączony."
+        },
+        "vm_not_powered_off": {
+            "message": "Maszyna wirtualna {vm} nie jest wyłączona."
+        },
+        "vm_not_running": {
+            "message": "Maszyna wirtualna {vm} nie jest uruchomiona."
+        },
+        "update_failed": {
+            "message": "Nie udało się zainstalować aktualizacji systemu OpenMediaVault."
+        }
+    },
+    "issues": {
+        "reboot_required": {
+            "title": "Wymagany restart na {name}",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Uruchom ponownie {name}",
+                        "description": "Serwer OpenMediaVault **{name}** wymaga ponownego uruchomienia, aby zakończyć oczekujące aktualizacje systemu. Wybierz **Zatwierdź**, aby zrestartować serwer teraz."
+                    }
+                },
+                "error": {
+                    "reboot_failed": "OpenMediaVault nie jest obecnie połączony. Spróbuj ponownie, gdy serwer będzie dostępny."
+                },
+                "abort": {
+                    "not_found": "Integracja OpenMediaVault nie jest załadowana."
+                }
+            }
+        },
+        "config_dirty": {
+            "title": "Oczekujące zmiany konfiguracji (Config dirty) na {name}",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Zastosuj oczekujące zmiany konfiguracji na {name}",
+                        "description": "Serwer OpenMediaVault **{name}** ma niezastosowane zmiany konfiguracji (`Config dirty`). Aby zakończyć aktualizację systemu lub zastosować zmiany, wybierz **Zatwierdź**."
+                    }
+                },
+                "error": {
+                    "apply_failed": "Nie udało się potwierdzić zastosowania zmian (OpenMediaVault może nadal restartować usługi). Sprawdź ponownie za kilka sekund lub otwórz interfejs WWW OMV."
+                },
+                "abort": {
+                    "not_found": "Integracja OpenMediaVault nie jest załadowana."
+                }
+            }
+        },
+        "disk_smart_problem": {
+            "title": "Problem ze stanem S.M.A.R.T. na {name} ({disk})",
+            "description": "Dysk **{disk}** na serwerze OpenMediaVault **{name}** zgłosił ostrzeżenie S.M.A.R.T. lub realokowane sektory. Sprawdź stan dysku i kopie zapasowe."
+        },
+        "raid_problem": {
+            "title": "Problem ze stanem RAID na {name} ({raid})",
+            "description": "Macierz programowa RAID **{raid}** na serwerze OpenMediaVault **{name}** jest zdegradowana lub ma uszkodzone dyski. Sprawdź stan RAID i kopie zapasowe."
+        }
+    }
+}

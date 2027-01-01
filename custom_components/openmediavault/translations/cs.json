@@ -1,0 +1,261 @@
+{
+    "config": {
+        "flow_title": "{name} ({host})",
+        "step": {
+            "user": {
+                "title": "Nastavení OpenMediaVault",
+                "description": "Nastavení integrace OpenMediaVault.",
+                "data": {
+                    "name": "Název integrace",
+                    "host": "Hostitel",
+                    "username": "Uživatelské jméno",
+                    "password": "Heslo",
+                    "ssl": "Použít SSL",
+                    "verify_ssl": "Ověřit SSL certifikát"
+                }
+            },
+            "zeroconf_confirm": {
+                "title": "Nalezen server OpenMediaVault",
+                "description": "Zadejte přihlašovací údaje pro připojení k OpenMediaVault na {host}.",
+                "data": {
+                    "name": "Název integrace",
+                    "username": "Uživatelské jméno",
+                    "password": "Heslo",
+                    "ssl": "Použít SSL",
+                    "verify_ssl": "Ověřit SSL certifikát"
+                }
+            },
+            "reconfigure": {
+                "title": "Překonfigurovat OpenMediaVault",
+                "description": "Aktualizujte údaje pro připojení k serveru OpenMediaVault.",
+                "data": {
+                    "name": "Název",
+                    "host": "Hostitel",
+                    "username": "Uživatelské jméno",
+                    "password": "Heslo",
+                    "ssl": "Použít SSL",
+                    "verify_ssl": "Ověřit SSL certifikát"
+                }
+            },
+            "reauth_confirm": {
+                "title": "Znovu ověřit OpenMediaVault",
+                "description": "Vaše přihlašovací údaje k OpenMediaVault již nejsou platné. Zadejte prosím aktualizované údaje.",
+                "data": {
+                    "username": "Uživatelské jméno",
+                    "password": "Heslo"
+                }
+            }
+        },
+        "error": {
+            "name_exists": "Název již existuje.",
+            "cannot_connect": "Nelze se připojit k OpenMediaVault.",
+            "wrong_login": "Neplatné uživatelské jméno nebo heslo.",
+            "ssl_verify_failed": "Ověření SSL certifikátu selhalo.",
+            "no_respose": "Žádná odpověď od hostitele.",
+            "400": "Chybný požadavek.",
+            "401": "Chybí oprávnění pro tento koncový bod.",
+            "404": "API nebylo na tomto hostiteli nalezeno.",
+            "500": "Interní chyba.",
+            "501": "Server tuto funkci nepodporuje.",
+            "5001": "Vypršel časový limit připojení k OpenMediaVault."
+        },
+        "abort": {
+            "already_configured": "Tento hostitel OpenMediaVault je již nakonfigurován.",
+            "reauth_successful": "Opětovné ověření bylo úspěšné.",
+            "reconfigure_successful": "Překonfigurování bylo úspěšné."
+        }
+    },
+    "options": {
+        "step": {
+            "basic_options": {
+                "data": {
+                    "scan_interval": "Interval aktualizace",
+                    "smart_disable": "Zakázat S.M.A.R.T."
+                },
+                "title": "Možnosti OpenMediaVault",
+                "description": "Konfigurace integrace"
+            }
+        }
+    },
+    "entity": {
+        "sensor": {
+            "cpu_load": {
+                "name": "Zatížení CPU"
+            },
+            "cpu_temperature": {
+                "name": "Teplota CPU"
+            },
+            "memory": {
+                "name": "Paměť"
+            },
+            "uptime": {
+                "name": "Doba provozu"
+            },
+            "fs_available": {
+                "name": "{name} volné místo"
+            },
+            "network_tx": {
+                "name": "{name} TX"
+            },
+            "network_rx": {
+                "name": "{name} RX"
+            },
+            "raid_progress": {
+                "name": "{name} průběh"
+            }
+        },
+        "binary_sensor": {
+            "reboot_pending": {
+                "name": "Čekající restart"
+            },
+            "config_dirty": {
+                "name": "Nepoužité změny konfigurace"
+            },
+            "disk_smart_problem": {
+                "name": "{name} problém S.M.A.R.T."
+            },
+            "service": {
+                "name": "Služba {name}"
+            },
+            "raid_problem": {
+                "name": "{name} problém RAID"
+            }
+        },
+        "button": {
+            "system_reboot": {
+                "name": "Restartovat"
+            },
+            "system_shutdown": {
+                "name": "Vypnout"
+            },
+            "system_standby": {
+                "name": "Pohotovostní režim"
+            },
+            "system_check_updates": {
+                "name": "Zkontrolovat aktualizace"
+            },
+            "compose_start": {
+                "name": "{name}: Spustit"
+            },
+            "compose_stop": {
+                "name": "{name}: Zastavit"
+            },
+            "compose_restart": {
+                "name": "{name}: Restartovat"
+            },
+            "kvm_start": {
+                "name": "{name}: Spustit"
+            },
+            "kvm_stop": {
+                "name": "{name}: Zastavit"
+            },
+            "kvm_restart": {
+                "name": "{name}: Restartovat"
+            },
+            "kvm_snapshot": {
+                "name": "{name}: Snímek"
+            }
+        },
+        "update": {
+            "system_updates": {
+                "name": "Aktualizace systému"
+            }
+        }
+    },
+    "services": {
+        "system_reboot": {
+            "name": "Restartovat OpenMediaVault",
+            "description": "Restartovat systém OpenMediaVault (vyberte senzor doby provozu)."
+        },
+        "system_shutdown": {
+            "name": "Vypnout OpenMediaVault",
+            "description": "Vypnout systém OpenMediaVault (vyberte senzor doby provozu)."
+        },
+        "kvm_start": {
+            "name": "Spustit virtuální stroj KVM",
+            "description": "Spustit vypnutý virtuální stroj KVM."
+        },
+        "kvm_stop": {
+            "name": "Zastavit virtuální stroj KVM",
+            "description": "Zastavit běžící virtuální stroj KVM."
+        },
+        "kvm_restart": {
+            "name": "Restartovat virtuální stroj KVM",
+            "description": "Restartovat běžící virtuální stroj KVM."
+        },
+        "kvm_snapshot": {
+            "name": "Vytvořit snímek KVM",
+            "description": "Vytvořit snímek virtuálního stroje KVM."
+        },
+        "compose_start": {
+            "name": "Spustit Docker kontejner",
+            "description": "Spustit Docker kontejner OpenMediaVault Compose."
+        },
+        "compose_stop": {
+            "name": "Zastavit Docker kontejner",
+            "description": "Zastavit Docker kontejner OpenMediaVault Compose."
+        },
+        "compose_restart": {
+            "name": "Restartovat Docker kontejner",
+            "description": "Restartovat Docker kontejner OpenMediaVault Compose."
+        }
+    },
+    "exceptions": {
+        "not_connected": {
+            "message": "OpenMediaVault není momentálně připojen."
+        },
+        "vm_not_powered_off": {
+            "message": "Virtuální stroj {vm} není vypnutý."
+        },
+        "vm_not_running": {
+            "message": "Virtuální stroj {vm} neběží."
+        },
+        "update_failed": {
+            "message": "Nepodařilo se nainstalovat aktualizace systému OpenMediaVault."
+        }
+    },
+    "issues": {
+        "reboot_required": {
+            "title": "Vyžadován restart na {name}",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Restartovat {name}",
+                        "description": "Server OpenMediaVault **{name}** vyžaduje restart k dokončení čekajících aktualizací systému. Zvolte **Odeslat** pro okamžitý restart serveru."
+                    }
+                },
+                "error": {
+                    "reboot_failed": "OpenMediaVault není momentálně připojen. Zkuste to prosím znovu, jakmile bude server dostupný."
+                },
+                "abort": {
+                    "not_found": "Záznam integrace OpenMediaVault není načten."
+                }
+            }
+        },
+        "config_dirty": {
+            "title": "Čekající změny konfigurace (Config dirty) na {name}",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Použít čekající změny konfigurace na {name}",
+                        "description": "Server OpenMediaVault **{name}** má nepoužité změny konfigurace (`Config dirty`). Pro dokončení aktualizace systému nebo použití čekajících změn zvolte **Odeslat**."
+                    }
+                },
+                "error": {
+                    "apply_failed": "Nepodařilo se potvrdit použití čekajících změn (OpenMediaVault možná stále restartuje služby). Zkontrolujte to prosím za chvíli nebo otevřete webové rozhraní OpenMediaVault."
+                },
+                "abort": {
+                    "not_found": "Záznam integrace OpenMediaVault není načten."
+                }
+            }
+        },
+        "disk_smart_problem": {
+            "title": "Problém se stavem S.M.A.R.T. na {name} ({disk})",
+            "description": "Disk **{disk}** na serveru OpenMediaVault **{name}** nahlásil varování S.M.A.R.T. nebo přemapované sektory. Zkontrolujte stav disku a zálohy."
+        },
+        "raid_problem": {
+            "title": "Problém se stavem RAID na {name} ({raid})",
+            "description": "Softwarové RAID pole **{raid}** na serveru OpenMediaVault **{name}** je degradované nebo má vadná zařízení. Zkontrolujte stav RAID a zálohy."
+        }
+    }
+}

@@ -1,0 +1,261 @@
+{
+    "config": {
+        "flow_title": "{name} ({host})",
+        "step": {
+            "user": {
+                "title": "Konfigurer OpenMediaVault",
+                "description": "Konfigurer OpenMediaVault-integrasjon.",
+                "data": {
+                    "name": "Navn på integrasjonen",
+                    "host": "Vert",
+                    "username": "Brukernavn",
+                    "password": "Passord",
+                    "ssl": "Bruk SSL",
+                    "verify_ssl": "Bekreft SSL-sertifikat"
+                }
+            },
+            "zeroconf_confirm": {
+                "title": "OpenMediaVault-server oppdaget",
+                "description": "Skriv inn påloggingsinformasjon for å koble til OpenMediaVault på {host}.",
+                "data": {
+                    "name": "Navn på integrasjonen",
+                    "username": "Brukernavn",
+                    "password": "Passord",
+                    "ssl": "Bruk SSL",
+                    "verify_ssl": "Bekreft SSL-sertifikat"
+                }
+            },
+            "reconfigure": {
+                "title": "Konfigurer OpenMediaVault på nytt",
+                "description": "Oppdater tilkoblingsdetaljene for OpenMediaVault-serveren din.",
+                "data": {
+                    "name": "Navn",
+                    "host": "Vert",
+                    "username": "Brukernavn",
+                    "password": "Passord",
+                    "ssl": "Bruk SSL",
+                    "verify_ssl": "Bekreft SSL-sertifikat"
+                }
+            },
+            "reauth_confirm": {
+                "title": "Autentiser OpenMediaVault på nytt",
+                "description": "Påloggingsinformasjonen din for OpenMediaVault er ikke lenger gyldig. Skriv inn oppdatert informasjon.",
+                "data": {
+                    "username": "Brukernavn",
+                    "password": "Passord"
+                }
+            }
+        },
+        "error": {
+            "name_exists": "Navnet finnes allerede.",
+            "cannot_connect": "Kan ikke koble til OpenMediaVault.",
+            "wrong_login": "Ugyldig brukernavn eller passord.",
+            "ssl_verify_failed": "Bekreftelse av SSL-sertifikat mislyktes.",
+            "no_respose": "Ingen svar fra verten.",
+            "400": "Ugyldig forespørsel.",
+            "401": "Ingen autorisasjon for dette endepunktet.",
+            "404": "API ble ikke funnet på denne verten.",
+            "500": "Intern feil.",
+            "501": "Serveren støtter ikke denne funksjonen.",
+            "5001": "Tidsavbrudd for OpenMediaVault-tilkoblingen."
+        },
+        "abort": {
+            "already_configured": "Denne OpenMediaVault-verten er allerede konfigurert.",
+            "reauth_successful": "Ny autentisering var vellykket.",
+            "reconfigure_successful": "Rekonfigurering var vellykket."
+        }
+    },
+    "options": {
+        "step": {
+            "basic_options": {
+                "data": {
+                    "scan_interval": "Skanneintervall",
+                    "smart_disable": "Deaktiver S.M.A.R.T."
+                },
+                "title": "OpenMediaVault-alternativer",
+                "description": "Konfigurer integrasjon"
+            }
+        }
+    },
+    "entity": {
+        "sensor": {
+            "cpu_load": {
+                "name": "CPU-belastning"
+            },
+            "cpu_temperature": {
+                "name": "CPU-temperatur"
+            },
+            "memory": {
+                "name": "Minne"
+            },
+            "uptime": {
+                "name": "Oppetid"
+            },
+            "fs_available": {
+                "name": "{name} tilgjengelig"
+            },
+            "network_tx": {
+                "name": "{name} TX"
+            },
+            "network_rx": {
+                "name": "{name} RX"
+            },
+            "raid_progress": {
+                "name": "{name} fremdrift"
+            }
+        },
+        "binary_sensor": {
+            "reboot_pending": {
+                "name": "Omstart venter"
+            },
+            "config_dirty": {
+                "name": "Ikke-anvendte endringer"
+            },
+            "disk_smart_problem": {
+                "name": "{name} S.M.A.R.T.-problem"
+            },
+            "service": {
+                "name": "{name}-tjeneste"
+            },
+            "raid_problem": {
+                "name": "{name} RAID-problem"
+            }
+        },
+        "button": {
+            "system_reboot": {
+                "name": "Start på nytt"
+            },
+            "system_shutdown": {
+                "name": "Slå av"
+            },
+            "system_standby": {
+                "name": "Hvilemodus"
+            },
+            "system_check_updates": {
+                "name": "Se etter oppdateringer"
+            },
+            "compose_start": {
+                "name": "{name}: Start"
+            },
+            "compose_stop": {
+                "name": "{name}: Stopp"
+            },
+            "compose_restart": {
+                "name": "{name}: Start på nytt"
+            },
+            "kvm_start": {
+                "name": "{name}: Start"
+            },
+            "kvm_stop": {
+                "name": "{name}: Stopp"
+            },
+            "kvm_restart": {
+                "name": "{name}: Start på nytt"
+            },
+            "kvm_snapshot": {
+                "name": "{name}: Øyeblikksbilde"
+            }
+        },
+        "update": {
+            "system_updates": {
+                "name": "Systemoppdateringer"
+            }
+        }
+    },
+    "services": {
+        "system_reboot": {
+            "name": "Start OpenMediaVault på nytt",
+            "description": "Start OpenMediaVault-systemet på nytt (velg oppetidssensoren)."
+        },
+        "system_shutdown": {
+            "name": "Slå av OpenMediaVault",
+            "description": "Slå av OpenMediaVault-systemet (velg oppetidssensoren)."
+        },
+        "kvm_start": {
+            "name": "Start KVM virtuell maskin",
+            "description": "Start en avslått KVM virtuell maskin."
+        },
+        "kvm_stop": {
+            "name": "Stopp KVM virtuell maskin",
+            "description": "Stopp en kjørende KVM virtuell maskin."
+        },
+        "kvm_restart": {
+            "name": "Start KVM virtuell maskin på nytt",
+            "description": "Start en kjørende KVM virtuell maskin på nytt."
+        },
+        "kvm_snapshot": {
+            "name": "Opprett KVM-øyeblikksbilde",
+            "description": "Opprett et øyeblikksbilde av en KVM virtuell maskin."
+        },
+        "compose_start": {
+            "name": "Start Docker-container",
+            "description": "Start en OpenMediaVault Compose Docker-container."
+        },
+        "compose_stop": {
+            "name": "Stopp Docker-container",
+            "description": "Stopp en OpenMediaVault Compose Docker-container."
+        },
+        "compose_restart": {
+            "name": "Start Docker-container på nytt",
+            "description": "Start en OpenMediaVault Compose Docker-container på nytt."
+        }
+    },
+    "exceptions": {
+        "not_connected": {
+            "message": "OpenMediaVault er for øyeblikket ikke tilkoblet."
+        },
+        "vm_not_powered_off": {
+            "message": "Den virtuelle maskinen {vm} er ikke slått av."
+        },
+        "vm_not_running": {
+            "message": "Den virtuelle maskinen {vm} kjører ikke."
+        },
+        "update_failed": {
+            "message": "Kunne ikke installere OpenMediaVault-systemoppdateringer."
+        }
+    },
+    "issues": {
+        "reboot_required": {
+            "title": "Omstart kreves på {name}",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Start {name} på nytt",
+                        "description": "OpenMediaVault-serveren **{name}** krever omstart for å fullføre ventende systemoppdateringer. Velg **Send** for å starte serveren på nytt nå."
+                    }
+                },
+                "error": {
+                    "reboot_failed": "OpenMediaVault er for øyeblikket ikke tilkoblet. Prøv igjen når serveren er tilgjengelig."
+                },
+                "abort": {
+                    "not_found": "OpenMediaVault-integrasjonen er ikke lastet inn."
+                }
+            }
+        },
+        "config_dirty": {
+            "title": "Ventende konfigurasjonsendringer (Config dirty) på {name}",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Bruk ventende konfigurasjonsendringer på {name}",
+                        "description": "OpenMediaVault-serveren **{name}** har ikke-anvendte konfigurasjonsendringer (`Config dirty`). For å fullføre en systemoppgradering eller bruke ventende endringer, velg **Send** for å bruke dem nå."
+                    }
+                },
+                "error": {
+                    "apply_failed": "Kunne ikke bekrefte at ventende endringer ble brukt (OpenMediaVault starter kanskje fortsatt tjenester på nytt). Sjekk igjen snart eller åpne OpenMediaVault-webgrensesnittet."
+                },
+                "abort": {
+                    "not_found": "OpenMediaVault-integrasjonen er ikke lastet inn."
+                }
+            }
+        },
+        "disk_smart_problem": {
+            "title": "S.M.A.R.T.-helseproblem på {name} ({disk})",
+            "description": "Disken **{disk}** på OpenMediaVault-serveren **{name}** rapporterte en S.M.A.R.T.-advarsel eller omallokerte sektorer. Sjekk diskhelse og sikkerhetskopier."
+        },
+        "raid_problem": {
+            "title": "RAID-helseproblem på {name} ({raid})",
+            "description": "Programvare-RAID-matrisen **{raid}** på OpenMediaVault-serveren **{name}** er degradert eller har defekte enheter. Sjekk RAID-helse og sikkerhetskopier."
+        }
+    }
+}

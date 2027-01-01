@@ -63,7 +63,7 @@
 * **System & KVM control buttons (`button` platform):** Native **Reboot**, **Shutdown**, **Standby**, and **Check for updates** (`Apt.update`) buttons on the System device, plus **Start**, **Stop**, **Restart**, and **Snapshot** `ButtonEntity` controls per KVM virtual machine.
 * **Version-aware devices & adaptive upgrade/downgrade cleanup:** Every device reports live `sw_version` and `model`, orphaned entities/devices from removed hardware or older OMV versions (e.g., `flashmemory` after upgrading to OMV 7/8) are pruned automatically when connected, and renaming the integration (via **Rename**, **Reconfigure**, or the **System** device) propagates cleanly to every device, `entity_id`, and Repair issue while preserving `unique_id`s and recorder history.
 * **Stale device cleanup (`async_remove_config_entry_device`):** Deleted Docker containers, KVM VMs, or disconnected disks can also be removed manually from the UI.
-* **Native translations (`translation_key`):** Full entity, service, Repair issue, and `HomeAssistantError` translations in English and Spanish (alongside Dutch, Portuguese BR, and Swedish).
+* **Native translations (`translation_key`):** Full entity, service, Repair issue, and `HomeAssistantError` translations across all **28 official OpenMediaVault languages** (`ar`, `bg`, `ca`, `cs`, `da`, `de`, `el`, `en`, `es`, `eu`, `fr`, `gl`, `hu`, `it`, `ja`, `ko`, `nb`, `nl`, `pl`, `pt`, `pt_BR`, `ru`, `sl`, `sv`, `sv_SE`, `tr`, `uk`, `vi`, `zh-Hans`, `zh-Hant`).
 * **Reconfigure & Reauthentication flows:** Full `async_step_reconfigure` and `async_step_reauth` support with automatic `ConfigEntryAuthFailed` detection during both setup and polling.
 
 ---

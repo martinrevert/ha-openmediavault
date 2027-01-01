@@ -1,0 +1,261 @@
+{
+    "config": {
+        "flow_title": "{name} ({host})",
+        "step": {
+            "user": {
+                "title": "Thiết lập OpenMediaVault",
+                "description": "Thiết lập tích hợp OpenMediaVault.",
+                "data": {
+                    "name": "Tên tích hợp",
+                    "host": "Máy chủ",
+                    "username": "Tên người dùng",
+                    "password": "Mật khẩu",
+                    "ssl": "Sử dụng SSL",
+                    "verify_ssl": "Xác minh chứng chỉ SSL"
+                }
+            },
+            "zeroconf_confirm": {
+                "title": "Đã phát hiện máy chủ OpenMediaVault",
+                "description": "Nhập thông tin đăng nhập để kết nối tới OpenMediaVault tại {host}.",
+                "data": {
+                    "name": "Tên tích hợp",
+                    "username": "Tên người dùng",
+                    "password": "Mật khẩu",
+                    "ssl": "Sử dụng SSL",
+                    "verify_ssl": "Xác minh chứng chỉ SSL"
+                }
+            },
+            "reconfigure": {
+                "title": "Cấu hình lại OpenMediaVault",
+                "description": "Cập nhật thông tin kết nối cho máy chủ OpenMediaVault của bạn.",
+                "data": {
+                    "name": "Tên",
+                    "host": "Máy chủ",
+                    "username": "Tên người dùng",
+                    "password": "Mật khẩu",
+                    "ssl": "Sử dụng SSL",
+                    "verify_ssl": "Xác minh chứng chỉ SSL"
+                }
+            },
+            "reauth_confirm": {
+                "title": "Xác thực lại OpenMediaVault",
+                "description": "Thông tin đăng nhập OpenMediaVault của bạn không còn hợp lệ. Vui lòng nhập thông tin mới.",
+                "data": {
+                    "username": "Tên người dùng",
+                    "password": "Mật khẩu"
+                }
+            }
+        },
+        "error": {
+            "name_exists": "Tên đã tồn tại.",
+            "cannot_connect": "Không thể kết nối tới OpenMediaVault.",
+            "wrong_login": "Tên người dùng hoặc mật khẩu không hợp lệ.",
+            "ssl_verify_failed": "Xác minh chứng chỉ SSL thất bại.",
+            "no_respose": "Không có phản hồi từ máy chủ.",
+            "400": "Yêu cầu không hợp lệ.",
+            "401": "Không có quyền truy cập điểm cuối này.",
+            "404": "Không tìm thấy API trên máy chủ này.",
+            "500": "Lỗi nội bộ.",
+            "501": "Máy chủ không hỗ trợ chức năng này.",
+            "5001": "Hết thời gian kết nối tới OpenMediaVault."
+        },
+        "abort": {
+            "already_configured": "Máy chủ OpenMediaVault này đã được cấu hình.",
+            "reauth_successful": "Xác thực lại thành công.",
+            "reconfigure_successful": "Cấu hình lại thành công."
+        }
+    },
+    "options": {
+        "step": {
+            "basic_options": {
+                "data": {
+                    "scan_interval": "Chu kỳ quét",
+                    "smart_disable": "Tắt S.M.A.R.T."
+                },
+                "title": "Tùy chọn OpenMediaVault",
+                "description": "Cấu hình tích hợp"
+            }
+        }
+    },
+    "entity": {
+        "sensor": {
+            "cpu_load": {
+                "name": "Tải CPU"
+            },
+            "cpu_temperature": {
+                "name": "Nhiệt độ CPU"
+            },
+            "memory": {
+                "name": "Bộ nhớ"
+            },
+            "uptime": {
+                "name": "Thời gian hoạt động"
+            },
+            "fs_available": {
+                "name": "{name} khả dụng"
+            },
+            "network_tx": {
+                "name": "{name} TX"
+            },
+            "network_rx": {
+                "name": "{name} RX"
+            },
+            "raid_progress": {
+                "name": "Tiến trình {name}"
+            }
+        },
+        "binary_sensor": {
+            "reboot_pending": {
+                "name": "Đang chờ khởi động lại"
+            },
+            "config_dirty": {
+                "name": "Thay đổi chưa áp dụng"
+            },
+            "disk_smart_problem": {
+                "name": "Sự cố S.M.A.R.T. {name}"
+            },
+            "service": {
+                "name": "Dịch vụ {name}"
+            },
+            "raid_problem": {
+                "name": "Sự cố RAID {name}"
+            }
+        },
+        "button": {
+            "system_reboot": {
+                "name": "Khởi động lại"
+            },
+            "system_shutdown": {
+                "name": "Tắt máy"
+            },
+            "system_standby": {
+                "name": "Chế độ chờ"
+            },
+            "system_check_updates": {
+                "name": "Kiểm tra cập nhật"
+            },
+            "compose_start": {
+                "name": "{name}: Khởi chạy"
+            },
+            "compose_stop": {
+                "name": "{name}: Dừng"
+            },
+            "compose_restart": {
+                "name": "{name}: Khởi động lại"
+            },
+            "kvm_start": {
+                "name": "{name}: Khởi chạy"
+            },
+            "kvm_stop": {
+                "name": "{name}: Dừng"
+            },
+            "kvm_restart": {
+                "name": "{name}: Khởi động lại"
+            },
+            "kvm_snapshot": {
+                "name": "{name}: Ảnh chụp nhanh"
+            }
+        },
+        "update": {
+            "system_updates": {
+                "name": "Cập nhật hệ thống"
+            }
+        }
+    },
+    "services": {
+        "system_reboot": {
+            "name": "Khởi động lại OpenMediaVault",
+            "description": "Khởi động lại hệ thống OpenMediaVault (chọn cảm biến thời gian hoạt động)."
+        },
+        "system_shutdown": {
+            "name": "Tắt OpenMediaVault",
+            "description": "Tắt hệ thống OpenMediaVault (chọn cảm biến thời gian hoạt động)."
+        },
+        "kvm_start": {
+            "name": "Khởi chạy máy ảo KVM",
+            "description": "Khởi chạy một máy ảo KVM đang tắt."
+        },
+        "kvm_stop": {
+            "name": "Dừng máy ảo KVM",
+            "description": "Dừng một máy ảo KVM đang chạy."
+        },
+        "kvm_restart": {
+            "name": "Khởi động lại máy ảo KVM",
+            "description": "Khởi động lại một máy ảo KVM đang chạy."
+        },
+        "kvm_snapshot": {
+            "name": "Tạo ảnh chụp nhanh KVM",
+            "description": "Tạo ảnh chụp nhanh cho máy ảo KVM."
+        },
+        "compose_start": {
+            "name": "Khởi chạy container Docker",
+            "description": "Khởi chạy một container Docker của OpenMediaVault Compose."
+        },
+        "compose_stop": {
+            "name": "Dừng container Docker",
+            "description": "Dừng một container Docker của OpenMediaVault Compose."
+        },
+        "compose_restart": {
+            "name": "Khởi động lại container Docker",
+            "description": "Khởi động lại một container Docker của OpenMediaVault Compose."
+        }
+    },
+    "exceptions": {
+        "not_connected": {
+            "message": "OpenMediaVault hiện không được kết nối."
+        },
+        "vm_not_powered_off": {
+            "message": "Máy ảo {vm} chưa tắt nguồn."
+        },
+        "vm_not_running": {
+            "message": "Máy ảo {vm} không đang chạy."
+        },
+        "update_failed": {
+            "message": "Không thể cài đặt các bản cập nhật hệ thống OpenMediaVault."
+        }
+    },
+    "issues": {
+        "reboot_required": {
+            "title": "Cần khởi động lại trên {name}",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Khởi động lại {name}",
+                        "description": "Máy chủ OpenMediaVault **{name}** cần khởi động lại để hoàn tất các bản cập nhật hệ thống đang chờ. Chọn **Gửi** để khởi động lại máy chủ ngay."
+                    }
+                },
+                "error": {
+                    "reboot_failed": "OpenMediaVault hiện không được kết nối. Vui lòng thử lại khi máy chủ có thể truy cập được."
+                },
+                "abort": {
+                    "not_found": "Mục tích hợp OpenMediaVault chưa được tải."
+                }
+            }
+        },
+        "config_dirty": {
+            "title": "Thay đổi cấu hình đang chờ (Config dirty) trên {name}",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Áp dụng thay đổi cấu hình đang chờ trên {name}",
+                        "description": "Máy chủ OpenMediaVault **{name}** có các thay đổi cấu hình chưa được áp dụng (`Config dirty`). Để hoàn tất nâng cấp hệ thống hoặc áp dụng các thay đổi đang chờ, chọn **Gửi** để áp dụng ngay."
+                    }
+                },
+                "error": {
+                    "apply_failed": "Không thể xác nhận các thay đổi đang chờ đã được áp dụng (OpenMediaVault có thể vẫn đang khởi động lại dịch vụ). Vui lòng kiểm tra lại sau hoặc mở giao diện web OpenMediaVault."
+                },
+                "abort": {
+                    "not_found": "Mục tích hợp OpenMediaVault chưa được tải."
+                }
+            }
+        },
+        "disk_smart_problem": {
+            "title": "Sự cố tình trạng S.M.A.R.T. trên {name} ({disk})",
+            "description": "Ổ đĩa **{disk}** trên máy chủ OpenMediaVault **{name}** báo cảnh báo S.M.A.R.T. hoặc có sector được cấp phát lại. Hãy kiểm tra tình trạng ổ đĩa và bản sao lưu."
+        },
+        "raid_problem": {
+            "title": "Sự cố tình trạng RAID trên {name} ({raid})",
+            "description": "Mảng RAID phần mềm **{raid}** trên máy chủ OpenMediaVault **{name}** đang bị suy giảm hoặc có thiết bị lỗi. Hãy kiểm tra tình trạng RAID và bản sao lưu."
+        }
+    }
+}

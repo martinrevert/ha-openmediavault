@@ -702,22 +702,37 @@ def test_i18n_translations_and_entity_keys() -> None:
 
     assert _resolve_refs(strings, strings) == en
 
-    def _keys(obj: dict[str, object], prefix: str = "") -> set[str]:
-        out: set[str] = set()
+    def _leaves(obj: dict[str, object], prefix: str = "") -> dict[str, str]:
+        out: dict[str, str] = {}
         for k, v in obj.items():
             full = f"{prefix}.{k}" if prefix else k
             if isinstance(v, dict):
-                out |= _keys(v, full)
+                out.update(_leaves(v, full))
             else:
-                out.add(full)
+                assert isinstance(v, str), f"Non-string leaf at {full}"
+                out[full] = v
         return out
 
-    assert _keys(strings) == _keys(es)
-    for lang in ("nl", "pt_BR", "sv_SE"):
-        lang_data = json.loads(
-            (comp_dir / "translations" / f"{lang}.json").read_text(encoding="utf-8")
-        )
-        assert _keys(strings) == _keys(lang_data), f"Missing/extra keys in {lang}.json"
+    import re
+
+    en_leaves = _leaves(en)
+    assert set(en_leaves) == set(_leaves(strings))
+
+    translation_files = sorted((comp_dir / "translations").glob("*.json"))
+    assert len(translation_files) >= 28
+    for lang_file in translation_files:
+        lang_data = json.loads(lang_file.read_text(encoding="utf-8"))
+        lang_leaves = _leaves(lang_data)
+        assert set(en_leaves) == set(lang_leaves), f"Missing/extra keys in {lang_file.name}"
+        for key, en_val in en_leaves.items():
+            val = lang_leaves[key]
+            assert val.strip(), f"Empty translation for {key} in {lang_file.name}"
+            assert "[%key:" not in val, f"Unresolved key reference in {lang_file.name}:{key}"
+            en_ph = set(re.findall(r"\{[a-z_]+\}", en_val))
+            lang_ph = set(re.findall(r"\{[a-z_]+\}", val))
+            assert en_ph == lang_ph, (
+                f"Placeholder mismatch in {lang_file.name}:{key}: expected {en_ph}, got {lang_ph}"
+            )
 
     for desc in SENSOR_TYPES.values():
         if desc.translation_key:

@@ -1,0 +1,261 @@
+{
+    "config": {
+        "flow_title": "{name} ({host})",
+        "step": {
+            "user": {
+                "title": "Налаштування OpenMediaVault",
+                "description": "Налаштування інтеграції OpenMediaVault.",
+                "data": {
+                    "name": "Назва інтеграції",
+                    "host": "Хост",
+                    "username": "Ім'я користувача",
+                    "password": "Пароль",
+                    "ssl": "Використовувати SSL",
+                    "verify_ssl": "Перевіряти SSL-сертифікат"
+                }
+            },
+            "zeroconf_confirm": {
+                "title": "Виявлено сервер OpenMediaVault",
+                "description": "Введіть облікові дані для підключення до OpenMediaVault на {host}.",
+                "data": {
+                    "name": "Назва інтеграції",
+                    "username": "Ім'я користувача",
+                    "password": "Пароль",
+                    "ssl": "Використовувати SSL",
+                    "verify_ssl": "Перевіряти SSL-сертифікат"
+                }
+            },
+            "reconfigure": {
+                "title": "Переналаштувати OpenMediaVault",
+                "description": "Оновіть параметри підключення до сервера OpenMediaVault.",
+                "data": {
+                    "name": "Назва",
+                    "host": "Хост",
+                    "username": "Ім'я користувача",
+                    "password": "Пароль",
+                    "ssl": "Використовувати SSL",
+                    "verify_ssl": "Перевіряти SSL-сертифікат"
+                }
+            },
+            "reauth_confirm": {
+                "title": "Повторна автентифікація OpenMediaVault",
+                "description": "Ваші облікові дані OpenMediaVault більше не дійсні. Введіть оновлені дані.",
+                "data": {
+                    "username": "Ім'я користувача",
+                    "password": "Пароль"
+                }
+            }
+        },
+        "error": {
+            "name_exists": "Така назва вже існує.",
+            "cannot_connect": "Не вдалося підключитися до OpenMediaVault.",
+            "wrong_login": "Невірне ім'я користувача або пароль.",
+            "ssl_verify_failed": "Помилка перевірки SSL-сертифіката.",
+            "no_respose": "Немає відповіді від хоста.",
+            "400": "Некоректний запит.",
+            "401": "Немає авторизації для цієї кінцевої точки.",
+            "404": "API не знайдено на цьому хості.",
+            "500": "Внутрішня помилка.",
+            "501": "Сервер не підтримує цю функцію.",
+            "5001": "Час очікування підключення до OpenMediaVault вичерпано."
+        },
+        "abort": {
+            "already_configured": "Цей хост OpenMediaVault уже налаштовано.",
+            "reauth_successful": "Повторна автентифікація успішна.",
+            "reconfigure_successful": "Переналаштування успішне."
+        }
+    },
+    "options": {
+        "step": {
+            "basic_options": {
+                "data": {
+                    "scan_interval": "Інтервал опитування",
+                    "smart_disable": "Вимкнути S.M.A.R.T."
+                },
+                "title": "Параметри OpenMediaVault",
+                "description": "Налаштувати інтеграцію"
+            }
+        }
+    },
+    "entity": {
+        "sensor": {
+            "cpu_load": {
+                "name": "Завантаження ЦП"
+            },
+            "cpu_temperature": {
+                "name": "Температура ЦП"
+            },
+            "memory": {
+                "name": "Пам'ять"
+            },
+            "uptime": {
+                "name": "Час роботи"
+            },
+            "fs_available": {
+                "name": "{name} доступно"
+            },
+            "network_tx": {
+                "name": "{name} TX"
+            },
+            "network_rx": {
+                "name": "{name} RX"
+            },
+            "raid_progress": {
+                "name": "{name} прогрес"
+            }
+        },
+        "binary_sensor": {
+            "reboot_pending": {
+                "name": "Потрібне перезавантаження"
+            },
+            "config_dirty": {
+                "name": "Незастосовані зміни"
+            },
+            "disk_smart_problem": {
+                "name": "{name} проблема S.M.A.R.T."
+            },
+            "service": {
+                "name": "Служба {name}"
+            },
+            "raid_problem": {
+                "name": "{name} проблема RAID"
+            }
+        },
+        "button": {
+            "system_reboot": {
+                "name": "Перезавантажити"
+            },
+            "system_shutdown": {
+                "name": "Вимкнути"
+            },
+            "system_standby": {
+                "name": "Режим очікування"
+            },
+            "system_check_updates": {
+                "name": "Перевірити оновлення"
+            },
+            "compose_start": {
+                "name": "{name}: Запустити"
+            },
+            "compose_stop": {
+                "name": "{name}: Зупинити"
+            },
+            "compose_restart": {
+                "name": "{name}: Перезапустити"
+            },
+            "kvm_start": {
+                "name": "{name}: Запустити"
+            },
+            "kvm_stop": {
+                "name": "{name}: Зупинити"
+            },
+            "kvm_restart": {
+                "name": "{name}: Перезапустити"
+            },
+            "kvm_snapshot": {
+                "name": "{name}: Знімок"
+            }
+        },
+        "update": {
+            "system_updates": {
+                "name": "Оновлення системи"
+            }
+        }
+    },
+    "services": {
+        "system_reboot": {
+            "name": "Перезавантажити OpenMediaVault",
+            "description": "Перезавантажує систему OpenMediaVault (оберіть сенсор Uptime)."
+        },
+        "system_shutdown": {
+            "name": "Вимкнути OpenMediaVault",
+            "description": "Вимикає систему OpenMediaVault (оберіть сенсор Uptime)."
+        },
+        "kvm_start": {
+            "name": "Запустити віртуальну машину KVM",
+            "description": "Запускає вимкнену віртуальну машину KVM."
+        },
+        "kvm_stop": {
+            "name": "Зупинити віртуальну машину KVM",
+            "description": "Зупиняє запущену віртуальну машину KVM."
+        },
+        "kvm_restart": {
+            "name": "Перезапустити віртуальну машину KVM",
+            "description": "Перезапускає запущену віртуальну машину KVM."
+        },
+        "kvm_snapshot": {
+            "name": "Створити знімок KVM",
+            "description": "Створює знімок віртуальної машини KVM."
+        },
+        "compose_start": {
+            "name": "Запустити контейнер Docker",
+            "description": "Запускає контейнер Docker OpenMediaVault Compose."
+        },
+        "compose_stop": {
+            "name": "Зупинити контейнер Docker",
+            "description": "Зупиняє контейнер Docker OpenMediaVault Compose."
+        },
+        "compose_restart": {
+            "name": "Перезапустити контейнер Docker",
+            "description": "Перезапускає контейнер Docker OpenMediaVault Compose."
+        }
+    },
+    "exceptions": {
+        "not_connected": {
+            "message": "OpenMediaVault наразі не підключено."
+        },
+        "vm_not_powered_off": {
+            "message": "Віртуальна машина {vm} не вимкнена."
+        },
+        "vm_not_running": {
+            "message": "Віртуальна машина {vm} не запущена."
+        },
+        "update_failed": {
+            "message": "Не вдалося встановити оновлення системи OpenMediaVault."
+        }
+    },
+    "issues": {
+        "reboot_required": {
+            "title": "Потрібне перезавантаження на {name}",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Перезавантажити {name}",
+                        "description": "Сервер OpenMediaVault **{name}** потребує перезавантаження для завершення очікуваних оновлень системи. Оберіть **Надіслати**, щоб перезавантажити сервер зараз."
+                    }
+                },
+                "error": {
+                    "reboot_failed": "OpenMediaVault наразі не підключено. Спробуйте ще раз, коли сервер стане доступним."
+                },
+                "abort": {
+                    "not_found": "Запис інтеграції OpenMediaVault не завантажено."
+                }
+            }
+        },
+        "config_dirty": {
+            "title": "Очікувані зміни конфігурації (Config dirty) на {name}",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Застосувати очікувані зміни на {name}",
+                        "description": "Сервер OpenMediaVault **{name}** має незастосовані зміни конфігурації (`Config dirty`). Щоб завершити оновлення системи або застосувати зміни, оберіть **Надіслати**."
+                    }
+                },
+                "error": {
+                    "apply_failed": "Не вдалося підтвердити застосування змін (OpenMediaVault може ще перезапускати служби). Перевірте за кілька секунд або відкрийте вебінтерфейс OMV."
+                },
+                "abort": {
+                    "not_found": "Запис інтеграції OpenMediaVault не завантажено."
+                }
+            }
+        },
+        "disk_smart_problem": {
+            "title": "Проблема S.M.A.R.T. на {name} ({disk})",
+            "description": "Диск **{disk}** на сервері OpenMediaVault **{name}** повідомив про попередження S.M.A.R.T. або перепризначені сектори. Перевірте стан диска та резервні копії."
+        },
+        "raid_problem": {
+            "title": "Проблема RAID на {name} ({raid})",
+            "description": "Програмний RAID-масив **{raid}** на сервері OpenMediaVault **{name}** деградований або має несправні диски. Перевірте стан RAID та резервні копії."
+        }
+    }
+}
