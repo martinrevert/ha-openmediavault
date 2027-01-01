@@ -191,6 +191,9 @@
         },
         "vm_not_running": {
             "message": "Virtuele machine {vm} draait niet."
+        },
+        "update_failed": {
+            "message": "Installeren van OpenMediaVault-systeemupdates is mislukt."
         }
     },
     "issues": {
@@ -199,8 +202,21 @@
             "description": "OpenMediaVault-server **{name}** moet worden herstart om systeemupdates in behandeling te voltooien."
         },
         "config_dirty": {
-            "title": "Niet-toegepaste configuratiewijzigingen op {name}",
-            "description": "OpenMediaVault-server **{name}** heeft niet-toegepaste configuratiewijzigingen in de webinterface."
+            "title": "Niet-toegepaste configuratiewijzigingen (Config dirty) op {name}",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Openstaande configuratiewijzigingen toepassen op {name}",
+                        "description": "OpenMediaVault-server **{name}** heeft niet-toegepaste configuratiewijzigingen (`Config dirty`). Om een systeemupgrade te voltooien of de wijzigingen toe te passen, klik je op **Verzenden**."
+                    }
+                },
+                "error": {
+                    "apply_failed": "Kon niet bevestigen dat openstaande wijzigingen zijn toegepast (OpenMediaVault herstart mogelijk nog services). Controleer het over enkele seconden opnieuw of open de OMV-webinterface."
+                },
+                "abort": {
+                    "not_found": "De OpenMediaVault-integratie is niet geladen."
+                }
+            }
         },
         "disk_smart_problem": {
             "title": "S.M.A.R.T.-gezondheidsprobleem op {name} ({disk})",

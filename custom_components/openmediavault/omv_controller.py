@@ -19,7 +19,7 @@ from homeassistant.const import (
     CONF_VERIFY_SSL,
 )
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers import (
     device_registry as dr,
     entity_registry as er,
@@ -40,6 +40,9 @@ from .omv_api import OpenMediaVaultAPI
 _LOGGER = logging.getLogger(__name__)
 
 HWINFO_REFRESH_INTERVAL = 3600
+BG_TASK_POLL_INTERVAL = 3.0
+BG_TASK_TIMEOUT = 900.0
+BG_TASK_MAX_CONSECUTIVE_ERRORS = 20
 
 
 def _slugify(text: str) -> str:
@@ -223,10 +226,11 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 self.hass,
                 DOMAIN,
                 dirty_id,
-                is_fixable=False,
+                is_fixable=True,
                 severity=ir.IssueSeverity.WARNING,
                 translation_key="config_dirty",
                 translation_placeholders={"name": self.instance_name},
+                data={"entry_id": entry_id, "name": self.instance_name},
             )
         else:
             ir.async_delete_issue(self.hass, DOMAIN, dirty_id)
@@ -273,6 +277,60 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
     def connected(self) -> bool:
         """Return connected state."""
         return self.api.connected()
+
+    async def async_wait_bg_task(
+        self, bg_filename: str, timeout: float = BG_TASK_TIMEOUT
+    ) -> None:
+        """Wait for an OpenMediaVault background RPC process to finish."""
+        deadline = monotonic() + timeout
+        consecutive_errors = 0
+        while monotonic() < deadline:
+            await asyncio.sleep(BG_TASK_POLL_INTERVAL)
+            status = await self.api.async_query(
+                "Exec", "isRunning", {"filename": bg_filename}
+            )
+            if isinstance(status, dict):
+                consecutive_errors = 0
+                if not status.get("running", False):
+                    return
+            else:
+                consecutive_errors += 1
+                if consecutive_errors >= BG_TASK_MAX_CONSECUTIVE_ERRORS:
+                    raise HomeAssistantError(
+                        translation_domain=DOMAIN,
+                        translation_key="update_failed",
+                    )
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="update_failed",
+        )
+
+    async def async_apply_config_changes(self) -> None:
+        """Apply pending OpenMediaVault configuration changes via Config.applyChangesBg."""
+        if not self.connected():
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="not_connected",
+            )
+        apply_bg = await self.api.async_query(
+            "Config",
+            "applyChangesBg",
+            {"modules": [], "force": False},
+        )
+        if not isinstance(apply_bg, str) or not apply_bg:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="update_failed",
+            )
+        try:
+            await self.async_wait_bg_task(apply_bg)
+        except HomeAssistantError:
+            # Applying config changes often restarts nginx/omv-engined, which
+            # can drop the background status handle right as it completes.
+            hwinfo = await self.api.async_query("System", "getInformation")
+            if isinstance(hwinfo, dict) and not hwinfo.get("configDirty"):
+                return
+            raise
 
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch latest data from OpenMediaVault asynchronously with auto-reconnect."""

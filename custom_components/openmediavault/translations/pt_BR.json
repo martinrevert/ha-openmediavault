@@ -191,6 +191,9 @@
         },
         "vm_not_running": {
             "message": "A máquina virtual {vm} não está em execução."
+        },
+        "update_failed": {
+            "message": "Falha ao instalar as atualizações do sistema do OpenMediaVault."
         }
     },
     "issues": {
@@ -199,8 +202,21 @@
             "description": "O servidor OpenMediaVault **{name}** precisa ser reiniciado para concluir atualizações pendentes do sistema."
         },
         "config_dirty": {
-            "title": "Alterações de configuração pendentes em {name}",
-            "description": "O servidor OpenMediaVault **{name}** possui alterações de configuração não aplicadas na interface Web."
+            "title": "Alterações de configuração pendentes (Config dirty) em {name}",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Aplicar alterações de configuração pendentes em {name}",
+                        "description": "O servidor OpenMediaVault **{name}** possui alterações de configuração não aplicadas (`Config dirty`). Para concluir uma atualização do sistema ou aplicar as alterações pendentes, selecione **Enviar** para aplicá-las agora."
+                    }
+                },
+                "error": {
+                    "apply_failed": "Não foi possível confirmar se as alterações pendentes foram aplicadas (o OpenMediaVault pode ainda estar reiniciando serviços). Verifique novamente em alguns segundos ou abra a interface Web do OMV."
+                },
+                "abort": {
+                    "not_found": "A integração do OpenMediaVault não está carregada."
+                }
+            }
         },
         "disk_smart_problem": {
             "title": "Problema de saúde S.M.A.R.T. em {name} ({disk})",

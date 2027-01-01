@@ -55,10 +55,10 @@
 ### Home Assistant Gold / Platinum Features & Modernization
 * **100% Native Async I/O (`aiohttp` + `Store` + `asyncio.gather`):** Zero synchronous `requests` calls or executor thread-pool blocking; independent RPC queries run in parallel.
 * **Automatic recovery after OMV reboots or downtime (no manual reload needed):** In the original integration, rebooting or temporarily stopping OpenMediaVault frequently left entities stuck as `unavailable`, forcing you to manually **Reload** the integration. With **`DataUpdateCoordinator` + `CoordinatorEntity`** (`PARALLEL_UPDATES = 0`), entities cleanly go `unavailable` while OMV is down and **automatically reconnect and restore all sensors, disks, services, and Docker Compose containers** on the very next poll once OMV comes back online.
-* **Native `UpdateEntity` (`update.py`):** Pending OMV/Debian APT updates appear directly in **Settings → System → Updates** with version info and a list of pending packages (`Apt.enumerateUpgraded`).
+* **Native `UpdateEntity` with unattended install (`update.py`):** Pending OMV/Debian APT updates appear directly in **Settings → System → Updates** with version info, a list of pending packages (`Apt.enumerateUpgraded`), a direct `release_url` to OMV Update Management, and one-click unattended installation (`Apt.upgrade` + `Exec.isRunning` live progress), automatically applying upgrade-induced `configDirty` changes (`Config.applyChangesBg`) when the server was clean beforehand.
 * **Docker Compose container control (`OMVComposeButton` & `OMVComposeSensor`):** Every container gets native **Start**, **Stop**, and **Restart** `ButtonEntity` controls on the Compose device, plus `openmediavault.compose_start`, `openmediavault.compose_stop`, and `openmediavault.compose_restart` services for automations.
 * **CPU Temperature, Free GB, and S.M.A.R.T. Health:** Automatic CPU temperature sensor when `openmediavault-cputemp` is installed, native `GB` available-space sensor per filesystem, and `BinarySensorDeviceClass.PROBLEM` S.M.A.R.T. health sensors per disk.
-* **Automatic Home Assistant Repairs (`issue_registry`):** Creates and auto-clears Repairs for pending OMV reboots, unapplied config changes (`configDirty`), and disk S.M.A.R.T. problems. Devices OMV marks with `monitor=false` do not raise SMART repairs, and dismissed repairs persist across integration reloads.
+* **Automatic & Fixable Home Assistant Repairs (`issue_registry` & `repairs.py`):** Creates and auto-clears Repairs for pending OMV reboots, unapplied config changes (`configDirty`), degraded/failed RAID arrays, and disk S.M.A.R.T. problems. Unapplied configuration changes (`Config dirty`) expose an interactive **Fix** flow to apply them directly from Home Assistant (`Config.applyChangesBg`), devices OMV marks with `monitor=false` do not raise SMART repairs, and dismissed repairs persist across integration reloads.
 * **Zeroconf mDNS auto-discovery:** Automatically detects OpenMediaVault servers on your local network.
 * **System control buttons (`button` platform):** Native **Reboot** and **Shutdown** `ButtonEntity` controls on the System device.
 * **Version-aware devices & adaptive upgrade/downgrade cleanup:** Every device reports live `sw_version` and `model`, orphaned entities/devices from removed hardware or older OMV versions (e.g., `flashmemory` after upgrading to OMV 7/8) are pruned automatically when connected, and renaming the integration (via **Rename**, **Reconfigure**, or the **System** device) propagates cleanly to every device, `entity_id`, and Repair issue while preserving `unique_id`s and recorder history.
@@ -80,16 +80,16 @@
 
 ---
 
-## Installation via HACS (Custom Repository)
+## Installation via HACS
 
 1. Open **HACS** in Home Assistant.
-2. Click the **⋮** menu (top right) → **Custom repositories**.
-3. Add repository URL: `https://github.com/martinrevert/ha-openmediavault`
-4. Select category **Integration** and click **Add**.
-5. Search for **OpenMediaVault** in HACS, download it, and restart Home Assistant.
+2. Search for **OpenMediaVault** (`martinrevert/ha-openmediavault`) and click **Download**.
+3. Restart Home Assistant.
+4. Go to **Settings → Devices & services → + Add integration** and search for **OpenMediaVault**.
 
+> [!IMPORTANT]
 > **Upgrading from `tomaae/homeassistant-openmediavault`?**
-> Entity `unique_id`s are preserved so your existing dashboards, automations, and recorder history continue working seamlessly.
+> Both integrations use the same `custom_components/openmediavault` folder. First **remove the original integration in HACS**, then download **OpenMediaVault** (`martinrevert/ha-openmediavault`) from HACS and restart Home Assistant. Entity `unique_id`s are preserved so your existing dashboards, automations, and recorder history continue working seamlessly.
 
 ---
 

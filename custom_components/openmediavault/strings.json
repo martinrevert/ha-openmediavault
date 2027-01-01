@@ -191,6 +191,9 @@
         },
         "vm_not_running": {
             "message": "Virtual machine {vm} is not running."
+        },
+        "update_failed": {
+            "message": "Failed to install OpenMediaVault system updates."
         }
     },
     "issues": {
@@ -199,8 +202,21 @@
             "description": "OpenMediaVault server **{name}** requires a reboot to complete pending system updates."
         },
         "config_dirty": {
-            "title": "Pending configuration changes on {name}",
-            "description": "OpenMediaVault server **{name}** has unapplied configuration changes in its Web UI."
+            "title": "Pending configuration changes (Config dirty) on {name}",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Apply pending configuration changes on {name}",
+                        "description": "OpenMediaVault server **{name}** has unapplied configuration changes (`Config dirty`). To complete a system upgrade or apply pending changes, select **Submit** to apply them now."
+                    }
+                },
+                "error": {
+                    "apply_failed": "Could not confirm that pending changes were applied (OpenMediaVault may still be restarting services). Please check again shortly or open the OpenMediaVault Web UI."
+                },
+                "abort": {
+                    "not_found": "OpenMediaVault integration entry is not loaded."
+                }
+            }
         },
         "disk_smart_problem": {
             "title": "S.M.A.R.T. health issue on {name} ({disk})",

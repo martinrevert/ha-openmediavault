@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-from homeassistant.components.update import UpdateEntity
+from typing import Any
+
+from homeassistant.components.update import UpdateEntity, UpdateEntityFeature
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_SSL
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -32,14 +35,32 @@ class OMVSystemUpdate(CoordinatorEntity[OMVControllerData], UpdateEntity):
 
     _attr_has_entity_name = True
     _attr_translation_key = "system_updates"
+    _attr_title = "OpenMediaVault"
+    _attr_supported_features = (
+        UpdateEntityFeature.INSTALL | UpdateEntityFeature.PROGRESS
+    )
 
     def __init__(self, inst: str, controller: OMVControllerData) -> None:
         """Initialize the OpenMediaVault update entity."""
         super().__init__(controller)
         self._inst = inst
         self._ctrl = controller
+        self._in_progress = False
         self._attr_unique_id = f"{inst.lower()}-system_updates"
         controller.active_unique_ids.add(self._attr_unique_id)
+
+    @property
+    def in_progress(self) -> bool:
+        """Return True while an OpenMediaVault APT upgrade is running."""
+        return self._in_progress
+
+    @property
+    def release_url(self) -> str:
+        """Return direct URL to OpenMediaVault Update Management."""
+        protocol = (
+            "https" if self._ctrl.config_entry.data.get(CONF_SSL, False) else "http"
+        )
+        return f"{protocol}://{self._ctrl.config_entry.data[CONF_HOST]}/#/system/updatemgmt/updates"
 
     @property
     def available(self) -> bool:
@@ -107,3 +128,40 @@ class OMVSystemUpdate(CoordinatorEntity[OMVControllerData], UpdateEntity):
             sw_version=self._ctrl.omv_version,
             configuration_url=f"{protocol}://{self._ctrl.config_entry.data[CONF_HOST]}",
         )
+
+    async def async_install(
+        self, version: str | None, backup: bool, **kwargs: Any
+    ) -> None:
+        """Install pending APT updates unattended via OpenMediaVault Apt.upgrade."""
+        if not self._ctrl.connected():
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="not_connected",
+            )
+        if self._in_progress:
+            return
+
+        was_dirty = bool(self._ctrl.data.get("hwinfo", {}).get("configDirty"))
+        self._in_progress = True
+        self.async_write_ha_state()
+        try:
+            bg_filename = await self._ctrl.api.async_query("Apt", "upgrade")
+            if not isinstance(bg_filename, str) or not bg_filename:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="update_failed",
+                )
+
+            await self._ctrl.async_wait_bg_task(bg_filename)
+
+            # If OMV was clean before the upgrade and package postinst marked
+            # modules dirty, apply those upgrade-induced changes automatically
+            # so no intrusive "Pending configuration changes" repair appears.
+            if not was_dirty:
+                hwinfo = await self._ctrl.api.async_query("System", "getInformation")
+                if isinstance(hwinfo, dict) and hwinfo.get("configDirty"):
+                    await self._ctrl.async_apply_config_changes()
+        finally:
+            self._in_progress = False
+            self.async_write_ha_state()
+            await self.coordinator.async_request_refresh()

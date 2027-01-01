@@ -543,3 +543,56 @@ async def test_partial_failure_flag_set_on_all_failed_or_malformed_rpcs() -> Non
         ctrl.api.async_query.return_value = None
         await getattr(ctrl, method_name)()
         assert ctrl._partial_failure is True, f"{method_name} did not set _partial_failure"
+
+
+@pytest.mark.asyncio
+async def test_apply_config_changes_and_bg_task_wait() -> None:
+    """async_apply_config_changes calls Config.applyChangesBg and waits for Exec.isRunning."""
+    from homeassistant.exceptions import HomeAssistantError
+
+    ctrl = _make_controller()
+    responses = iter(
+        [
+            "/tmp/bgapply1",
+            {"running": True, "filename": "/tmp/bgapply1"},
+            {"running": False, "filename": "/tmp/bgapply1"},
+        ]
+    )
+    ctrl.api.async_query.side_effect = lambda *_a, **_kw: next(responses)
+    with patch("custom_components.openmediavault.omv_controller.asyncio.sleep", new=AsyncMock()):
+        await ctrl.async_apply_config_changes()
+
+    # Timeout raises update_failed
+    with pytest.raises(HomeAssistantError) as err_to:
+        await ctrl.async_wait_bg_task("/tmp/bgapply_to", timeout=0.0)
+    assert err_to.value.translation_key == "update_failed"
+
+    # If bg status drops because nginx/omv-engined restarted, configDirty=False confirms success
+    ctrl.api.async_query.side_effect = None
+    ctrl.api.async_query.return_value = "/tmp/bgapply_restart"
+    with (
+        patch.object(
+            ctrl,
+            "async_wait_bg_task",
+            new=AsyncMock(side_effect=HomeAssistantError("restarting")),
+        ),
+        patch.object(
+            ctrl.api,
+            "async_query",
+            new=AsyncMock(side_effect=["/tmp/bgapply_restart", {"configDirty": False}]),
+        ),
+    ):
+        await ctrl.async_apply_config_changes()
+
+    # Empty response from applyChangesBg raises update_failed
+    ctrl.api.async_query.side_effect = None
+    ctrl.api.async_query.return_value = None
+    with pytest.raises(HomeAssistantError) as err_fail:
+        await ctrl.async_apply_config_changes()
+    assert err_fail.value.translation_key == "update_failed"
+
+    # Disconnected raises not_connected
+    ctrl.api.connected.return_value = False
+    with pytest.raises(HomeAssistantError) as err_disc:
+        await ctrl.async_apply_config_changes()
+    assert err_disc.value.translation_key == "not_connected"

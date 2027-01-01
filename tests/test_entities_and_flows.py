@@ -264,6 +264,72 @@ async def test_update_entity_and_zeroconf_discovery() -> None:
     ]
     assert upd.latest_version == "8.8.3-1 (+2 pkg)"
     assert "openmediavault (8.8.4-1)" in (upd.release_summary or "")
+    assert upd.release_url == "https://192.168.1.10:90/#/system/updatemgmt/updates"
+    assert upd.in_progress is False
+
+    # Install updates unattended via Apt.upgrade + auto-apply configDirty
+    ctrl.async_wait_bg_task = AsyncMock()
+    ctrl.async_apply_config_changes = AsyncMock()
+    poll_responses = iter(
+        [
+            "/tmp/bgstatus123",
+            {"configDirty": True},
+        ]
+    )
+    ctrl.api.async_query.side_effect = lambda *_a, **_kw: next(poll_responses)
+    await upd.async_install(None, False)
+    assert upd.in_progress is False
+    ctrl.async_wait_bg_task.assert_awaited_once_with("/tmp/bgstatus123")
+    ctrl.async_apply_config_changes.assert_awaited_once()
+    ctrl.async_request_refresh.assert_awaited()
+
+    # Apt.upgrade failure raises translatable update_failed
+    ctrl.api.async_query.side_effect = None
+    ctrl.api.async_query.return_value = None
+    with pytest.raises(HomeAssistantError) as err_upd:
+        await upd.async_install(None, False)
+    assert err_upd.value.translation_key == "update_failed"
+    assert upd.in_progress is False
+
+    # Disconnected raises not_connected
+    ctrl.connected.return_value = False
+    with pytest.raises(HomeAssistantError) as err_disc:
+        await upd.async_install(None, False)
+    assert err_disc.value.translation_key == "not_connected"
+    ctrl.connected.return_value = True
+
+    # Repair flow for config_dirty applies changes and clears issue
+    from custom_components.openmediavault.repairs import (
+        OMVConfigDirtyRepairFlow,
+        async_create_fix_flow,
+    )
+
+    flow_repair = await async_create_fix_flow(
+        hass, "entry-1_config_dirty", {"entry_id": "entry-1", "name": "OMV8"}
+    )
+    assert isinstance(flow_repair, OMVConfigDirtyRepairFlow)
+    flow_repair.hass = hass
+    flow_repair.async_show_form = MagicMock(return_value={"type": "form"})
+    flow_repair.async_create_entry = MagicMock(return_value={"type": "create_entry"})
+    flow_repair.async_abort = MagicMock(return_value={"type": "abort"})
+
+    hass.config_entries.async_get_entry.return_value = None
+    assert (await flow_repair.async_step_init(None))["type"] == "abort"
+
+    hass.config_entries.async_get_entry.return_value = entry
+    assert (await flow_repair.async_step_init(None))["type"] == "form"
+
+    ctrl.async_apply_config_changes = AsyncMock(
+        side_effect=HomeAssistantError("boom")
+    )
+    assert (await flow_repair.async_step_confirm({}))["type"] == "form"
+
+    ctrl.async_apply_config_changes = AsyncMock()
+    assert (await flow_repair.async_step_confirm({}))["type"] == "create_entry"
+    ctrl.async_apply_config_changes.assert_awaited_once()
+
+    fallback_flow = await async_create_fix_flow(hass, "other_issue", None)
+    assert not isinstance(fallback_flow, OMVConfigDirtyRepairFlow)
 
     # Zeroconf discovery flow
     flow = OMVConfigFlow()

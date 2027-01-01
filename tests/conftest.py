@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import IntFlag, StrEnum
 import sys
 import types
 from typing import Any, Generic, TypeVar
@@ -33,6 +33,8 @@ def _install_ha_stubs() -> None:
     ha_bin = _mod("homeassistant.components.binary_sensor")
     ha_btn = _mod("homeassistant.components.button")
     ha_upd = _mod("homeassistant.components.update")
+    ha_repairs = _mod("homeassistant.components.repairs")
+    ha_def = _mod("homeassistant.data_entry_flow")
     ha_helpers = _mod("homeassistant.helpers")
     ha_aiohttp = _mod("homeassistant.helpers.aiohttp_client")
     ha_disp = _mod("homeassistant.helpers.dispatcher")
@@ -255,6 +257,13 @@ def _install_ha_stubs() -> None:
     ha_btn.ButtonEntity = ButtonEntity
 
     # homeassistant.components.update
+    class UpdateEntityFeature(IntFlag):
+        INSTALL = 1
+        SPECIFIC_VERSION = 2
+        PROGRESS = 4
+        BACKUP = 8
+        RELEASE_NOTES = 16
+
     class UpdateEntity:
         _attr_unique_id: str | None = None
 
@@ -262,7 +271,23 @@ def _install_ha_stubs() -> None:
         def unique_id(self) -> str | None:
             return self._attr_unique_id
 
+        def async_write_ha_state(self) -> None:
+            pass
+
     ha_upd.UpdateEntity = UpdateEntity
+    ha_upd.UpdateEntityFeature = UpdateEntityFeature
+
+    # homeassistant.data_entry_flow & homeassistant.components.repairs
+    ha_def.FlowResult = dict
+
+    class RepairsFlow:
+        hass: Any = None
+
+    class ConfirmRepairFlow(RepairsFlow):
+        pass
+
+    ha_repairs.RepairsFlow = RepairsFlow
+    ha_repairs.ConfirmRepairFlow = ConfirmRepairFlow
 
     # homeassistant.helpers.*
     ha_disp.async_dispatcher_send = MagicMock()

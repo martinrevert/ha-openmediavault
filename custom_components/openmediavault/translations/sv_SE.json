@@ -191,6 +191,9 @@
         },
         "vm_not_running": {
             "message": "Den virtuella maskinen {vm} körs inte."
+        },
+        "update_failed": {
+            "message": "Kunde inte installera OpenMediaVault-systemuppdateringar."
         }
     },
     "issues": {
@@ -199,8 +202,21 @@
             "description": "OpenMediaVault-servern **{name}** behöver startas om för att slutföra väntande systemuppdateringar."
         },
         "config_dirty": {
-            "title": "Väntande konfigurationsändringar på {name}",
-            "description": "OpenMediaVault-servern **{name}** har ej tillämpade konfigurationsändringar i webbgränssnittet."
+            "title": "Väntande konfigurationsändringar (Config dirty) på {name}",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Tillämpa väntande konfigurationsändringar på {name}",
+                        "description": "OpenMediaVault-servern **{name}** har ej tillämpade konfigurationsändringar (`Config dirty`). För att slutföra en systemuppgradering eller tillämpa väntande ändringar, välj **Skicka** för att tillämpa dem nu."
+                    }
+                },
+                "error": {
+                    "apply_failed": "Kunde inte bekräfta att väntande ändringar tillämpades (OpenMediaVault kan fortfarande starta om tjänster). Kontrollera igen om några sekunder eller öppna OMV-webbgränssnittet."
+                },
+                "abort": {
+                    "not_found": "OpenMediaVault-integrationen är inte laddad."
+                }
+            }
         },
         "disk_smart_problem": {
             "title": "S.M.A.R.T.-hälsoproblem på {name} ({disk})",
