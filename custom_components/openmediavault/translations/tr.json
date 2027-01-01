@@ -102,6 +102,21 @@
             },
             "raid_progress": {
                 "name": "{name} ilerleme"
+            },
+            "cpu_load_1m": {
+                "name": "Ortalama yük (1dk)"
+            },
+            "cpu_load_5m": {
+                "name": "Ortalama yük (5dk)"
+            },
+            "cpu_load_15m": {
+                "name": "Ortalama yük (15dk)"
+            },
+            "memory_used": {
+                "name": "Kullanılan bellek"
+            },
+            "memory_free": {
+                "name": "Boş bellek"
             }
         },
         "binary_sensor": {
@@ -119,6 +134,9 @@
             },
             "raid_problem": {
                 "name": "{name} RAID sorunu"
+            },
+            "network_link": {
+                "name": "{name} bağlantısı"
             }
         },
         "button": {
@@ -154,6 +172,15 @@
             },
             "kvm_snapshot": {
                 "name": "{name}: Anlık görüntü"
+            },
+            "compose_stack_pull": {
+                "name": "{name} yığını: Pull"
+            },
+            "compose_stack_up": {
+                "name": "{name} yığını: Up"
+            },
+            "compose_stack_down": {
+                "name": "{name} yığını: Down"
             }
         },
         "update": {

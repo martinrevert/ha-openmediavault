@@ -102,6 +102,21 @@
             },
             "raid_progress": {
                 "name": "{name} прогрес"
+            },
+            "cpu_load_1m": {
+                "name": "Середнє навантаження (1хв)"
+            },
+            "cpu_load_5m": {
+                "name": "Середнє навантаження (5хв)"
+            },
+            "cpu_load_15m": {
+                "name": "Середнє навантаження (15хв)"
+            },
+            "memory_used": {
+                "name": "Використана пам'ять"
+            },
+            "memory_free": {
+                "name": "Вільна пам'ять"
             }
         },
         "binary_sensor": {
@@ -119,6 +134,9 @@
             },
             "raid_problem": {
                 "name": "{name} проблема RAID"
+            },
+            "network_link": {
+                "name": "З'єднання {name}"
             }
         },
         "button": {
@@ -154,6 +172,15 @@
             },
             "kvm_snapshot": {
                 "name": "{name}: Знімок"
+            },
+            "compose_stack_pull": {
+                "name": "Стек {name}: Pull"
+            },
+            "compose_stack_up": {
+                "name": "Стек {name}: Up"
+            },
+            "compose_stack_down": {
+                "name": "Стек {name}: Down"
             }
         },
         "update": {

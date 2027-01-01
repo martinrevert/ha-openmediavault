@@ -102,6 +102,21 @@
             },
             "raid_progress": {
                 "name": "{name} πρόοδος"
+            },
+            "cpu_load_1m": {
+                "name": "Μέσος φόρτος (1λ)"
+            },
+            "cpu_load_5m": {
+                "name": "Μέσος φόρτος (5λ)"
+            },
+            "cpu_load_15m": {
+                "name": "Μέσος φόρτος (15λ)"
+            },
+            "memory_used": {
+                "name": "Χρησιμοποιημένη μνήμη"
+            },
+            "memory_free": {
+                "name": "Ελεύθερη μνήμη"
             }
         },
         "binary_sensor": {
@@ -119,6 +134,9 @@
             },
             "raid_problem": {
                 "name": "{name} πρόβλημα RAID"
+            },
+            "network_link": {
+                "name": "Σύνδεση {name}"
             }
         },
         "button": {
@@ -154,6 +172,15 @@
             },
             "kvm_snapshot": {
                 "name": "{name}: Στιγμιότυπο"
+            },
+            "compose_stack_pull": {
+                "name": "Στοίβα {name}: Pull"
+            },
+            "compose_stack_up": {
+                "name": "Στοίβα {name}: Up"
+            },
+            "compose_stack_down": {
+                "name": "Στοίβα {name}: Down"
             }
         },
         "update": {

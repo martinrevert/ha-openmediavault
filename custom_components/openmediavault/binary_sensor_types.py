@@ -108,6 +108,21 @@ SENSOR_TYPES = {
         data_uid="",
         data_reference="uuid",
     ),
+    "network_link": OMVBinarySensorEntityDescription(
+        key="network_link",
+        translation_key="network_link",
+        icon_enabled="mdi:ethernet",
+        icon_disabled="mdi:ethernet-off",
+        device_class=BinarySensorDeviceClass.CONNECTIVITY,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        ha_group="System",
+        data_path="network",
+        data_is_on="link",
+        data_name="devicename",
+        data_uid="",
+        data_reference="uuid",
+    ),
 }
 
 SENSOR_SERVICES: list[Any] = []

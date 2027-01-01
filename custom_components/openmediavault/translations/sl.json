@@ -102,6 +102,21 @@
             },
             "raid_progress": {
                 "name": "{name} napredek"
+            },
+            "cpu_load_1m": {
+                "name": "Povprečna obremenitev (1m)"
+            },
+            "cpu_load_5m": {
+                "name": "Povprečna obremenitev (5m)"
+            },
+            "cpu_load_15m": {
+                "name": "Povprečna obremenitev (15m)"
+            },
+            "memory_used": {
+                "name": "Porabljen pomnilnik"
+            },
+            "memory_free": {
+                "name": "Prost pomnilnik"
             }
         },
         "binary_sensor": {
@@ -119,6 +134,9 @@
             },
             "raid_problem": {
                 "name": "{name} težava RAID"
+            },
+            "network_link": {
+                "name": "Povezava {name}"
             }
         },
         "button": {
@@ -154,6 +172,15 @@
             },
             "kvm_snapshot": {
                 "name": "{name}: Posnetek stanja"
+            },
+            "compose_stack_pull": {
+                "name": "Sklad {name}: Pull"
+            },
+            "compose_stack_up": {
+                "name": "Sklad {name}: Up"
+            },
+            "compose_stack_down": {
+                "name": "Sklad {name}: Down"
             }
         },
         "update": {

@@ -102,6 +102,21 @@
             },
             "raid_progress": {
                 "name": "{name} fremgang"
+            },
+            "cpu_load_1m": {
+                "name": "Gennemsnitlig belastning (1m)"
+            },
+            "cpu_load_5m": {
+                "name": "Gennemsnitlig belastning (5m)"
+            },
+            "cpu_load_15m": {
+                "name": "Gennemsnitlig belastning (15m)"
+            },
+            "memory_used": {
+                "name": "Brugt hukommelse"
+            },
+            "memory_free": {
+                "name": "Ledig hukommelse"
             }
         },
         "binary_sensor": {
@@ -119,6 +134,9 @@
             },
             "raid_problem": {
                 "name": "{name} RAID-problem"
+            },
+            "network_link": {
+                "name": "{name}-forbindelse"
             }
         },
         "button": {
@@ -154,6 +172,15 @@
             },
             "kvm_snapshot": {
                 "name": "{name}: Øjebliksbillede"
+            },
+            "compose_stack_pull": {
+                "name": "{name}-stack: Pull"
+            },
+            "compose_stack_up": {
+                "name": "{name}-stack: Up"
+            },
+            "compose_stack_down": {
+                "name": "{name}-stack: Down"
             }
         },
         "update": {

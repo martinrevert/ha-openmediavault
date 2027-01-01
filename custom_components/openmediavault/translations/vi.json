@@ -102,6 +102,21 @@
             },
             "raid_progress": {
                 "name": "Tiến trình {name}"
+            },
+            "cpu_load_1m": {
+                "name": "Tải trung bình (1p)"
+            },
+            "cpu_load_5m": {
+                "name": "Tải trung bình (5p)"
+            },
+            "cpu_load_15m": {
+                "name": "Tải trung bình (15p)"
+            },
+            "memory_used": {
+                "name": "Bộ nhớ đã dùng"
+            },
+            "memory_free": {
+                "name": "Bộ nhớ trống"
             }
         },
         "binary_sensor": {
@@ -119,6 +134,9 @@
             },
             "raid_problem": {
                 "name": "Sự cố RAID {name}"
+            },
+            "network_link": {
+                "name": "Liên kết {name}"
             }
         },
         "button": {
@@ -154,6 +172,15 @@
             },
             "kvm_snapshot": {
                 "name": "{name}: Ảnh chụp nhanh"
+            },
+            "compose_stack_pull": {
+                "name": "Stack {name}: Pull"
+            },
+            "compose_stack_up": {
+                "name": "Stack {name}: Up"
+            },
+            "compose_stack_down": {
+                "name": "Stack {name}: Down"
             }
         },
         "update": {

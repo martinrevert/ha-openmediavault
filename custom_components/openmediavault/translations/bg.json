@@ -102,6 +102,21 @@
             },
             "raid_progress": {
                 "name": "{name} напредък"
+            },
+            "cpu_load_1m": {
+                "name": "Средно натоварване (1 мин)"
+            },
+            "cpu_load_5m": {
+                "name": "Средно натоварване (5 мин)"
+            },
+            "cpu_load_15m": {
+                "name": "Средно натоварване (15 мин)"
+            },
+            "memory_used": {
+                "name": "Използвана памет"
+            },
+            "memory_free": {
+                "name": "Свободна памет"
             }
         },
         "binary_sensor": {
@@ -119,6 +134,9 @@
             },
             "raid_problem": {
                 "name": "{name} RAID проблем"
+            },
+            "network_link": {
+                "name": "Връзка {name}"
             }
         },
         "button": {
@@ -154,6 +172,15 @@
             },
             "kvm_snapshot": {
                 "name": "{name}: Моментна снимка"
+            },
+            "compose_stack_pull": {
+                "name": "Стек {name}: Изтегляне"
+            },
+            "compose_stack_up": {
+                "name": "Стек {name}: Стартиране"
+            },
+            "compose_stack_down": {
+                "name": "Стек {name}: Спиране"
             }
         },
         "update": {

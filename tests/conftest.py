@@ -32,6 +32,7 @@ def _install_ha_stubs() -> None:
     ha_sensor = _mod("homeassistant.components.sensor")
     ha_bin = _mod("homeassistant.components.binary_sensor")
     ha_btn = _mod("homeassistant.components.button")
+    ha_sw = _mod("homeassistant.components.switch")
     ha_upd = _mod("homeassistant.components.update")
     ha_repairs = _mod("homeassistant.components.repairs")
     ha_def = _mod("homeassistant.data_entry_flow")
@@ -54,6 +55,7 @@ def _install_ha_stubs() -> None:
         SENSOR = "sensor"
         BINARY_SENSOR = "binary_sensor"
         BUTTON = "button"
+        SWITCH = "switch"
         UPDATE = "update"
 
     class EntityCategory(StrEnum):
@@ -185,6 +187,7 @@ def _install_ha_stubs() -> None:
         device_class: Any = None
         state_class: Any = None
         entity_category: Any = None
+        entity_registry_enabled_default: bool = True
 
     class SensorEntity:
         _attr_extra_state_attributes: dict[str, Any] = {}
@@ -207,6 +210,7 @@ def _install_ha_stubs() -> None:
     class BinarySensorDeviceClass(StrEnum):
         UPDATE = "update"
         PROBLEM = "problem"
+        CONNECTIVITY = "connectivity"
 
     @dataclass(frozen=True, kw_only=True)
     class BinarySensorEntityDescription:
@@ -215,6 +219,7 @@ def _install_ha_stubs() -> None:
         translation_key: str | None = None
         device_class: Any = None
         entity_category: Any = None
+        entity_registry_enabled_default: bool = True
 
     class BinarySensorEntity:
         _attr_extra_state_attributes: dict[str, Any] = {}
@@ -255,6 +260,21 @@ def _install_ha_stubs() -> None:
     ha_btn.ButtonDeviceClass = ButtonDeviceClass
     ha_btn.ButtonEntityDescription = ButtonEntityDescription
     ha_btn.ButtonEntity = ButtonEntity
+
+    # homeassistant.components.switch
+    class SwitchEntity:
+        _attr_unique_id: str | None = None
+        _attr_name: str | None = None
+
+        @property
+        def unique_id(self) -> str | None:
+            return self._attr_unique_id
+
+        @property
+        def name(self) -> str | None:
+            return self._attr_name
+
+    ha_sw.SwitchEntity = SwitchEntity
 
     # homeassistant.components.update
     class UpdateEntityFeature(IntFlag):

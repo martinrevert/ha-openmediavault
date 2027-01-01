@@ -102,6 +102,21 @@
             },
             "raid_progress": {
                 "name": "{name} folyamat"
+            },
+            "cpu_load_1m": {
+                "name": "Átlagos terhelés (1p)"
+            },
+            "cpu_load_5m": {
+                "name": "Átlagos terhelés (5p)"
+            },
+            "cpu_load_15m": {
+                "name": "Átlagos terhelés (15p)"
+            },
+            "memory_used": {
+                "name": "Használt memória"
+            },
+            "memory_free": {
+                "name": "Szabad memória"
             }
         },
         "binary_sensor": {
@@ -119,6 +134,9 @@
             },
             "raid_problem": {
                 "name": "{name} RAID probléma"
+            },
+            "network_link": {
+                "name": "{name} kapcsolat"
             }
         },
         "button": {
@@ -154,6 +172,15 @@
             },
             "kvm_snapshot": {
                 "name": "{name}: Pillanatkép"
+            },
+            "compose_stack_pull": {
+                "name": "{name} stack: Pull"
+            },
+            "compose_stack_up": {
+                "name": "{name} stack: Up"
+            },
+            "compose_stack_down": {
+                "name": "{name} stack: Down"
             }
         },
         "update": {

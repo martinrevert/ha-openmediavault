@@ -102,6 +102,21 @@
             },
             "raid_progress": {
                 "name": "Progreso de {name}"
+            },
+            "cpu_load_1m": {
+                "name": "Carga media (1m)"
+            },
+            "cpu_load_5m": {
+                "name": "Carga media (5m)"
+            },
+            "cpu_load_15m": {
+                "name": "Carga media (15m)"
+            },
+            "memory_used": {
+                "name": "Memoria usada"
+            },
+            "memory_free": {
+                "name": "Memoria libre"
             }
         },
         "binary_sensor": {
@@ -119,6 +134,9 @@
             },
             "raid_problem": {
                 "name": "Problema RAID en {name}"
+            },
+            "network_link": {
+                "name": "Ligazón {name}"
             }
         },
         "button": {
@@ -154,6 +172,15 @@
             },
             "kvm_snapshot": {
                 "name": "{name}: Instantánea"
+            },
+            "compose_stack_pull": {
+                "name": "Pila {name}: Pull"
+            },
+            "compose_stack_up": {
+                "name": "Pila {name}: Up"
+            },
+            "compose_stack_down": {
+                "name": "Pila {name}: Down"
             }
         },
         "update": {

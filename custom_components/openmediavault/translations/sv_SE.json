@@ -102,6 +102,21 @@
             },
             "raid_progress": {
                 "name": "{name} förlopp"
+            },
+            "cpu_load_1m": {
+                "name": "Medelbelastning (1m)"
+            },
+            "cpu_load_5m": {
+                "name": "Medelbelastning (5m)"
+            },
+            "cpu_load_15m": {
+                "name": "Medelbelastning (15m)"
+            },
+            "memory_used": {
+                "name": "Använt minne"
+            },
+            "memory_free": {
+                "name": "Ledigt minne"
             }
         },
         "binary_sensor": {
@@ -119,6 +134,9 @@
             },
             "raid_problem": {
                 "name": "{name} RAID-problem"
+            },
+            "network_link": {
+                "name": "{name}-länk"
             }
         },
         "button": {
@@ -154,6 +172,15 @@
             },
             "kvm_snapshot": {
                 "name": "{name}: Ögonblicksbild"
+            },
+            "compose_stack_pull": {
+                "name": "{name}-stack: Pull"
+            },
+            "compose_stack_up": {
+                "name": "{name}-stack: Up"
+            },
+            "compose_stack_down": {
+                "name": "{name}-stack: Down"
             }
         },
         "update": {

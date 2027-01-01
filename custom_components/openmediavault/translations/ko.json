@@ -102,6 +102,21 @@
             },
             "raid_progress": {
                 "name": "{name} 진행률"
+            },
+            "cpu_load_1m": {
+                "name": "평균 부하 (1분)"
+            },
+            "cpu_load_5m": {
+                "name": "평균 부하 (5분)"
+            },
+            "cpu_load_15m": {
+                "name": "평균 부하 (15분)"
+            },
+            "memory_used": {
+                "name": "사용 메모리"
+            },
+            "memory_free": {
+                "name": "여유 메모리"
             }
         },
         "binary_sensor": {
@@ -119,6 +134,9 @@
             },
             "raid_problem": {
                 "name": "{name} RAID 문제"
+            },
+            "network_link": {
+                "name": "{name} 링크"
             }
         },
         "button": {
@@ -154,6 +172,15 @@
             },
             "kvm_snapshot": {
                 "name": "{name}: 스냅샷"
+            },
+            "compose_stack_pull": {
+                "name": "{name} 스택: Pull"
+            },
+            "compose_stack_up": {
+                "name": "{name} 스택: Up"
+            },
+            "compose_stack_down": {
+                "name": "{name} 스택: Down"
             }
         },
         "update": {

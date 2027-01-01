@@ -164,6 +164,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             "network": {},
             "kvm": {},
             "compose": {},
+            "compose_stack": {},
             "raid": {},
             "apt": [],
         }
@@ -275,6 +276,9 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
             else:
                 ir.async_delete_issue(self.hass, DOMAIN, raid_id)
 
+        for uid in self.data.get("fs", {}):
+            ir.async_delete_issue(self.hass, DOMAIN, f"{entry_id}_fs_readonly_{uid}")
+
     def connected(self) -> bool:
         """Return connected state."""
         return self.api.connected()
@@ -383,6 +387,7 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 and self.data["plugin"]["openmediavault-compose"]["installed"]
             ):
                 tasks.append(self.async_get_compose())
+                tasks.append(self.async_get_compose_stacks())
             if (
                 "openmediavault-cputemp" in self.data["plugin"]
                 and self.data["plugin"]["openmediavault-cputemp"]["installed"]
@@ -693,13 +698,14 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
         self.data["hwinfo"]["uptimeEpoch"] = utc_from_timestamp(uptime_tm)
 
         self.data["hwinfo"]["cpuUsage"] = round(self.data["hwinfo"]["cpuUsage"], 1)
-        mem = (
-            (int(self.data["hwinfo"]["memUsed"]) / int(self.data["hwinfo"]["memTotal"]))
-            * 100
-            if int(self.data["hwinfo"]["memTotal"]) > 0
-            else 0
-        )
+        mem_total = int(self.data["hwinfo"]["memTotal"])
+        mem_used = int(self.data["hwinfo"]["memUsed"])
+        mem = (mem_used / mem_total) * 100 if mem_total > 0 else 0
         self.data["hwinfo"]["memUsage"] = round(mem, 1)
+        self.data["hwinfo"]["memUsedGB"] = round(mem_used / 1073741824, 1)
+        self.data["hwinfo"]["memFreeGB"] = round(
+            max(0, mem_total - mem_used) / 1073741824, 1
+        )
 
         self.data["hwinfo"]["pkgUpdatesAvailable"] = (
             self.data["hwinfo"]["availablePkgUpdates"] > 0
@@ -1077,6 +1083,27 @@ class OMVControllerData(DataUpdateCoordinator[dict[str, Any]]):
                 {"name": "service", "default": "unknown"},
                 {"name": "created", "default": "unknown"},
                 {"name": "state", "default": "unknown"},
+            ],
+        )
+
+    async def async_get_compose_stacks(self) -> None:
+        """Get OMV compose files/stacks via compose.getFileList."""
+        tmp = await self.api.async_query(
+            "compose", "getFileList", {"start": 0, "limit": 999}
+        )
+        if not isinstance(tmp, dict) or not isinstance(tmp.get("data"), list):
+            self._partial_failure = True
+            return
+
+        self.data["compose_stack"] = parse_api(
+            data={},
+            source=tmp["data"],
+            key="uuid",
+            vals=[
+                {"name": "uuid"},
+                {"name": "name"},
+                {"name": "description", "default": ""},
+                {"name": "status", "default": "unknown"},
             ],
         )
 

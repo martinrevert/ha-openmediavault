@@ -102,6 +102,21 @@
             },
             "raid_progress": {
                 "name": "تقدم {name}"
+            },
+            "cpu_load_1m": {
+                "name": "متوسط الحمل (1 د)"
+            },
+            "cpu_load_5m": {
+                "name": "متوسط الحمل (5 د)"
+            },
+            "cpu_load_15m": {
+                "name": "متوسط الحمل (15 د)"
+            },
+            "memory_used": {
+                "name": "الذاكرة المستخدمة"
+            },
+            "memory_free": {
+                "name": "الذاكرة الحرة"
             }
         },
         "binary_sensor": {
@@ -119,6 +134,9 @@
             },
             "raid_problem": {
                 "name": "مشكلة RAID في {name}"
+            },
+            "network_link": {
+                "name": "رابط {name}"
             }
         },
         "button": {
@@ -154,6 +172,15 @@
             },
             "kvm_snapshot": {
                 "name": "{name}: لقطة"
+            },
+            "compose_stack_pull": {
+                "name": "حزمة {name}: سحب"
+            },
+            "compose_stack_up": {
+                "name": "حزمة {name}: تشغيل"
+            },
+            "compose_stack_down": {
+                "name": "حزمة {name}: إيقاف"
             }
         },
         "update": {

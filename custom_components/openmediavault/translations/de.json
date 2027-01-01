@@ -102,6 +102,21 @@
             },
             "raid_progress": {
                 "name": "{name} Fortschritt"
+            },
+            "cpu_load_1m": {
+                "name": "Durchschnittslast (1m)"
+            },
+            "cpu_load_5m": {
+                "name": "Durchschnittslast (5m)"
+            },
+            "cpu_load_15m": {
+                "name": "Durchschnittslast (15m)"
+            },
+            "memory_used": {
+                "name": "Belegter Arbeitsspeicher"
+            },
+            "memory_free": {
+                "name": "Freier Arbeitsspeicher"
             }
         },
         "binary_sensor": {
@@ -119,6 +134,9 @@
             },
             "raid_problem": {
                 "name": "{name} RAID-Problem"
+            },
+            "network_link": {
+                "name": "{name} Verbindung"
             }
         },
         "button": {
@@ -154,6 +172,15 @@
             },
             "kvm_snapshot": {
                 "name": "{name}: Snapshot"
+            },
+            "compose_stack_pull": {
+                "name": "{name} Stack: Pull"
+            },
+            "compose_stack_up": {
+                "name": "{name} Stack: Up"
+            },
+            "compose_stack_down": {
+                "name": "{name} Stack: Down"
             }
         },
         "update": {

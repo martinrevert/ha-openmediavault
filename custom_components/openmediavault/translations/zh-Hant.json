@@ -102,6 +102,21 @@
             },
             "raid_progress": {
                 "name": "{name} 進度"
+            },
+            "cpu_load_1m": {
+                "name": "平均負載 (1分鐘)"
+            },
+            "cpu_load_5m": {
+                "name": "平均負載 (5分鐘)"
+            },
+            "cpu_load_15m": {
+                "name": "平均負載 (15分鐘)"
+            },
+            "memory_used": {
+                "name": "已用記憶體"
+            },
+            "memory_free": {
+                "name": "可用記憶體"
             }
         },
         "binary_sensor": {
@@ -119,6 +134,9 @@
             },
             "raid_problem": {
                 "name": "{name} RAID 問題"
+            },
+            "network_link": {
+                "name": "{name} 連線"
             }
         },
         "button": {
@@ -154,6 +172,15 @@
             },
             "kvm_snapshot": {
                 "name": "{name}: 快照"
+            },
+            "compose_stack_pull": {
+                "name": "{name} 堆疊：拉取"
+            },
+            "compose_stack_up": {
+                "name": "{name} 堆疊：啟動"
+            },
+            "compose_stack_down": {
+                "name": "{name} 堆疊：停止"
             }
         },
         "update": {

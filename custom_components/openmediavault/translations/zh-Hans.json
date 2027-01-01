@@ -102,6 +102,21 @@
             },
             "raid_progress": {
                 "name": "{name} 进度"
+            },
+            "cpu_load_1m": {
+                "name": "平均负载 (1分钟)"
+            },
+            "cpu_load_5m": {
+                "name": "平均负载 (5分钟)"
+            },
+            "cpu_load_15m": {
+                "name": "平均负载 (15分钟)"
+            },
+            "memory_used": {
+                "name": "已用内存"
+            },
+            "memory_free": {
+                "name": "可用内存"
             }
         },
         "binary_sensor": {
@@ -119,6 +134,9 @@
             },
             "raid_problem": {
                 "name": "{name} RAID 故障"
+            },
+            "network_link": {
+                "name": "{name} 链路"
             }
         },
         "button": {
@@ -154,6 +172,15 @@
             },
             "kvm_snapshot": {
                 "name": "{name}: 快照"
+            },
+            "compose_stack_pull": {
+                "name": "{name} 堆栈：拉取"
+            },
+            "compose_stack_up": {
+                "name": "{name} 堆栈：启动"
+            },
+            "compose_stack_down": {
+                "name": "{name} 堆栈：停止"
             }
         },
         "update": {

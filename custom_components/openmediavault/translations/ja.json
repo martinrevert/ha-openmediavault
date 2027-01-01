@@ -102,6 +102,21 @@
             },
             "raid_progress": {
                 "name": "{name} 進捗"
+            },
+            "cpu_load_1m": {
+                "name": "平均負荷 (1分)"
+            },
+            "cpu_load_5m": {
+                "name": "平均負荷 (5分)"
+            },
+            "cpu_load_15m": {
+                "name": "平均負荷 (15分)"
+            },
+            "memory_used": {
+                "name": "使用メモリ"
+            },
+            "memory_free": {
+                "name": "空きメモリ"
             }
         },
         "binary_sensor": {
@@ -119,6 +134,9 @@
             },
             "raid_problem": {
                 "name": "{name} RAID 異常"
+            },
+            "network_link": {
+                "name": "{name} リンク"
             }
         },
         "button": {
@@ -154,6 +172,15 @@
             },
             "kvm_snapshot": {
                 "name": "{name}: スナップショット"
+            },
+            "compose_stack_pull": {
+                "name": "{name} スタック: Pull"
+            },
+            "compose_stack_up": {
+                "name": "{name} スタック: Up"
+            },
+            "compose_stack_down": {
+                "name": "{name} スタック: Down"
             }
         },
         "update": {

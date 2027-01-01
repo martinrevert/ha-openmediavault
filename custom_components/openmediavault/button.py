@@ -127,6 +127,30 @@ COMPOSE_BUTTON_DESCRIPTIONS: tuple[OMVButtonEntityDescription, ...] = (
     ),
 )
 
+COMPOSE_STACK_BUTTON_DESCRIPTIONS: tuple[OMVButtonEntityDescription, ...] = (
+    OMVButtonEntityDescription(
+        key="compose_stack_pull",
+        translation_key="compose_stack_pull",
+        icon="mdi:cloud-download",
+        entity_category=EntityCategory.CONFIG,
+        rpc_method="pull",
+    ),
+    OMVButtonEntityDescription(
+        key="compose_stack_up",
+        translation_key="compose_stack_up",
+        icon="mdi:arrow-up-bold-box-outline",
+        entity_category=EntityCategory.CONFIG,
+        rpc_method="up -d",
+    ),
+    OMVButtonEntityDescription(
+        key="compose_stack_down",
+        translation_key="compose_stack_down",
+        icon="mdi:arrow-down-bold-box-outline",
+        entity_category=EntityCategory.CONFIG,
+        rpc_method="down",
+    ),
+)
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -142,6 +166,7 @@ async def async_setup_entry(
     )
 
     registered_compose: dict[str, OMVComposeButton] = {}
+    registered_compose_stack: dict[str, OMVComposeStackButton] = {}
     registered_kvm: dict[str, OMVKVMButton] = {}
 
     @callback
@@ -154,6 +179,13 @@ async def async_setup_entry(
                     btn = OMVComposeButton(inst, uid, controller, description)
                     registered_compose[key] = btn
                     new_entities.append(btn)
+        for uid in controller.data.get("compose_stack", {}):
+            for description in COMPOSE_STACK_BUTTON_DESCRIPTIONS:
+                key = f"{description.key}-{uid}"
+                if key not in registered_compose_stack:
+                    sbtn = OMVComposeStackButton(inst, uid, controller, description)
+                    registered_compose_stack[key] = sbtn
+                    new_entities.append(sbtn)
         for uid in controller.data.get("kvm", {}):
             for description in KVM_BUTTON_DESCRIPTIONS:
                 key = f"{description.key}-{uid}"
@@ -368,4 +400,69 @@ class OMVKVMButton(CoordinatorEntity[OMVControllerData], ButtonEntity):
                     "name": f"{vm_name}",
                 },
             )
+        await self.coordinator.async_request_refresh()
+
+
+class OMVComposeStackButton(CoordinatorEntity[OMVControllerData], ButtonEntity):
+    """Stack-level button (pull/up/down) for an OpenMediaVault Compose file."""
+
+    entity_description: OMVButtonEntityDescription
+    _attr_has_entity_name = True
+
+    def __init__(
+        self,
+        inst: str,
+        uid: str,
+        controller: OMVControllerData,
+        description: OMVButtonEntityDescription,
+    ) -> None:
+        """Initialize the Docker Compose stack button."""
+        super().__init__(controller)
+        self.entity_description = description
+        self._inst = inst
+        self._uid = uid
+        self._ctrl = controller
+        data = controller.data.get("compose_stack", {}).get(uid, {})
+        stack_name = str(data.get("name", uid))
+        self._attr_unique_id = f"{inst.lower()}-{description.key}-{stack_name.lower()}"
+        self._attr_translation_placeholders = {"name": stack_name}
+        controller.active_unique_ids.add(self._attr_unique_id)
+
+    @property
+    def available(self) -> bool:
+        """Return True if coordinator is available and stack exists."""
+        return (
+            super().available
+            and self._ctrl.connected()
+            and self._uid in self._ctrl.data.get("compose_stack", {})
+        )
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Attach button to the OpenMediaVault Compose device."""
+        return build_subdevice_info(self._ctrl, self._inst, "Compose")
+
+    async def async_press(self) -> None:
+        """Execute a stack-level Compose command (pull / up -d / down)."""
+        if not self._ctrl.connected():
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="not_connected",
+            )
+        if self._uid not in self._ctrl.data.get("compose_stack", {}):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="not_connected",
+            )
+        bg_filename = await self._ctrl.api.async_query(
+            "compose",
+            "doCommand",
+            {
+                "uuid": self._uid,
+                "command": self.entity_description.rpc_method,
+                "command2": "",
+            },
+        )
+        if isinstance(bg_filename, str) and bg_filename:
+            await self._ctrl.async_wait_bg_task(bg_filename)
         await self.coordinator.async_request_refresh()
